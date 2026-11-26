@@ -232,6 +232,7 @@ static const int kHotkeyFocusAddr = 0xC0D1;   // Ctrl+L 聚焦地址栏
 #define ID_AUTOSCROLL_TIMER 8102
 #define ID_PANEL_WD_TIMER 8105
 #define ID_ALERT_BACKUP_TIMER 8108   // 预警自动备份检查（30 分钟一次，内部按 backup_hours 判断到期）      // 面板看门狗（6s ping，20s 无响应则自愈）  // 自动刷屏定时器（500ms tick，按到期时间调度）
+#define ID_INGEST_PUSH_TIMER  8109   // 采集成功率推送（防抖 600ms）
 #define ID_ALERT_LIST 6102    // 预警信息 ListView
 #define ID_ALERT_CAP 6092     // 预警区标题
 #define WM_APP_ALERT_UPDATE (WM_APP + 16)  // 预警数据变更 → 刷新右栏预警列表
@@ -814,6 +815,29 @@ static std::wstring FeedSniffJs() {
     return cache;
 }
 
+// 采集成功率 → 面板（采集有新增时延迟 600ms 推一次，3s 防抖，避免每条都查库）
+static void PushIngestRates() {
+    Json arr = Json::makeArr();
+    for (auto& r : AppCore::inst().listIngestRates(true)) {
+        Json o = Json::makeObj();
+        o.set("platform", Json::makeStr(r.platform));
+        o.set("source", Json::makeStr(r.source));
+        o.set("seen", Json::makeNum(r.seen));
+        o.set("stored", Json::makeNum(r.stored));
+        o.set("rejected", Json::makeNum(r.rejected));
+        o.set("rate", Json::makeNum(r.seen > 0 ? (r.stored * 100.0 / r.seen) : 0.0));
+        arr.push(o);
+    }
+    SendPanel("ingest_rates", arr);
+}
+static void ScheduleIngestPush() {
+    static DWORD s_lastPush = 0;
+    DWORD now = GetTickCount();
+    if (now - s_lastPush < 3000) return;
+    s_lastPush = now;
+    if (g_hwnd) SetTimer(g_hwnd, ID_INGEST_PUSH_TIMER, 600, nullptr);
+}
+
 static void NotifyStreamUpdate();   // 定义见 RefreshStreamList 上方
 
 // 接口条目 → 逐条入库
@@ -842,13 +866,15 @@ static void RbOnSniffItems(const std::string& msg) {
         block += "\n[链接] " + url;
         if (const Json* dg = it.get("dg")) if (dg->num > 0) block += "\n[点赞] " + std::to_string((long long)dg->num);
         if (const Json* cm = it.get("cm")) if (cm->num > 0) block += "  [评论数] " + std::to_string((long long)cm->num);
-        if (C.appendContent("douyin", title, url, block)) stored++;
+        C.bumpIngest("douyin", "sniff", "seen");
+        if (C.appendContent("douyin", title, url, block)) { stored++; C.bumpIngest("douyin", "sniff", "stored"); }
     }
     if (stored) {
         MobileDebug(("sniff: items=" + std::to_string((int)arr->arr.size()) +
                      " stored=" + std::to_string(stored)).c_str());
         PushState();
         NotifyStreamUpdate();          // 关键：刷新右栏实时信息（否则右栏不更新）
+        ScheduleIngestPush();
     }
 }
 
@@ -1064,13 +1090,16 @@ static void NetOnJsonBody(const std::string& body, const std::string& platHint) 
         std::string block = it.title;
         if (!it.author.empty()) block += "\n[作者] " + it.author;
         if (!url.empty()) block += "\n[链接] " + url;
-        if (C.appendContent(platHint.empty() ? "generic" : platHint, it.title, url, block)) stored++;
+        { std::string p4s = platHint.empty() ? "generic" : platHint;
+          C.bumpIngest(p4s, "net", "seen");
+          if (C.appendContent(p4s, it.title, url, block)) { stored++; C.bumpIngest(p4s, "net", "stored"); } }
     }
     if (stored) {
         MobileDebug(("net-sniff: plat=" + platHint + " items=" + std::to_string((int)items.size()) +
                      " stored=" + std::to_string(stored)).c_str());
         PushState();
         NotifyStreamUpdate();          // 关键：刷新右栏实时信息
+        ScheduleIngestPush();
     }
 }
 
@@ -1461,7 +1490,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112d";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112e";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -6757,6 +6786,8 @@ void HandlePanelMessage(const std::string& msg) {
         g_panelFail = 0;
     } else if (cmd == "panel_heal") {          // 面板自身诊断/手动恢复
         PanelHeal("panel request");
+    } else if (cmd == "ingest_rates") {
+        PushIngestRates();
     } else if (cmd == "backup_get") {
         SendPanel("backup_state", BuildBackupState());
     } else if (cmd == "backup_set") {
@@ -7959,7 +7990,10 @@ static void RbOnContent(const std::string& raw, bool snap) {
         if (!t0.empty() && (pageTitle == url || pageTitle.empty() || genericSiteTitle ||
                             LooksLikeProgressTitle(pageTitle)))
             pageTitle = t0;
-        for (auto& b : blocks) C.appendContent(plat, pageTitle, url, b, nullptr);
+        for (auto& b : blocks) {
+            C.bumpIngest(plat, "dom", "seen");
+            if (C.appendContent(plat, pageTitle, url, b, nullptr)) C.bumpIngest(plat, "dom", "stored");
+        }
     }
     {
         char dbg[300];
@@ -8650,6 +8684,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (wp == ID_MDPLAY_TIMER) { MdPlayTick(); return 0; }
         if (wp == ID_PANEL_WD_TIMER) { PanelWatchdogTick(); return 0; }
         if (wp == ID_ALERT_BACKUP_TIMER) { AlertBackupTick(false); return 0; }
+        if (wp == ID_INGEST_PUSH_TIMER) { PushIngestRates(); KillTimer(g_hwnd, ID_INGEST_PUSH_TIMER); return 0; }
         if (wp == ID_STREAM_DEFER_TIMER) {
             KillTimer(g_hwnd, ID_STREAM_DEFER_TIMER);
             RefreshStreamList();          // 补刷：把节流窗口内被丢掉的那次更新补上

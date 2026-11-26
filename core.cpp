@@ -314,6 +314,7 @@ struct AppCore::Impl {
             "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, platform TEXT, mode TEXT, keyword TEXT,"
             "interval_s INTEGER DEFAULT 900, enabled INTEGER DEFAULT 1, count INTEGER DEFAULT 0, last_run INTEGER DEFAULT 0);"
             "CREATE TABLE IF NOT EXISTS metrics(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, ok INTEGER, items INTEGER);"
+            "CREATE TABLE IF NOT EXISTS ingest_stats(day TEXT, platform TEXT, source TEXT," " seen INTEGER DEFAULT 0, stored INTEGER DEFAULT 0, rejected INTEGER DEFAULT 0," " PRIMARY KEY(day, platform, source));"
             "CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, platform TEXT, sort INTEGER DEFAULT 0, parent_id INTEGER DEFAULT 0, is_folder INTEGER DEFAULT 0);"
             "CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, title TEXT, author TEXT,"
             "sentiment TEXT, note TEXT, time TEXT, url TEXT, severity INTEGER DEFAULT 3);"
@@ -934,6 +935,67 @@ std::vector<Account> AppCore::listAccounts() {
         }
         sqlite3_finalize(st);
     }
+    return out;
+}
+
+// ==================== 采集成功率（可度量口径）====================
+// 成功率的真实分母 = 平台接口/页面给出的条数（seen），不是抽样。
+void AppCore::bumpIngest(const std::string& platform, const std::string& source, const char* kind) {
+    if (!m || !kind) return;
+    std::string k = kind;
+    std::string col = (k == "seen") ? "seen" : (k == "stored") ? "stored" : "rejected";
+    std::string plat = platform.empty() ? "generic" : platform;
+    std::string src  = source.empty() ? "unknown" : source;
+    time_t t = time(nullptr);
+    tm lt{};
+    localtime_s(&lt, &t);
+    char day[16] = {};
+    strftime(day, sizeof(day), "%Y-%m-%d", &lt);
+    sqlite3_stmt* st = nullptr;
+    const char* ins = "INSERT OR IGNORE INTO ingest_stats(day,platform,source,seen,stored,rejected)"
+                      " VALUES(?1,?2,?3,0,0,0)";
+    if (sqlite3_prepare_v2(m->db, ins, -1, &st, nullptr) != SQLITE_OK) return;
+    sqlite3_bind_text(st, 1, day, -1, nullptr);
+    sqlite3_bind_text(st, 2, plat.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 3, src.c_str(), -1, nullptr);
+    sqlite3_step(st);
+    sqlite3_finalize(st);
+    std::string upd = "UPDATE ingest_stats SET " + col + "=" + col + "+1"
+                      " WHERE day=?1 AND platform=?2 AND source=?3";
+    if (sqlite3_prepare_v2(m->db, upd.c_str(), -1, &st, nullptr) != SQLITE_OK) return;
+    sqlite3_bind_text(st, 1, day, -1, nullptr);
+    sqlite3_bind_text(st, 2, plat.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 3, src.c_str(), -1, nullptr);
+    sqlite3_step(st);
+    sqlite3_finalize(st);
+}
+
+std::vector<IngestRate> AppCore::listIngestRates(bool todayOnly) {
+    std::vector<IngestRate> out;
+    if (!m) return out;
+    time_t t = time(nullptr);
+    tm lt{};
+    localtime_s(&lt, &t);
+    char day[16] = {};
+    strftime(day, sizeof(day), "%Y-%m-%d", &lt);
+    const char* sql = todayOnly
+        ? "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected) FROM ingest_stats"
+          " WHERE day=?1 GROUP BY platform,source ORDER BY 3 DESC"
+        : "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected) FROM ingest_stats"
+          " GROUP BY platform,source ORDER BY 3 DESC";
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return out;
+    if (todayOnly) sqlite3_bind_text(st, 1, day, -1, nullptr);
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        IngestRate r;
+        r.platform = ColStr(st, 0);
+        r.source   = ColStr(st, 1);
+        r.seen     = sqlite3_column_int(st, 2);
+        r.stored   = sqlite3_column_int(st, 3);
+        r.rejected = sqlite3_column_int(st, 4);
+        out.push_back(r);
+    }
+    sqlite3_finalize(st);
     return out;
 }
 
@@ -1741,6 +1803,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
             lowUrl.rfind("data:", 0) == 0 || lowUrl.rfind("edge-error", 0) == 0 ||
             lowUrl.rfind("chrome://", 0) == 0) {
             MobileDebug(("ingest-reject: bad-url " + url.substr(0, 80)).c_str());
+            bumpIngest(platform, "store", "rejected");
             return false;
         }
         static const char* kBadTitle[] = { "无法访问此页面", "页面不存在", "加载中", "正在加载",
@@ -1749,6 +1812,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
             for (auto* kw : kBadTitle) {
                 if (lowTitle.find(kw) != std::string::npos) {
                     MobileDebug(("ingest-reject: bad-title " + title.substr(0, 60)).c_str());
+                    bumpIngest(platform, "store", "rejected");
                     return false;
                 }
             }

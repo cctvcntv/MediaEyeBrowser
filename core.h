@@ -37,6 +37,12 @@ struct Bookmark {
     bool isFolder = false; // 是否为文件夹（子收藏夹）
 };
 
+// 采集成功率（平台 × 通道 × 当日；seen=平台给出条数，stored=实际入库，rejected=质量闸门拒收）
+struct IngestRate {
+    std::string platform, source;
+    int seen = 0, stored = 0, rejected = 0;
+};
+
 struct Alert {
     int id = 0;
     std::string platform, title, author, sentiment, note, time;
@@ -119,6 +125,10 @@ public:
     std::vector<Account> listAccounts();
     bool setAccountStatusByPlatform(const std::string& platform, const std::string& status);
     bool setAccountCookieInfo(const std::string& platform, const std::string& exp, int days);
+    // 采集成功率埋点：kind = seen | stored | rejected
+    void bumpIngest(const std::string& platform, const std::string& source, const char* kind);
+    std::vector<IngestRate> listIngestRates(bool todayOnly = true);
+
     bool addAccount(const std::string& platform, const std::string& phone, const std::string& nickname, const std::string& cookie);
     bool delAccount(int id);
     std::string syncChromeCookies();  // 复制 Chrome 登录态文件，返回执行结果描述  // 复制本机 Chrome 登录态文件到应用目录

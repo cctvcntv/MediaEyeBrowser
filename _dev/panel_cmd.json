@@ -1,1 +1,1 @@
-{"cmd": "add_account", "params": {"platform": "__dpapi_test", "phone": "13800000000", "nickname": "DPAPI测试", "cookie": "sessionid=SECRET123; token=abc"}}
+{"cmd": "open_url", "params": {"url": "https://www.toutiao.com/article/7706919594279141928/", "platform": "toutiao"}}
