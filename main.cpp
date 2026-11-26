@@ -1461,7 +1461,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112c";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112d";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -6783,6 +6783,11 @@ void HandlePanelMessage(const std::string& msg) {
     } else if (cmd == "backup_open") {
         CreateDirectoryW(BkDir().c_str(), nullptr);
         ShellExecuteW(nullptr, L"open", BkDir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    } else if (cmd == "sync_token_reset") {
+        SyncResetToken();
+        Json st = SyncBuildState();
+        st.set("msg", Json::makeStr("令牌已重置，其他系统需更新 X-API-Key"));
+        SendPanel("sync_state", st);
     } else if (cmd == "sync_get") {
         SendPanel("sync_state", SyncBuildState());
     } else if (cmd == "sync_set") {
@@ -7384,6 +7389,30 @@ static void RunCdp(ICoreWebView2* wv, const std::wstring& method, const std::wst
 }
 
 // ================= 浏览器伪装（UA 预设 + doc-start 指纹脚本） =================
+// ================= 崩溃转储（MiniDump，便于事后定位）=================
+#include <dbghelp.h>
+#pragma comment(lib, "dbghelp.lib")
+static LONG WINAPI MebCrashHandler(EXCEPTION_POINTERS* ep) {
+    CreateDirectoryW(L"crash", nullptr);
+    SYSTEMTIME st{}; GetLocalTime(&st);
+    wchar_t name[80] = {};
+    _snwprintf_s(name, _TRUNCATE, L"crash\\crash_%04d%02d%02d_%02d%02d%02d.dmp",
+                 st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+    HANDLE hf = CreateFileW(name, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hf != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION ei{};
+        ei.ThreadId = GetCurrentThreadId();
+        ei.ExceptionPointers = ep;
+        ei.ClientPointers = FALSE;
+        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hf,
+                          (MINIDUMP_TYPE)(MiniDumpWithDataSegs | MiniDumpWithHandleData),
+                          ep ? &ei : nullptr, nullptr, nullptr);
+        CloseHandle(hf);
+    }
+    MobileDebug("CRASH: unhandled exception -> crash\\*.dmp");
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
 void MobileDebug(const char* s) {
     if (!s) return;
     LogRotateIfBig(L"mobile_debug.log");
@@ -8520,6 +8549,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RefreshBookmarkBar();
         ApplyTheme(LoadThemeFromIni());  // 恢复上次主题（面板 JS 会以 localStorage 同步并覆盖）
         LoadAutoScrollFromIni();         // 自动刷屏参数（间隔/抖动/步长/时长）
+        SetUnhandledExceptionFilter(MebCrashHandler);   // 崩溃转储（crash/*.dmp）
         LoadSyncFromIni();               // 预警同步 API（IP/端口/白黑名单）
         LoadBackupFromIni();             // 预警自动备份（只备份预警，不含实时信息）
         AlertBackupTick(true);           // 启动时按需备份一次

@@ -279,8 +279,9 @@ def s11(ctx):
             raise AssertionError('实心态下两种切换都没测出三角形（剖面 %s）' % prof2)
         crop2.resize((crop2.width * 6, crop2.height * 6), Image.NEAREST).save(
             os.path.join(Q.SHOTS, 'stream_icon_expanded.png'))
-        return {'profile_tail': tail, 'monotone_ratio': round(inc / max(1, len(seg) - 1), 2),
-                'ink_rows': len(ink2), 'collapsed_rows': len(ink)}
+        # 剖面判据已抽到 _profile_ok 内；原 tail/inc/ink2 属重构残留（形状判据通过时会 NameError）
+        return {'profile_tail': (prof2 or [])[-6:], 'profile_len': len(prof2 or []),
+                'first_profile_len': len(profs[0]) if profs else 0}
     finally:
         app.stop()
 

@@ -1083,6 +1083,8 @@ function renderSync(d) {
     $('#syncIpSel').value = String(d.ip);
   }
   if ($('#syncBaseUrl') && d.baseUrl) $('#syncBaseUrl').textContent = d.baseUrl;
+  if ($('#syncToken') && d.token) $('#syncToken').value = d.token;
+  if ($('#syncState') && d.token && !d.msg) $('#syncState').innerHTML += ' · 令牌已启用';
 }
 function bindSync() {
   const save = $('#btnSyncSave');
@@ -1105,6 +1107,19 @@ function bindSync() {
     fetch(base + '/api/health').then(r => r.json()).then(j => showToast('自检通过：' + JSON.stringify(j).slice(0, 120)))
       .catch(e => showToast('自检失败：' + e.message));
   };
+  const tokCopy = $('#btnSyncTokCopy');
+  if (tokCopy && !tokCopy.dataset.b) {
+    tokCopy.dataset.b = '1';
+    tokCopy.onclick = () => {
+      const v = ($('#syncToken') || {}).value || '';
+      if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => showToast('令牌已复制'), () => showToast('复制失败，请手动选择'));
+    };
+  }
+  const tokReset = $('#btnSyncTokReset');
+  if (tokReset && !tokReset.dataset.b) {
+    tokReset.dataset.b = '1';
+    tokReset.onclick = () => { if (confirm('重置后其他系统必须更新 X-API-Key，确定？')) call('sync_token_reset', {}); };
+  }
   call('sync_get');
 }
 

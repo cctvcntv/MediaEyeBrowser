@@ -220,4 +220,8 @@ std::string IniGetLine(const char* key);            // 读取 mediaeye.ini 的 k
 void        IniSetLine(const char* key, const std::string& val);
 void        MobileDebug(const char* s);             // 追加诊断日志（自动轮转）
 
+// —— 凭据加密（DPAPI）：accounts.cookie 落库前密封，读取时透明解密 ——
+std::string DpapiSeal(const std::string& plain);
+std::string DpapiOpen(const std::string& stored);
+
 #endif

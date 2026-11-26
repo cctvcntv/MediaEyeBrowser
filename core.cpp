@@ -5,6 +5,61 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <sqlite3.h>
+#include <dpapi.h>
+#pragma comment(lib, "crypt32.lib")
+
+// ==================== 凭据加密（Windows DPAPI，当前用户作用域）====================
+// accounts.cookie 落库前加密为 "dpapi:<base64>"；历史明文透明兼容。
+static std::string B64E(const std::string& in) {
+    static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out; int val = 0, bits = -6;
+    for (unsigned char ch : in) {
+        val = (val << 8) + ch; bits += 8;
+        while (bits >= 0) { out += t[(val >> bits) & 63]; bits -= 6; }
+    }
+    if (bits > -6) out += t[((val << 8) >> (bits + 8)) & 63];
+    while (out.size() % 4) out += '=';
+    return out;
+}
+static std::string B64D(const std::string& in) {
+    static int rev[256]; static bool init = false;
+    if (!init) {
+        for (int i = 0; i < 256; i++) rev[i] = -1;
+        const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        for (int i = 0; t[i]; i++) rev[(unsigned char)t[i]] = i;
+        init = true;
+    }
+    std::string out; int val = 0, bits = -8;
+    for (unsigned char ch : in) {
+        if (ch == '=' || rev[ch] < 0) continue;
+        val = (val << 6) + rev[ch]; bits += 6;
+        if (bits >= 0) { out += (char)((val >> bits) & 0xFF); bits -= 8; }
+    }
+    return out;
+}
+
+std::string DpapiSeal(const std::string& plain) {
+    if (plain.empty() || plain.rfind("dpapi:", 0) == 0) return plain;
+    DATA_BLOB in{}, out{};
+    in.pbData = (BYTE*)plain.data(); in.cbData = (DWORD)plain.size();
+    if (!CryptProtectData(&in, L"MediaEye-cookie", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out))
+        return plain;
+    std::string blob((char*)out.pbData, out.cbData);
+    LocalFree(out.pbData);
+    return "dpapi:" + B64E(blob);
+}
+
+std::string DpapiOpen(const std::string& stored) {
+    if (stored.rfind("dpapi:", 0) != 0) return stored;
+    std::string blob = B64D(stored.substr(6));
+    if (blob.empty()) return "";
+    DATA_BLOB in{}, out{};
+    in.pbData = (BYTE*)blob.data(); in.cbData = (DWORD)blob.size();
+    if (!CryptUnprotectData(&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) return "";
+    std::string plain((char*)out.pbData, out.cbData);
+    LocalFree(out.pbData);
+    return plain;
+}
 
 // 前向声明：init() 内的历史数据规范化（实现在文件后半段）
 static int NormalizePlatformsDb(sqlite3* db);
@@ -899,7 +954,8 @@ bool AppCore::addAccount(const std::string& platform, const std::string& phone, 
     sqlite3_bind_text(st, 1, platform.c_str(), -1, nullptr);
     sqlite3_bind_text(st, 2, phone.c_str(), -1, nullptr);
     sqlite3_bind_text(st, 3, nickname.c_str(), -1, nullptr);
-    sqlite3_bind_text(st, 4, cookie.c_str(), -1, nullptr);
+    std::string sealedCookie = DpapiSeal(cookie);       // 凭据加密落库（DPAPI）
+    sqlite3_bind_text(st, 4, sealedCookie.c_str(), -1, nullptr);
     bool ok = sqlite3_step(st) == SQLITE_DONE;
     sqlite3_finalize(st);
     return ok;
@@ -1675,6 +1731,29 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
     if (outId) *outId = 0;
     if (!m || block.empty()) return false;
     if (block.size() < 8 || block.size() > 4000) return false;
+
+    // —— 入库质量闸门：错误页/跳转页/加载中文案一律拒收（舆情数据不掺垃圾）——
+    {
+        std::string lowTitle = title, lowUrl = url;
+        for (auto& ch : lowTitle) ch = (char)tolower((unsigned char)ch);
+        for (auto& ch : lowUrl) ch = (char)tolower((unsigned char)ch);
+        if (lowUrl.rfind("chrome-error", 0) == 0 || lowUrl.rfind("about:", 0) == 0 ||
+            lowUrl.rfind("data:", 0) == 0 || lowUrl.rfind("edge-error", 0) == 0 ||
+            lowUrl.rfind("chrome://", 0) == 0) {
+            MobileDebug(("ingest-reject: bad-url " + url.substr(0, 80)).c_str());
+            return false;
+        }
+        static const char* kBadTitle[] = { "无法访问此页面", "页面不存在", "加载中", "正在加载",
+                                          "err_", "网络连接已断开", "网页无法打开" };
+        if (title.size() <= 30) {
+            for (auto* kw : kBadTitle) {
+                if (lowTitle.find(kw) != std::string::npos) {
+                    MobileDebug(("ingest-reject: bad-title " + title.substr(0, 60)).c_str());
+                    return false;
+                }
+            }
+        }
+    }
 
     int id = 0;
     std::string old, oldTitle;

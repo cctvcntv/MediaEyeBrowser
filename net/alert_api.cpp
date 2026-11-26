@@ -1,5 +1,6 @@
 // 由 main.cpp 搬出（p192）：预警只读 HTTP 服务（独立线程 + select 轮询）
 #include "alert_api.h"
+#pragma comment(lib, "advapi32.lib")   // CryptAcquireContext/CryptGenRandom（令牌）
 
 // ==================== 预警信息同步 API（本机 HTTP 服务，供其他系统读取预警）====================
 // 工作台 → 系统设置 → 同步预警：可设监听 IP/端口、启用开关、授权 IP 白名单/黑名单。
@@ -11,12 +12,61 @@ std::string g_syncBindIp   = "127.0.0.1";
 int         g_syncPort     = 8899;
 int         g_syncAclMode  = 0;      // 0=白名单（仅列表内可访问）1=黑名单（列表内禁止）
 std::string g_syncAclList;           // 逗号分隔，支持 192.168.1.* 前缀通配
-std::string g_syncLastReq;           // 最近一次请求（状态展示用）
+std::string g_syncLastReq;
+std::string g_syncToken;            // 访问令牌（32 hex，非本机请求必须携带）           // 最近一次请求（状态展示用）
 int         g_syncReqCount = 0;
 static SOCKET      g_syncSock     = INVALID_SOCKET;
 static std::thread g_syncThread;
 static std::atomic<bool> g_syncStop{ false };
 static bool        g_syncWsa      = false;
+
+// —— 访问令牌：32 位十六进制，来自 CSPRNG；落 mediaeye.ini 的 sync_token ——
+static std::string SyncGenToken() {
+    unsigned char rnd[16] = {};
+    bool ok = false;
+    HCRYPTPROV prov = 0;
+    if (CryptAcquireContextW(&prov, nullptr, nullptr, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT)) {
+        ok = CryptGenRandom(prov, sizeof(rnd), rnd) == TRUE;
+        CryptReleaseContext(prov, 0);
+    }
+    if (!ok) {
+        DWORD t = GetTickCount(), p = GetCurrentProcessId();
+        for (int i = 0; i < 16; i++) rnd[i] = (unsigned char)((t >> ((i % 4) * 8)) ^ (p + i * 31));
+    }
+    static const char* hex = "0123456789abcdef";
+    std::string s;
+    for (int i = 0; i < 16; i++) { s += hex[rnd[i] >> 4]; s += hex[rnd[i] & 15]; }
+    return s;
+}
+
+// 本机回环免令牌：面板自检与本机脚本无需配置
+bool SyncIsLocal(const std::string& ip) {
+    return ip == "127.0.0.1" || ip == "::1" || ip.rfind("127.", 0) == 0;
+}
+
+std::string SyncResetToken() {
+    g_syncToken = SyncGenToken();
+    SaveSyncToIni();
+    MobileDebug(("alertapi: token rotated " + g_syncToken.substr(0, 4) + "****").c_str());
+    return g_syncToken;
+}
+
+// 取请求头（大小写不敏感）
+static std::string SyncHeader(const std::string& req, const char* name) {
+    std::string low;
+    low.reserve(req.size());
+    for (char ch : req) low += (char)tolower((unsigned char)ch);
+    std::string key = std::string(name) + ":";
+    size_t p = low.find(std::string("\r\n") + key);
+    if (p == std::string::npos) return "";
+    p = low.find(':', p);
+    if (p == std::string::npos) return "";
+    size_t e = low.find("\r\n", p);
+    std::string v = req.substr(p + 1, (e == std::string::npos ? req.size() : e) - p - 1);
+    while (!v.empty() && (v.front() == ' ' || v.front() == '\t')) v.erase(v.begin());
+    while (!v.empty() && (v.back() == ' ' || v.back() == '\t' || v.back() == '\r')) v.pop_back();
+    return v;
+}
 
 static std::string SyncToday() {
     time_t t = time(nullptr);
@@ -34,6 +84,11 @@ void LoadSyncFromIni() {
     if (!(v = IniGetLine("sync_port")).empty())    { int n = atoi(v.c_str()); if (n >= 1024 && n <= 65535) g_syncPort = n; }
     if (!(v = IniGetLine("sync_acl_mode")).empty()) g_syncAclMode = atoi(v.c_str()) == 1 ? 1 : 0;
     if (!(v = IniGetLine("sync_acl_list")).empty()) g_syncAclList = v;
+    g_syncToken = IniGetLine("sync_token");
+    if (g_syncToken.empty()) {                 // 首次启用/升级：自动生成并落盘
+        g_syncToken = SyncGenToken();
+        IniSetLine("sync_token", g_syncToken);
+    }
 }
 
 void SaveSyncToIni() {
@@ -177,6 +232,23 @@ static void SyncHandleClient(SOCKET c, const std::string& clientIp) {
         SyncSend(c, 403, "{\"ok\":false,\"error\":\"ip not allowed\"}");
         closesocket(c);
         return;
+    }
+    // —— 令牌鉴权：非本机请求必须带 X-API-Key 头或 ?key= ——
+    if (!SyncIsLocal(clientIp)) {
+        std::string key;
+        size_t kp = path.find("key=");
+        if (kp != std::string::npos) {
+            size_t amp = path.find('&', kp);
+            key = path.substr(kp + 4, amp == std::string::npos ? std::string::npos : amp - kp - 4);
+        }
+        if (key.empty()) key = SyncHeader(req, "x-api-key");
+        if (g_syncToken.empty() || key != g_syncToken) {
+            MobileDebug(("alertapi: 401 " + method + " " + clientIp + " bad-token").c_str());
+            g_syncLastReq = clientIp + " 令牌无效（" + method + "）";
+            SyncSend(c, 401, "{\"ok\":false,\"error\":\"invalid or missing api key\",\"hint\":\"header X-API-Key 或 ?key=\"}");
+            closesocket(c);
+            return;
+        }
     }
     std::string query;
     size_t qp = path.find('?');
@@ -327,6 +399,7 @@ Json SyncBuildState() {
     if (base.empty() || base == "0.0.0.0" || base == "*") base = lan.empty() ? "127.0.0.1" : lan;
     o.set("baseUrl", Json::makeStr("http://" + base + ":" + std::to_string(g_syncPort)));
     o.set("lanIp", Json::makeStr(lan));
+    o.set("token", Json::makeStr(g_syncToken));   // 面板展示/复制用
     {
         Json urls = Json::makeArr();
         urls.push(Json::makeStr("http://127.0.0.1:" + std::to_string(g_syncPort)));

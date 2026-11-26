@@ -887,6 +887,13 @@ a.alink:hover{opacity:.85}
             <button type="button" class="ghost sm" id="btnSyncProbe">本机自检</button>
             <span class="dim" style="font-size:12.5px" id="syncState">— 未启用</span>
           </div>
+          <label style="flex:1 1 100%;font-size:13px">访问令牌（其他系统调用需带 X-API-Key 头，或 ?key=；本机 127.0.0.1 免令牌）
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap">
+              <input id="syncToken" readonly style="flex:1 1 260px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px">
+              <button type="button" class="ghost sm" id="btnSyncTokCopy">复制</button>
+              <button type="button" class="ghost sm" id="btnSyncTokReset">重置</button>
+            </div>
+          </label>
         </form>
         <div class="dim" style="font-size:12px;margin-top:9px;line-height:1.7">
           接口（只读，JSON，允许跨域）：<br>
@@ -1983,6 +1990,8 @@ function renderSync(d) {
     $('#syncIpSel').value = String(d.ip);
   }
   if ($('#syncBaseUrl') && d.baseUrl) $('#syncBaseUrl').textContent = d.baseUrl;
+  if ($('#syncToken') && d.token) $('#syncToken').value = d.token;
+  if ($('#syncState') && d.token && !d.msg) $('#syncState').innerHTML += ' · 令牌已启用';
 }
 function bindSync() {
   const save = $('#btnSyncSave');
@@ -2005,6 +2014,19 @@ function bindSync() {
     fetch(base + '/api/health').then(r => r.json()).then(j => showToast('自检通过：' + JSON.stringify(j).slice(0, 120)))
       .catch(e => showToast('自检失败：' + e.message));
   };
+  const tokCopy = $('#btnSyncTokCopy');
+  if (tokCopy && !tokCopy.dataset.b) {
+    tokCopy.dataset.b = '1';
+    tokCopy.onclick = () => {
+      const v = ($('#syncToken') || {}).value || '';
+      if (navigator.clipboard) navigator.clipboard.writeText(v).then(() => showToast('令牌已复制'), () => showToast('复制失败，请手动选择'));
+    };
+  }
+  const tokReset = $('#btnSyncTokReset');
+  if (tokReset && !tokReset.dataset.b) {
+    tokReset.dataset.b = '1';
+    tokReset.onclick = () => { if (confirm('重置后其他系统必须更新 X-API-Key，确定？')) call('sync_token_reset', {}); };
+  }
   call('sync_get');
 }
 

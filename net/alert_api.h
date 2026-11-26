@@ -22,11 +22,14 @@ extern int         g_syncAclMode;
 extern std::string g_syncAclList;
 extern std::string g_syncLastReq;
 extern int         g_syncReqCount;
+extern std::string g_syncToken;      // 访问令牌（非本机请求必须携带）
 
 void        LoadSyncFromIni();
 void        SaveSyncToIni();
 std::string SyncStart();      // 启动/重启监听，返回状态文案
 void        SyncStop();
 Json        SyncBuildState(); // 供面板 sync_state 渲染
+std::string SyncResetToken();  // 重置令牌（面板「重置」按钮）
+bool        SyncIsLocal(const std::string& ip);   // 本机免令牌
 
 #endif

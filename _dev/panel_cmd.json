@@ -1,1 +1,1 @@
-{"cmd": "panel_eval", "params": {"js": "document.querySelector('.body.on').id+'|heal='+String(55)"}}
+{"cmd": "add_account", "params": {"platform": "__dpapi_test", "phone": "13800000000", "nickname": "DPAPI测试", "cookie": "sessionid=SECRET123; token=abc"}}
