@@ -46,3 +46,5 @@ _dev/*.db
 tests/reports/*.png
 tests/factory/_panel_probe.html
 tests/factory/_panel_check.js
+_dev/chk/
+tests/factory/_panel_check.js

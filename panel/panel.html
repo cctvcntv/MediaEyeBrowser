@@ -17,8 +17,11 @@
   --thinline:rgba(38,48,74,.55); --scroll:#2a3550;
   --sh:rgba(0,0,0,.5);
   /* —— 交互状态令牌（P1 新增；颜色随主题自动继承 --acc，保证暗色/高对比可见）—— */
-  --focus-ring:var(--txt); --focus-w:2px; --focus-off:2px; --focus-halo-w:1px;
-  --dur-fast:120ms; --disabled-op:.55; --disabled-sat:.65; --dur-none:.01ms;
+  --focus-ring:var(--txt); --focus-w:2px; --focus-off:2px;
+  --dur-fast:120ms; --disabled-op:.55; --disabled-sat:.65;
+}
+.nav:focus-visible, .bmtree-item:focus-visible, .bmcrumb .up:focus-visible{
+  outline:var(--focus-w) solid var(--focus-ring); outline-offset:var(--focus-off);
 }
 /* ===== P3 · 空闲零成本（C3）：文档不可见时暂停一切动画，避免后台重绘 ===== */
 body.doc-hidden *,body.doc-hidden *::before,body.doc-hidden *::after{animation-play-state:paused !important}
@@ -29,16 +32,9 @@ body.doc-hidden *,body.doc-hidden *::before,body.doc-hidden *::after{animation-p
   outline-offset:var(--focus-off);
   border-radius:inherit;
 }
-/* 焦点环外再留一圈底色描边，保证在任何底色/渐变上轮廓清晰（宽度取自 --focus-halo-w） */
-:where(button,a):focus-visible{box-shadow:0 0 0 var(--focus-halo-w) var(--bg0);}
-/* disabled 必须与 default 可区分（C7/B3）：降透明度 + 去饱和度 + 禁用光标 */
-:where(button,input,select,textarea):disabled{
-  opacity:var(--disabled-op); filter:saturate(var(--disabled-sat)); cursor:not-allowed;
-}
 /* 尊重系统「减少动效」（C2/B5/D6） */
 @media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{animation-duration:var(--dur-none) !important;animation-iteration-count:1 !important;
-    transition-duration:var(--dur-none) !important;scroll-behavior:auto !important}
+  *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
 }
 [data-theme="d1"]{
   --bg0:#0b1526; --bg1:#12203a; --bg2:#1a2c4c; --line:#2b4268;
@@ -310,7 +306,7 @@ button{background:linear-gradient(135deg,rgba(34,211,238,.2),rgba(139,92,246,.2)
 button:hover{border-color:var(--acc);box-shadow:0 0 12px rgba(34,211,238,.25)}
 button.ghost{background:rgba(255,255,255,.05);border-color:var(--line)}
 button.danger{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.4)}
-button:disabled{opacity:.4;cursor:not-allowed}
+button:disabled,input:disabled,select:disabled,textarea:disabled{opacity:var(--disabled-op);filter:saturate(var(--disabled-sat));cursor:not-allowed}
 button.sm{padding:4px 10px;font-size:12px}
 /* 实时流 */
 .stream{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
@@ -331,7 +327,7 @@ canvas{width:100%;height:150px}
 ::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:4px}
 ::-webkit-scrollbar-track{background:transparent}
 /* ============ 微动效（150-300ms 精致反馈） ============ */
-button{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease,filter .18s ease}
+button,a,input,select,textarea{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease,filter .18s ease,outline-color var(--dur-fast) ease}
 /* 色彩质感：悬停 → 主色明度层 + 主色边框 + 外发光；按下 → 亮度回落（明度层次而非换色相） */
 button:hover{transform:translateY(-2px);filter:brightness(1.12);
   border-color:var(--acc);
@@ -1988,6 +1984,28 @@ function renderLoginWall(d) {
     + '<span class="dim" style="margin-left:8px">登录后回到本页，成功率会自动恢复</span>';
   showToast('⚠ ' + (d.name || d.platform) + ' 需要登录，已提示「打开登录页」');
 }
+
+/* C6：工作台导航与书签树的键盘通路（Tab 可达 + Enter/Space 激活） */
+(function () {
+  function enhance() {
+    document.querySelectorAll('.nav[data-p],.bmtree-item,.bmcrumb .up').forEach(function (el) {
+      if (el.dataset.kb === '1') return;
+      el.dataset.kb = '1';
+      if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+    var el = e.target && e.target.closest ? e.target.closest('.nav[data-p],.bmtree-item,.bmcrumb .up') : null;
+    if (!el) return;
+    e.preventDefault();
+    el.click();
+  }, true);
+  enhance();
+  document.addEventListener('DOMContentLoaded', enhance);
+  new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true });
+})();
 
 /* P3：窗口最小化/切到后台时暂停动画（配合 CSS body.doc-hidden） */
 (function () {

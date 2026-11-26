@@ -1,1 +1,1 @@
-{"cmd": "panel_eval", "params": {"js": "(()=>{const ids=['work','stream','alerts','analysis','accounts','tasks','monitor','autokb','settings','bookmarks','history'];return ids.filter(i=>document.getElementById('p-'+i)).length+'/'+ids.length})()"}}
+{"cmd": "panel_eval", "params": {"js": "switchPage('work')"}}

@@ -1,0 +1,23 @@
+{
+  "workbench_home": "p-work",
+  "nav_focusable": "work:tab0/button alerts:tab0/button stream:tab0/button autokb:tab0/button accounts:tab0/button tasks:tab0/button analysis:tab0/button monitor:tab0/button bookmarks:tab0/button history:tab0/button settings:tab0/button",
+  "focusable_sequence": "work → alerts → stream → autokb",
+  "enter_before": "p-work",
+  "enter_after": "p-alerts",
+  "token_resolve": "--focus-ring=#452a2a --focus-w=2px --focus-off=2px --dur-fast=120ms --disabled-op=.55 --disabled-sat=.65",
+  "dur_fast_effective": "transform, box-shadow, border-color, background, filter, outline-color | 0.18s, 0.18s, 0.18s, 0.18s, 0.18s, 0.12s",
+  "disabled_computed": "opacity=0.55 filter=saturate(1)",
+  "focus_ring_d0": "rgb(229, 236, 248) / 2.8px",
+  "focus_ring_l9": "rgb(44, 58, 30) on rgb(238, 244, 226)",
+  "workbench_pages": "11/11",
+  "aria_label_runtime": 12,
+  "aria_names": "上移该动作/下移该动作/复制该动作/删除该动作/上移该动作/下移该动作/复制该动作/删除该动作/上移该动作/下移该动作/复制该动作/删除该动作",
+  "right_rail_rows": "80",
+  "idle_cpu_5s_hidden": 0.0,
+  "cache_key": "20261112j",
+  "regression": {
+    "S": "18 通过 / 0 人工确认",
+    "C": "13/13",
+    "report": "tests/factory/reports/factory_20261126_2132"
+  }
+}

@@ -132,7 +132,8 @@ def s6(ctx):
     html = _txt('panel/panel.html')
     scripts = re.findall(r'<script[^>]*>(.*?)</script>', html, re.S)
     assert scripts, '未找到 <script> 块'
-    tmp = os.path.join(Q.OUT, '_panel_check.js')
+    import tempfile                      # 生成物必须落在仓库外，避免"测试副本当发布物"与双来源
+    tmp = os.path.join(tempfile.mkdtemp(prefix='meb_panel_'), '_panel_check.js')
     js = '\n'.join('{ %s }' % s for s in scripts)
     open(tmp, 'w', encoding='utf-8').write(js)
     p = subprocess.run(['node', '--check', tmp.replace('\\', '/')], capture_output=True)
