@@ -4257,7 +4257,13 @@ static LRESULT CALLBACK AddrSubclassProc(HWND h, UINT m, WPARAM w, LPARAM l, UIN
 // 保证地址栏键盘处理始终生效（控件重建/换主题后子类仍在链上）
 static void EnsureAddrSubclass() {
     if (!g_addrEdit) return;
-    SetWindowSubclass(g_addrEdit, AddrSubclassProc, ADDR_SUBCLASS_ID, 0);
+    BOOL ok = SetWindowSubclass(g_addrEdit, AddrSubclassProc, ADDR_SUBCLASS_ID, 0);
+    static long long lastLog = 0;
+    long long h = (long long)(intptr_t)g_addrEdit;
+    if (h != lastLog) {           // 只在句柄变化时打一次，避免刷屏
+        lastLog = h;
+        MobileDebug(("addr-diag: subclass hwnd=" + std::to_string(h) + " ok=" + (ok ? "1" : "0")).c_str());
+    }
 }
 
 static void UpdateAddressBar() {
@@ -8316,6 +8322,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SendMessageW(g_addrEdit, WM_SETFONT, (WPARAM)GetFontAddr(), TRUE);  // 大号字体
         SendMessageW(g_addrEdit, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(D(4), D(2)));  // 胶囊内文字留白（已内缩，故取小）
         g_origEditProc = (WNDPROC)SetWindowLongPtrW(g_addrEdit, GWLP_WNDPROC, (LONG_PTR)AddrEditProc);
+        MobileDebug(("addr-diag: created hwnd=" + std::to_string((long long)(intptr_t)g_addrEdit)).c_str());
         // 保存网页 / 网页截图 / 添加收藏（纯图标按钮，贴工具栏行右侧；SetLayout 负责随窗口宽度贴右定位）
         // 无 GO 按钮：地址栏回车即导航当前标签（AddrEditProc → ID_BTN_GO 命令）
         {
@@ -9533,6 +9540,11 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0)) {
         // 地址栏键盘：在消息循环层拦截（不依赖子类化，Chrome 行为：Enter 打开 / Esc 还原 / Alt+Enter 新标签）
+        if (msg.message == WM_KEYDOWN && (msg.wParam == VK_RETURN || msg.wParam == VK_ESCAPE)) {
+            MobileDebug(("addr-diag: key hwnd=" + std::to_string((long long)(intptr_t)msg.hwnd) +
+                         " addrEdit=" + std::to_string((long long)(intptr_t)g_addrEdit) +
+                         " focus=" + std::to_string((long long)(intptr_t)GetFocus())).c_str());
+        }
         if (msg.message == WM_KEYDOWN && g_addrEdit && msg.hwnd == g_addrEdit) {
             if (msg.wParam == VK_RETURN) {
                 if (GetKeyState(VK_MENU) & 0x8000) {
