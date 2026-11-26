@@ -2021,6 +2021,9 @@ static const ThemePal kThemes[] = {
     // 19 靛光（亮 · 靛蓝）
     { RGB(231,235,246), RGB(253,254,255), RGB(238,240,249), RGB(36,46,88), RGB(110,120,162), RGB(100,110,152),
       RGB(212,219,238), RGB(253,254,255), RGB(36,46,88), RGB(76,98,224) },
+    // 20 Chrome 浅色（高仿 Chrome 桌面端：标签条 #DEE1E6 / 激活标签白 / 地址栏 #F1F3F4 / 文本 #202124·#5F6368）
+    { RGB(222,225,230), RGB(255,255,255), RGB(234,236,239), RGB(32,33,36), RGB(95,99,104), RGB(95,99,104),
+      RGB(218,220,224), RGB(241,243,244), RGB(32,33,36), RGB(13,148,180) },
 };
 static int g_themeIndex = 0;
 static int CurThemeIndex() { return g_themeIndex; }
@@ -2230,7 +2233,7 @@ static void DrawChromeTab(HDC dc, const RECT& r, bool active, const std::wstring
     COLORREF bg = active ? g_chromeActive
                  : (hoverProg > 0 ? BlendCol(g_chromeBar, g_chromeTextOn, 7 * hoverProg / 100) : g_chromeBar);
     {
-        HRGN rg = CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + D(12), D(20), D(20));   // 左上大圆角
+        HRGN rg = CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + D(12), D(9), D(9));   // 左上大圆角
         // 右侧改方角：本标签底色与右侧 ✕ 按钮底色必须拼成"一个形状"，
         // 否则两处上圆角之间会露出一条标签栏底色（用户看到"两个连着的圆角"）
         {
@@ -2566,7 +2569,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * hoverProg / 100);
             HBRUSH br = CreateSolidBrush(bg);
             RECT fr = { r.left - D(1), r.top, r.right + D(1), r.bottom };
-            HRGN frg = CreateRoundRectRgn(fr.left, fr.top, fr.right, fr.bottom + D(12), D(20), D(20));
+            HRGN frg = CreateRoundRectRgn(fr.left, fr.top, fr.right, fr.bottom + D(12), D(9), D(9));
             {   // 左侧方角：与所属标签的底色无缝衔接（不留缺口）
                 HRGN fq = CreateRectRgn(fr.left, fr.top, (fr.left + fr.right) / 2, fr.bottom + D(12));
                 CombineRgn(frg, frg, fq, RGN_OR);
@@ -2590,6 +2593,15 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         bool loading = false;
         Gdiplus::Image* fav = nullptr;
         if (idx >= 0 && idx < (int)g_tabs.size()) { text = g_tabs[idx].title; loading = g_tabs[idx].loading; fav = g_tabs[idx].fav; }
+        if (idx >= 0 && idx < (int)g_tabs.size() && text.find(L"http") == 0) text.clear();   // 标题=URL 时按空处理
+        if (text.empty() && idx >= 0 && idx < (int)g_tabs.size() && !g_tabs[idx].url.empty()) {
+            std::wstring u = g_tabs[idx].url;                       // 标题未就绪时退化为主机名
+            size_t sp = u.find(L"://");
+            if (sp != std::wstring::npos) u = u.substr(sp + 3);
+            size_t sl = u.find(L'/');
+            if (sl != std::wstring::npos) u = u.substr(0, sl);
+            text = u;
+        }
         bool active = (idx == g_activeTab);
         DrawChromeTab(dc, r, active, text, loading, active ? nullptr : ds->hwndItem, fav);
         return true;
@@ -2607,7 +2619,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * hoverProg / 100);
             HBRUSH br = CreateSolidBrush(bg);
             RECT fr = { r.left - D(1), r.top, r.right + D(1), r.bottom };
-            HRGN frg = CreateRoundRectRgn(fr.left, fr.top, fr.right, fr.bottom + D(12), D(20), D(20));
+            HRGN frg = CreateRoundRectRgn(fr.left, fr.top, fr.right, fr.bottom + D(12), D(9), D(9));
             {   // 左侧方角：与所属标签的底色无缝衔接（不留缺口）
                 HRGN fq = CreateRectRgn(fr.left, fr.top, (fr.left + fr.right) / 2, fr.bottom + D(12));
                 CombineRgn(frg, frg, fq, RGN_OR);
@@ -2878,7 +2890,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         bool close = (id == ID_WIN_CLOSE);
         int hovIdx = close ? 2 : (id == ID_WIN_MIN ? 0 : 1);
         bool hov = (g_winBtnHover == hovIdx);
-        COLORREF glyph = (hov && close) ? RGB(255, 255, 255) : RGB(80, 82, 88);
+        COLORREF glyph = (hov && close) ? RGB(255, 255, 255) : RGB(95, 99, 104);
         COLORREF winBg = hov ? (close ? RGB(232, 17, 35) : BlendCol(g_chromeBar, g_chromeIcon, 14)) : g_chromeBar;
         int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
         HBRUSH brb = CreateSolidBrush(winBg);
@@ -2896,6 +2908,52 @@ DrawX(dc, cx, cy, 5, glyph);
             RECT mr = { cx - D(6), cy - D(5), cx + D(6), cy + D(5) };
             if (IsZoomed(g_hwnd)) { RECT mr2 = { cx - D(4), cy - D(3), cx + D(8), cy + D(7) }; Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom); }
             Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
+        }
+        SelectObject(dc, ob);
+        SelectObject(dc, op);
+        DeleteObject(p);
+        return true;
+    }
+    if (id == ID_BTN_BACK || id == ID_BTN_FWD || id == ID_BTN_REFRESH) {
+        // Chrome 桌面端：导航按钮 = 细线图标 + 圆形 hover 高亮（不是实心字形）
+        bool pressed = (ds->itemState & ODS_SELECTED) != 0;
+        int hoverProg = 0;
+        auto ha = g_hoverAnim.find(ds->hwndItem);
+        if (ha != g_hoverAnim.end()) hoverProg = ha->second;
+        HBRUSH bb = CreateSolidBrush(g_chromeActive);
+        FillRect(dc, &r, bb);
+        DeleteObject(bb);
+        int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (pressed || hoverProg > 3) {
+            int rad = D(14);
+            COLORREF hb = BlendCol(g_chromeActive, g_chromeTextOn, pressed ? 16 : (9 * hoverProg / 100));
+            HBRUSH hbr = CreateSolidBrush(hb);
+            HPEN hp = CreatePen(PS_SOLID, 1, hb);
+            HGDIOBJ o1 = SelectObject(dc, hbr), o2 = SelectObject(dc, hp);
+            Ellipse(dc, cx - rad, cy - rad, cx + rad + 1, cy + rad + 1);
+            SelectObject(dc, o1); SelectObject(dc, o2);
+            DeleteObject(hbr); DeleteObject(hp);
+        }
+        COLORREF fg = pressed ? g_chromeAcc : g_chromeTextOff;
+        HPEN p = CreatePen(PS_SOLID, max(2, D(2)), fg);
+        HPEN op = (HPEN)SelectObject(dc, p);
+        HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
+        const int AR = D(6);
+        const int AH = D(5);
+        if (id == ID_BTN_BACK) {
+            MoveToEx(dc, cx + AR, cy, nullptr); LineTo(dc, cx - AR, cy);
+            MoveToEx(dc, cx - AR, cy, nullptr); LineTo(dc, cx - AR + AH, cy - AH);
+            MoveToEx(dc, cx - AR, cy, nullptr); LineTo(dc, cx - AR + AH, cy + AH);
+        } else if (id == ID_BTN_FWD) {
+            MoveToEx(dc, cx - AR, cy, nullptr); LineTo(dc, cx + AR, cy);
+            MoveToEx(dc, cx + AR, cy, nullptr); LineTo(dc, cx + AR - AH, cy - AH);
+            MoveToEx(dc, cx + AR, cy, nullptr); LineTo(dc, cx + AR - AH, cy + AH);
+        } else {
+            int r2 = D(7);
+            Arc(dc, cx - r2, cy - r2, cx + r2, cy + r2, cx + r2, cy - r2, cx + r2, cy + r2);
+            int ax = cx + r2, ay = cy - r2;
+            MoveToEx(dc, ax - D(1), ay - D(4), nullptr); LineTo(dc, ax, ay);
+            LineTo(dc, ax + D(4), ay - D(1));
         }
         SelectObject(dc, ob);
         SelectObject(dc, op);
@@ -4454,6 +4512,13 @@ static void EnsureAddrSubclass() {
     }
 }
 
+// Chrome 行为：地址栏默认省略协议（https:// / http://），输入时可照常带协议
+static std::wstring AddrDisplay(const std::wstring& u) {
+    if (u.find(L"https://") == 0) return u.substr(8);
+    if (u.find(L"http://") == 0) return u.substr(7);
+    return u;
+}
+
 static void UpdateAddressBar() {
     if (!g_addrEdit) return;
     EnsureAddrSubclass();
@@ -4464,7 +4529,7 @@ static void UpdateAddressBar() {
             // 用户正在输入（有焦点且已有内容）时不覆盖；输入框为空时必须刷新，
             // 否则点收藏项/新建标签后地址栏会一直空白（用户看不到当前网址）
             bool typing = (GetFocus() == g_addrEdit) && (GetWindowTextLengthW(g_addrEdit) > 0);
-            if (!typing) SetWindowTextW(g_addrEdit, uri);
+            if (!typing) SetWindowTextW(g_addrEdit, AddrDisplay(uri).c_str());
             CoTaskMemFree(uri);
         }
     }
@@ -4476,7 +4541,7 @@ static void UpdateAddressBarForce() {
         LPWSTR uri = nullptr;
         if (SUCCEEDED(t->webview->get_Source(&uri)) && uri) {
             t->url = uri;
-            SetWindowTextW(g_addrEdit, uri);
+            SetWindowTextW(g_addrEdit, AddrDisplay(uri).c_str());
             CoTaskMemFree(uri);
         }
     }
