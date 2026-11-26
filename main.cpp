@@ -132,7 +132,16 @@ static HWND g_hwnd = nullptr;
 static HWND g_panelHost = nullptr;   // 控制台面板（WebView2）
 static HWND g_contentHost = nullptr; // 浏览器标签区
 static HWND g_addrEdit = nullptr;
-static int  g_winBtnHover = -1;   // 窗口控制按钮 hover（0=最小化 1=最大化 2=关闭，-1=无）
+static int  g_winBtnHover = -1;
+// 真正的地址栏编辑框：焦点里的 EDIT（ID_ADDR_EDIT）优先，其次 g_addrEdit。
+// 实测存在"g_addrEdit 与用户正在输入的 EDIT 不是同一个"的情况（GEtWindowText 读到旧页面地址），
+// 因此键盘/取文本一律走这里，避免读错控件。
+static HWND AddrTarget() {
+    HWND f = GetFocus();
+    if (f && GetDlgCtrlID(f) == 2010) return f;   // ID_ADDR_EDIT（此处早于宏定义，用字面量）
+    if (g_addrEdit && IsWindow(g_addrEdit)) return g_addrEdit;
+    return nullptr;
+}   // 窗口控制按钮 hover（0=最小化 1=最大化 2=关闭，-1=无）
 static HWND g_rightHost = nullptr;   // 右侧实时流栏
 static HWND g_streamList = nullptr;  // 实时流 ListView
 static HWND g_alertList = nullptr;   // 预警信息 ListView
@@ -9306,9 +9315,18 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }                 // 录制/播放功能框
         if (id == ID_BTN_GO) {
+            HWND atgo = AddrTarget();
             wchar_t buf[2048] = {};
-            GetWindowTextW(g_addrEdit, buf, 2048);
+            GetWindowTextW(atgo, buf, 2048);
             std::wstring u = TrimWs(buf);
+            {
+                BrowserTab* dbgAt = ActiveTab();
+                std::string ua; for (wchar_t c : u) ua.push_back((char)(c & 0x7F));
+                MobileDebug(("addr-diag: GO text=[" + ua + "] tab=" +
+                             (dbgAt ? "1" : "0") + " webview=" +
+                             ((dbgAt && dbgAt->webview) ? "1" : "0") +
+                             " console=" + (g_consoleMode ? "1" : "0")).c_str());
+            }
             if (u.empty()) return 0;
             if (u.find(L"://") == std::wstring::npos && u.find(L'.') != std::wstring::npos) u = L"https://" + u;
             else if (u.find(L"://") == std::wstring::npos) u = L"https://www.baidu.com/s?wd=" + u;
@@ -9545,11 +9563,13 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
                          " addrEdit=" + std::to_string((long long)(intptr_t)g_addrEdit) +
                          " focus=" + std::to_string((long long)(intptr_t)GetFocus())).c_str());
         }
-        if (msg.message == WM_KEYDOWN && g_addrEdit && msg.hwnd == g_addrEdit) {
+        HWND at_ = nullptr;
+        if (msg.message == WM_KEYDOWN) at_ = AddrTarget();
+        if (msg.message == WM_KEYDOWN && at_ && msg.hwnd == at_) {
             if (msg.wParam == VK_RETURN) {
                 if (GetKeyState(VK_MENU) & 0x8000) {
                     wchar_t buf[2048] = {};
-                    GetWindowTextW(g_addrEdit, buf, 2048);
+                    GetWindowTextW(at_, buf, 2048);
                     std::wstring u = buf;
                     if (!u.empty() && u.find(L"://") == std::wstring::npos && u.find(L'.') != std::wstring::npos)
                         u = L"https://" + u;
@@ -9568,8 +9588,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
                         if (SUCCEEDED(t->webview->get_Source(&src)) && src) { cur = src; CoTaskMemFree(src); }
                     }
                 }
-                SetWindowTextW(g_addrEdit, cur.c_str());
-                SendMessageW(g_addrEdit, EM_SETSEL, 0, 0);
+                { std::string ca; for (wchar_t c : cur) ca.push_back((char)(c & 0x7F));
+                  MobileDebug(("addr-diag: ESC cur=[" + ca + "]").c_str()); }
+                SetWindowTextW(at_, cur.c_str());
+                SendMessageW(at_, EM_SETSEL, 0, 0);
                 if (BrowserTab* t2 = ActiveTab()) if (t2->controller)
                     t2->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
                 continue;
