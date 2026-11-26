@@ -99,6 +99,7 @@ window.chrome && chrome.webview.addEventListener('message', e => {
   if (d.type === 'ping') { call('pong', {}); return; }   // 面板看门狗应答
   if (d.type === 'sync_state') { renderSync(d.data || {}); }
   if (d.type === 'backup_state') { renderBackup(d.data || {}); }
+  if (d.type === 'ingest_rates') { renderIngest(d.data || []); }
   if (d.type === 'md_result') { showToast(typeof d.data === 'string' ? d.data : '操作完成'); call('md_list'); }
   if (d.type === 'post_page') { const x = d.data || {}; stItems = x.items || []; stTotal = x.total || 0; stPage = x.page || 1; if (x.size) stSize = x.size; renderStreamPage(); }
   if (d.type === 'post_done') { showToast(typeof d.data === 'string' ? d.data : '操作完成'); reqStream(stPage); }
@@ -1032,6 +1033,35 @@ function drawAnalysis(force) {
   drawDonut($('#cvSent'), [{l:'正面',v:pos,c:'#34d399'},{l:'中性',v:neu,c:'#8b96ad'},{l:'负面',v:neg,c:'#f87171'}]);
 }
 
+/* ---------- 各平台采集成功率（入库 ÷ 平台给出条数） ---------- */
+const ING_PLAT = { douyin:'抖音', kuaishou:'快手', bilibili:'B站', xiaohongshu:'小红书', weibo:'微博',
+                   zhihu:'知乎', toutiao:'头条', tieba:'百度贴吧', baidu:'百度', generic:'通用' };
+const ING_SRC = { sniff:'接口嗅探', net:'响应层', dom:'页面卡片', store:'入库闸门' };
+function renderIngest(rows) {
+  const tb = $('#ingestBody');
+  if (!tb) return;
+  if (!rows || !rows.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="dim">今日暂无数据（浏览/刷一下页面后自动统计）</td></tr>';
+    return;
+  }
+  const agg = {};
+  rows.forEach(r => {
+    const k = r.platform || 'generic';
+    const a = agg[k] = agg[k] || { seen: 0, stored: 0, rejected: 0, src: [] };
+    a.seen += r.seen || 0; a.stored += r.stored || 0; a.rejected += r.rejected || 0;
+    a.src.push((ING_SRC[r.source] || r.source) + ' ' + (r.rate || 0).toFixed(0) + '%');
+  });
+  tb.innerHTML = Object.keys(agg).sort((x, y) => agg[y].seen - agg[x].seen).map(p => {
+    const a = agg[p];
+    const rate = a.seen ? (a.stored * 100 / a.seen) : 0;
+    const color = rate >= 95 ? 'var(--ok)' : rate >= 80 ? '#eab308' : 'var(--err)';
+    return '<tr><td>' + esc(ING_PLAT[p] || p) + '</td><td class="dim" style="font-size:12px">' + esc(a.src.join(' / ')) + '</td>'
+      + '<td>' + a.seen + '</td><td>' + a.stored + '</td><td>' + (a.rejected || '') + '</td>'
+      + '<td style="color:' + color + ';font-weight:600">' + rate.toFixed(1) + '%</td></tr>';
+  }).join('');
+}
+
+/* ---------- 预警自动备份（只备份预警，不含实时信息） ---------- */
 /* ---------- 预警自动备份（只备份预警，不含实时信息） ---------- */
 function renderBackup(d) {
   const el = $('#bkState');
@@ -1133,10 +1163,11 @@ function ovTick(force) {
   if (!force && now - ovLast < 4800) return;
   ovLast = now;
   call('refresh_state', {});
+  call('ingest_rates', {});
 }
 function bindOverview() {
   const b = $('#btnOvRefresh');
-  if (b && !b.dataset.b) { b.dataset.b = '1'; b.onclick = () => ovTick(true); }
+  if (b && !b.dataset.b) { b.dataset.b = '1'; b.onclick = () => { ovTick(true); call('ingest_rates', {}); }; }
   if (ovTimer) { clearInterval(ovTimer); ovTimer = null; }   // 不再后台轮询：多次 COUNT 查询没必要
 }
 

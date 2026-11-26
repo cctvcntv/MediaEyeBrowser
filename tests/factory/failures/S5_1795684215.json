@@ -1,0 +1,7 @@
+{
+ "case": "S5",
+ "name": "源码编码与行尾一致性（UTF-8 + LF）",
+ "dim": "S",
+ "error": "AssertionError: 编码/行尾异常: {'main.cpp': {'bom': False, 'utf8': True, 'crlf': 9110, 'lines': 9152}, 'core.cpp': {'bom': False, 'utf8': True, 'crlf': 1851, 'lines': 1916}}",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 126, in s5\n    assert not bad, '编码/行尾异常: %s' % {k: out[k] for k in bad}\n           ^^^^^^^\nAssertionError: 编码/行尾异常: {'main.cpp': {'bom': False, 'utf8': True, 'crlf': 9110, 'lines': 9152}, 'core.cpp': {'bom': False, 'utf8': True, 'crlf': 1851, 'lines': 1916}}\n"
+}
