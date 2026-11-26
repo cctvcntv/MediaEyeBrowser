@@ -1,0 +1,113 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 21:33:57",
+ "summary": {
+  "PASS": 3,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（贴顶/三栏等高/右栏开关/地址栏）",
+   "status": "PASS",
+   "seconds": 5.16,
+   "evidence": {
+    "bookmark_bar_item": {
+     "y_design": 63.2,
+     "h_design": 24.0
+    },
+    "addr": {
+     "y_design": 35.2,
+     "h_design": 20.0
+    },
+    "stream_toggle": {
+     "size": [
+      60,
+      60
+     ],
+     "x_from_right_design": 8.0
+    },
+    "minimize_works": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F6",
+   "name": "地址栏输入网址回车导航（history 落库 + 地址栏渲染出文字）",
+   "status": "PASS",
+   "seconds": 14.44,
+   "evidence": {
+    "history": [
+     1194,
+     1195
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "addr_dark_px": 3447,
+    "addr_has_text": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F20",
+   "name": "刷抖音 → 实时信息采集质量（标题须为视频文案，非作者昵称）",
+   "status": "FAIL",
+   "seconds": 42.22,
+   "evidence": {
+    "error": "AssertionError: 刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 541, in f20\n    assert new, '刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）'\n           ^^^\nAssertionError: 刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F20.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 61,
+     "gdi": 73,
+     "user": 103,
+     "mem_mb": 60.1,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F18",
+   "name": "打开收藏后地址栏渲染出当前网址（回归修复）",
+   "status": "PASS",
+   "seconds": 15.03,
+   "evidence": {
+    "addr_dark_px": 3968,
+    "latest_history": [
+     "https://www.bilibili.com/",
+     "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+    ]
+   }
+  }
+ ]
+}

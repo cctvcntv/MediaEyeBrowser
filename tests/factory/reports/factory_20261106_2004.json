@@ -1,0 +1,26 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 20:04:25",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F23",
+   "name": "工作台实时信息命令链路（分页/单条删除/加入预警/一键清空）",
+   "status": "PASS",
+   "seconds": 12.66,
+   "evidence": {
+    "posts": 4475,
+    "deleted_ok": true,
+    "to_alert_ok": true,
+    "clear_ok": true,
+    "restored": 4475
+   }
+  }
+ ]
+}

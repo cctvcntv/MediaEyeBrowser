@@ -1,0 +1,60 @@
+// ==================== 预警信息同步 API（本机 HTTP 服务，供其他系统读取预警）====================
+// 工作台 → 系统设置 → 同步预警：可设监听 IP/端口、启用开关、授权 IP 白名单/黑名单。
+// 只读、只暴露预警信息；默认关闭且只绑 127.0.0.1，避免无意对外。
+#pragma comment(lib, "ws2_32.lib")
+
+static bool        g_syncEnabled  = false;
+static std::string g_syncBindIp   = "127.0.0.1";
+static int         g_syncPort     = 8899;
+static int         g_syncAclMode  = 0;      // 0=白名单（仅列表内可访问）1=黑名单（列表内禁止）
+static std::string g_syncAclList;           // 逗号分隔，支持 192.168.1.* 前缀通配
+static std::string g_syncLastReq;           // 最近一次请求（状态展示用）
+static int         g_syncReqCount = 0;
+static SOCKET      g_syncSock     = INVALID_SOCKET;
+static std::thread g_syncThread;
+static std::atomic<bool> g_syncStop{ false };
+static bool        g_syncWsa      = false;
+
+static void LoadSyncFromIni() {
+    std::string v;
+    if (!(v = IniGetLine("sync_enabled")).empty()) g_syncEnabled = (v == "1");
+    if (!(v = IniGetLine("sync_ip")).empty())      g_syncBindIp = v;
+    if (!(v = IniGetLine("sync_port")).empty())    { int n = atoi(v.c_str()); if (n >= 1024 && n <= 65535) g_syncPort = n; }
+    if (!(v = IniGetLine("sync_acl_mode")).empty()) g_syncAclMode = atoi(v.c_str()) == 1 ? 1 : 0;
+    if (!(v = IniGetLine("sync_acl_list")).empty()) g_syncAclList = v;
+}
+
+static void SaveSyncToIni() {
+    IniSetLine("sync_enabled", g_syncEnabled ? "1" : "0");
+    IniSetLine("sync_ip", g_syncBindIp);
+    IniSetLine("sync_port", std::to_string(g_syncPort));
+    IniSetLine("sync_acl_mode", std::to_string(g_syncAclMode));
+    IniSetLine("sync_acl_list", g_syncAclList);
+}
+
+// 白/黑名单判定：支持精确 IP 与 a.b.c.* 前缀通配
+static bool SyncIpMatch(const std::string& ip, const std::string& rule) {
+    if (rule.empty()) return false;
+    if (rule == "*") return true;
+    size_t star = rule.find('*');
+    if (star == std::string::npos) return ip == rule;
+    return ip.size() >= star && ip.compare(0, star, rule.substr(0, star)) == 0;
+}
+
+static bool SyncAclAllows(const std::string& ip) {
+    // 本机始终放行（面板自检/本机服务调用不会被自己拦）
+    if (ip == "127.0.0.1" || ip == "::1") return true;
+    std::vector<std::string> rules;
+    std::string cur;
+    for (char c : g_syncAclList) {
+        if (c == ',' || c == ';' || c == ' ' || c == '\n' || c == '\r') { if (!cur.empty()) { rules.push_back(cur); cur.clear(); } }
+        else cur += c;
+    }
+    if (!cur.empty()) rules.push_back(cur);
+    if (rules.empty()) return g_syncAclMode == 0 ? true : true;   // 没配规则：白名单视为全放行（避免误锁死自己）
+    bool hit = false;
+    for (auto& r : rules) if (SyncIpMatch(ip, r)) { hit = true; break; }
+    return g_syncAclMode == 0 ? hit : !hit;
+}
+
+static AlertListResult { };   // 占位（避免误用）

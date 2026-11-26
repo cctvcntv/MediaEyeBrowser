@@ -1,0 +1,28 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 20:39:37",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S8",
+   "name": "panel.html 资源引用与缓存键",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "refs": [
+     "logo.png"
+    ],
+    "cache_key_main": [
+     "20260911e"
+    ],
+    "cache_keys_html": []
+   }
+  }
+ ]
+}

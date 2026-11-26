@@ -1,0 +1,59 @@
+{
+ "case": "E8",
+ "name": "最大化→还原→最小化 后布局与状态正确（自绘窗口按钮按坐标命中）",
+ "dim": "E",
+ "error": "AssertionError: 最小化未生效（IsIconic=False）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t3_robust.py\", line 169, in e8\n    assert icon, '最小化未生效（IsIconic=False）'\n           ^^^^\nAssertionError: 最小化未生效（IsIconic=False）\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_E8.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3600,
+   2300
+  ],
+  "client": [
+   3600,
+   2300
+  ],
+  "zoomed": false,
+  "iconic": false,
+  "controls": 55,
+  "gdi": 245,
+  "user": 255,
+  "mem_mb": 74.9,
+  "tops": [
+   [
+    "#32770",
+    "另存为",
+    [
+     18,
+     18,
+     1938,
+     1218
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3600,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     51,
+     2070,
+     323,
+     2278
+    ]
+   ]
+  ]
+ }
+}

@@ -1,0 +1,182 @@
+// ==================== 网络响应嗅探（借鉴 MediaCrawler 的思路：不自己发请求，直接复用页面自身的接口流量）====================
+// MediaCrawler 的做法：Playwright 保留登录态 → page.evaluate 借页面 JS 生成 a_bogus/msToken → 自己发 API 请求。
+// 它必须自己发请求，所以要做签名/代理/限速。我们本身就是浏览器，页面已经签好名发出了请求 ——
+// 只要在「响应层」把每一个 JSON 响应都读出来，就等价于拿到全量数据，且零额外请求（反爬风险最低）。
+// 这一层用 WebView2 原生 add_WebResourceResponseReceived，页面 JS 无法绕过（fetch/XHR/beacon/prefetch 全覆盖）。
+class WebResRecvHandler : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
+                            ICoreWebView2WebResourceResponseReceivedEventHandler> {
+    std::function<HRESULT(ICoreWebView2*, ICoreWebView2WebResourceResponseReceivedEventArgs*)> f;
+public:
+    explicit WebResRecvHandler(std::function<HRESULT(ICoreWebView2*, ICoreWebView2WebResourceResponseReceivedEventArgs*)> fn)
+        : f(std::move(fn)) {}
+    HRESULT STDMETHODCALLTYPE Invoke(ICoreWebView2* w, ICoreWebView2WebResourceResponseReceivedEventArgs* a) override {
+        return f(w, a);
+    }
+};
+class WebResContentHandler : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
+                            ICoreWebView2WebResourceResponseViewGetContentCompletedHandler> {
+    std::function<HRESULT(HRESULT, IStream*)> f;
+public:
+    explicit WebResContentHandler(std::function<HRESULT(HRESULT, IStream*)> fn) : f(std::move(fn)) {}
+    HRESULT STDMETHODCALLTYPE Invoke(HRESULT r, IStream* s) override { return f(r, s); }
+};
+
+static std::string ReadStreamAll(IStream* s, size_t maxBytes) {
+    std::string out;
+    if (!s) return out;
+    char buf[8192];
+    while (out.size() < maxBytes) {
+        ULONG n = 0;
+        if (FAILED(s->Read(buf, (ULONG)sizeof(buf), &n)) || n == 0) break;
+        out.append(buf, n);
+    }
+    return out;
+}
+
+// 只关心可能承载内容的 JSON 接口（图片/CSS/JS/埋点不读）
+static bool IsApiJsonUrl(const std::wstring& u) {
+    static const wchar_t* kHints[] = {
+        L"/aweme/", L"/xhs/", L"xiaohongshu", L"/api/sns/web", L"/weibo", L"/statuses/",
+        L"bilibili", L"/x/web-interface/", L"zhihu", L"/api/v4/", L"toutiao", L"/api/pc/",
+        L"kuaishou", L"/rest/", L"/feed", L"/search", L"/comment", L"/detail", L"/recommend"
+    };
+    if (u.size() > 900) return false;
+    for (auto h : kHints) if (u.find(h) != std::wstring::npos) return true;
+    return false;
+}
+
+// 平台 → 可点击链接（拿不到就留空，面板会按标题搜索）
+static std::string NetUrlFor(const std::string& plat, const std::string& id) {
+    if (id.empty() || id.size() < 4 || id.size() > 64) return "";
+    for (unsigned char c : id) if (!isalnum(c) && c != '_' && c != '-') return "";
+    if (plat == "douyin")    return "https://www.douyin.com/video/" + id;
+    if (plat == "bilibili")  return "https://www.bilibili.com/video/" + id;
+    if (plat == "weibo")     return "https://m.weibo.cn/detail/" + id;
+    if (plat == "xiaohongshu") return "https://www.xiaohongshu.com/explore/" + id;
+    if (plat == "kuaishou")  return "https://www.kuaishou.com/short-video/" + id;
+    if (plat == "toutiao")   return "https://www.toutiao.com/article/" + id + "/";
+    if (plat == "zhihu")     return "https://www.zhihu.com/question/" + id;
+    return "";
+}
+
+struct NetItem { std::string id, title, author; };
+
+static void NetWalkItems(const Json& v, const std::string& plat, std::vector<NetItem>& out, int depth) {
+    if (depth > 6 || out.size() >= 400) return;
+    if (v.type == Json::ARR) {
+        for (auto& x : v.arr) NetWalkItems(x, plat, out, depth + 1);
+        return;
+    }
+    if (v.type != Json::OBJ) return;
+    auto sval = [&](const char* k) -> std::string {
+        const Json* p = v.get(k);
+        return (p && p->type == Json::STR) ? p->str : std::string();
+    };
+    std::string id;
+    for (auto k : { "aweme_id", "note_id", "bvid", "mid", "item_id", "content_id", "group_id", "doc_id", "id" }) {
+        std::string t = sval(k);
+        if (!t.empty()) { id = t; break; }
+    }
+    if (id.empty()) {
+        const Json* n = v.get("id");
+        if (n && n->type == Json::NUM) id = std::to_string((long long)n->num);
+    }
+    std::string title;
+    for (auto k : { "desc", "title", "text_raw", "text", "display_title", "content", "excerpt", "abstract" }) {
+        std::string t = sval(k);
+        if (t.size() >= 6) { title = t; break; }
+    }
+    std::string author;
+    for (auto k : { "nickname", "screen_name", "name", "unique_id" }) {
+        std::string t = sval(k);
+        if (!t.empty()) { author = t; break; }
+    }
+    if (author.empty()) {
+        for (auto k : { "author", "user", "owner" }) {
+            const Json* a = v.get(k);
+            if (a && a->type == Json::OBJ) {
+                for (auto kk : { "nickname", "screen_name", "name" }) {
+                    const Json* p = a->get(kk);
+                    if (p && p->type == Json::STR && !p->str.empty()) { author = p->str; break; }
+                }
+            }
+            if (!author.empty()) break;
+        }
+    }
+    if (!title.empty() && !id.empty()) {
+        for (auto& c : title) if ((unsigned char)c < 0x20) c = ' ';
+        out.push_back({ id, title.substr(0, 160), author });
+    }
+    // 继续往子节点找（列表常嵌在 data/items/list 里）
+    for (auto& kv : v.obj) NetWalkItems(kv.second, plat, out, depth + 1);
+}
+
+// 一个 JSON 响应体 → 逐条入库
+static void NetOnJsonBody(const std::string& body, const std::string& platHint) {
+    if (!g_streamEnabled) return;
+    if (body.size() < 40 || body.size() > 3 * 1024 * 1024) return;
+    if (body.find('{') == std::string::npos) return;
+    Json j = Json::parse(body);
+    if (j.type != Json::OBJ && j.type != Json::ARR) return;
+    std::vector<NetItem> items;
+    NetWalkItems(j, platHint, items, 0);
+    if (items.empty()) return;
+    auto& C = AppCore::inst();
+    int stored = 0;
+    for (auto& it : items) {
+        std::string url = NetUrlFor(platHint, it.id);
+        std::string block = it.title;
+        if (!it.author.empty()) block += "\n[作者] " + it.author;
+        if (!url.empty()) block += "\n[链接] " + url;
+        if (C.appendContent(platHint.empty() ? "generic" : platHint, it.title, url, block)) stored++;
+    }
+    if (stored) {
+        MobileDebug(("net-sniff: plat=" + platHint + " items=" + std::to_string((int)items.size()) +
+                     " stored=" + std::to_string(stored)).c_str());
+        PushState();
+    }
+}
+
+// 注册到每个标签的 WebView2（页面 JS 无法绕过）
+static void HookNetworkSniffer(ICoreWebView2* wv, int tabId) {
+    if (!wv) return;
+    ComPtr<ICoreWebView2_2> wv2;
+    if (FAILED(wv->QueryInterface(IID_PPV_ARGS(&wv2))) || !wv2) {
+        MobileDebug("net-sniff: ICoreWebView2_2 不可用，跳过网络层嗅探");
+        return;
+    }
+    wv2->add_WebResourceResponseReceived(
+        Make<WebResRecvHandler>([](ICoreWebView2*, ICoreWebView2WebResourceResponseReceivedEventArgs* a) -> HRESULT {
+            ComPtr<ICoreWebView2WebResourceRequest> req;
+            if (FAILED(a->get_Request(&req)) || !req) return S_OK;
+            LPWSTR uri = nullptr;
+            req->get_Uri(&uri);
+            std::wstring u = uri ? uri : L"";
+            CoTaskMemFree(uri);
+            if (!IsApiJsonUrl(u)) return S_OK;
+            ComPtr<ICoreWebView2WebResourceResponseView> view;
+            if (FAILED(a->get_Response(&view)) || !view) return S_OK;
+            std::wstring urlCopy = u;
+            view->GetContent(Make<WebResContentHandler>(
+                [urlCopy](HRESULT hr, IStream* stream) -> HRESULT {
+                    if (FAILED(hr) || !stream) return S_OK;
+                    std::string body = ReadStreamAll(stream, 3 * 1024 * 1024);
+                    if (body.empty()) return S_OK;
+                    std::string lower;
+                    for (auto c : u16to8(urlCopy)) lower += (char)tolower((unsigned char)c);
+                    std::string plat;
+                    if (lower.find("douyin") != std::string::npos) plat = "douyin";
+                    else if (lower.find("bilibili") != std::string::npos) plat = "bilibili";
+                    else if (lower.find("weibo") != std::string::npos) plat = "weibo";
+                    else if (lower.find("xiaohongshu") != std::string::npos) plat = "xiaohongshu";
+                    else if (lower.find("zhihu") != std::string::npos) plat = "zhihu";
+                    else if (lower.find("toutiao") != std::string::npos) plat = "toutiao";
+                    else if (lower.find("kuaishou") != std::string::npos) plat = "kuaishou";
+                    else plat = g_extractPlatform;
+                    if (!plat.empty()) NetOnJsonBody(body, plat);
+                    return S_OK;
+                }).Get(), nullptr);
+            return S_OK;
+        }).Get(), nullptr);
+    MobileDebug(("net-sniff: hooked tab " + std::to_string(tabId)).c_str());
+}

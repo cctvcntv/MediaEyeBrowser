@@ -1,0 +1,143 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:06:16",
+ "summary": {
+  "PASS": 4,
+  "FAIL": 2,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C1",
+   "name": "数据库 schema 完整性（表/列）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "tables": 9,
+    "columns": {
+     "accounts": 6,
+     "alerts": 9,
+     "bookmarks": 7,
+     "history": 5,
+     "judge_log": 9,
+     "keywords": 7,
+     "metrics": 4,
+     "posts": 10,
+     "tasks": 9
+    }
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C2",
+   "name": "面板 10 个页面完整且无 JS 报错",
+   "status": "PASS",
+   "seconds": 0.69,
+   "evidence": {
+    "pages": {
+     "work": "556",
+     "browse": "864",
+     "alerts": "485",
+     "accounts": "212",
+     "tasks": "202",
+     "analysis": "531",
+     "monitor": "620",
+     "bookmarks": "169",
+     "history": "66",
+     "settings": "1338"
+    },
+    "js_errors": 0
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C3",
+   "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+   "status": "FAIL",
+   "seconds": 6.54,
+   "evidence": {
+    "error": "AssertionError: ini theme 未保持（10 vs 7）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 91, in c3\n    assert ini_now == str(idx), 'ini theme 未保持（%s vs %s）' % (ini_now, idx)\n           ^^^^^^^^^^^^^^^^^^^\nAssertionError: ini theme 未保持（10 vs 7）\n"
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C4",
+   "name": "文档与实现版本一致（缓存键）",
+   "status": "WARN",
+   "seconds": 0.0,
+   "evidence": {
+    "reason": "缓存键 20260911d 未记入文档: ['README.md']"
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C5",
+   "name": "自绘按钮 tooltip 覆盖",
+   "status": "FAIL",
+   "seconds": 0.0,
+   "evidence": {
+    "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'tuple'",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 117, in c5\n    ids = set(int(m) for m in re.findall(r'#define\\s+(ID_[A-Z0-9_]+)\\s+(\\d+)', main) or [])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 117, in <genexpr>\n    ids = set(int(m) for m in re.findall(r'#define\\s+(ID_[A-Z0-9_]+)\\s+(\\d+)', main) or [])\n              ^^^^^^\nTypeError: int() argument must be a string, a bytes-like object or a real number, not 'tuple'\n"
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C6",
+   "name": "图标资产（exe 图标 / 面板 logo 尺寸）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "logo": [
+     128,
+     128
+    ],
+    "ico_sizes": [
+     [
+      16,
+      16
+     ],
+     [
+      24,
+      24
+     ],
+     [
+      32,
+      32
+     ],
+     [
+      48,
+      48
+     ],
+     [
+      64,
+      64
+     ],
+     [
+      128,
+      128
+     ],
+     [
+      256,
+      256
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C7",
+   "name": "收藏栏显示数与库一致（根级非文件夹收藏）",
+   "status": "PASS",
+   "seconds": 1.88,
+   "evidence": {
+    "db_root_bm": 28,
+    "bar_items": 17,
+    "has_more_btn": true,
+    "note": "收藏栏仅显示能放下的项，其余进\"更多\"面板"
+   }
+  }
+ ]
+}

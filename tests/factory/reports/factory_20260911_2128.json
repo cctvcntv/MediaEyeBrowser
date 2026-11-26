@@ -1,0 +1,55 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 21:28:46",
+ "summary": {
+  "PASS": 2,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C8",
+   "name": "长内容下页面不溢出，且表格容器可横向滚动",
+   "status": "PASS",
+   "seconds": 0.85,
+   "evidence": {
+    "page": [
+     800,
+     800
+    ],
+    "wrap": [
+     790,
+     548
+    ],
+    "table_px": 790,
+    "overflowX": "auto",
+    "page_overflow": 0
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C9",
+   "name": "业务表主文本列 ≥ 20 个中文字符且页面不溢出",
+   "status": "PASS",
+   "seconds": 0.89,
+   "evidence": {
+    "alerts": {
+     "标题(px)": 322,
+     "ch": 24.8
+    },
+    "accounts": {
+     "昵称(px)": 294,
+     "ch": 22.6
+    },
+    "tasks": {
+     "名称(px)": 288,
+     "ch": 22.2,
+     "关键词(px)": 260
+    },
+    "page_overflow": 0
+   }
+  }
+ ]
+}

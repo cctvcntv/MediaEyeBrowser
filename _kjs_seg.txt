@@ -1,0 +1,44 @@
+static const wchar_t* kExtractJs =
+    L"(() => { const out = []; const seen = new Set();"
+    L" const BAD = ['广告','推广','登录','注册','首页','精选','关注','私信','下载','安装','APP','客户端','隐私','条款','更多','反馈','帮助','设置','客服','免责','版权','备案','快捷','导航','菜单','协议','举报','谣言','曝光','营业执照','安备','人服证','有害信息','电子执照','不良信息','监督','热线','ICP','京公网','许可','证书','公安','来自','会员','网页版','稍后','弹幕','点赞','评论','转发','收藏','分享','投币','转载','直播','进入','展开','收起','签到','任务','福利','免费','领取','打开APP','立即','播放','时长','订阅','粉丝','添加','发布','上传','编辑','删除','复制','粘贴','搜索','发现','动态','消息','通知','创作','退出','查看详情','点击查看','了解更多','恢复','设定','预设','重置','默认值','清空','全部删除','友情链接','站点地图','加入我们','联系我们','关于我们','公司简介','版权声明','法律声明','用户协议','增值电信','出版物','网络文化','人力资源','招商','加盟','开放平台','创作者平台','企业认证','数据平台','剪映','轻颜','火山引擎','小时前','分钟前','天前','读屏','AI抖音','充钻石','小游戏','放映厅'];"
+        L" const isFooter = el => { if (el.closest('footer')) return true; const r = el.getBoundingClientRect(); const sh = document.body ? document.body.scrollHeight : 0; return sh > 2000 && r.top + r.height > sh * 0.94 && r.height < 60; };"
+    L" const isTime = t => /昨天|前天|\\d+小时前|\\d+分钟前|\\d{2}:\\d{2}|^\\d{2}-\\d{2}$|[·•]? *[0-9]+月[0-9]+日/.test(t);"
+    L" const PL = window.__ME_PLAT || '';"
+    L" const isBad = t => BAD.some(b => t.indexOf(b) >= 0) || t.length < (PL==='douyin'?3:6) || t.length > 80 || isTime(t)"
+    L" || /^#.*#$/.test(t) || /^来自/.test(t)"
+    L" || (!/[\\u4e00-\\u9fa5]/.test(t) && PL !== 'douyin')"
+    L" || /^[\\d\\s\\[\\]（）()\\/\\-—|:：.。·#@]+$/.test(t)"
+    L" || /^\\d+(\\.\\d+)?万?\\s*$/.test(t);"
+    L" document.querySelectorAll('a[href]').forEach(a => { if (isFooter(a)) return;"
+    L"   let t = (a.innerText || '').replace(/\\s+/g,' ').trim();"
+    L"   if (isBad(t)) {"
+    L"     let best = '';"
+    L"     a.querySelectorAll('div,span,p').forEach(e => {"
+    L"       if (e.children.length) return;"
+    L"       const s = (e.innerText || '').replace(/\\s+/g,' ').trim();"
+    L"       if (s.length >= 3 && s.length <= 60 && s.length > best.length && !isBad(s)) best = s;"
+    L"     });"
+    L"     if (best) t = best;"
+    L"   }"
+    L"   if (!isBad(t) && !seen.has(t)) { seen.add(t); out.push({t, u:a.href, a:''}); }"
+    L" });"
+    L" document.querySelectorAll('[title]').forEach(e => {"
+    L"   const t = (e.getAttribute('title')||'').trim();"
+    L"   if (!isBad(t) && !seen.has(t)) { seen.add(t); out.push({t, u:location.href, a:''}); }"
+    L" });"
+    L" if (PL === 'douyin') {"
+    L"   document.querySelectorAll('div,span,p,h1,h2,h3').forEach(e => {"
+    L"     if (e.children.length) return;"
+    L"     const r0 = e.getBoundingClientRect(); if (r0.top >= 0 && r0.top < 130) return;"
+    L"     const s = (e.innerText || '').replace(/\\s+/g,' ').trim();"
+    L"     if (s.length >= 3 && s.length <= 60 && !isBad(s) && !isFooter(e) && !seen.has(s))"
+    L"       { seen.add(s); out.push({t:s, u:location.href, a:''}); }"
+    L"   });"
+    L" }"
+    L" return JSON.stringify(out); })()";
+
+static std::string g_browsePlatform;
+static std::string g_extractPlatform;  // 当前提取来源标签的平台标记
+static std::function<void(const std::string& jsonResult)> g_extractCb;
+
+// 页面滚动监听：用户/自动滚动停止后通知 C++ 提取（手动浏览也能进实时情报流）

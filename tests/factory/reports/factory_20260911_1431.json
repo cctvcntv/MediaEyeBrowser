@@ -1,0 +1,675 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 14:31:47",
+ "summary": {
+  "PASS": 7,
+  "FAIL": 10,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F1",
+   "name": "启动与主窗（标题/尺寸/可见）",
+   "status": "PASS",
+   "seconds": 0.71,
+   "evidence": {
+    "title": "安全浏览器",
+    "size": [
+     3840,
+     2300
+    ],
+    "client": [
+     3840,
+     2300
+    ],
+    "startup_s": 0.7,
+    "gdi": 71,
+    "user": 128,
+    "mem_mb": 54.9
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F2",
+   "name": "单实例互斥（第二个实例应自行退出）",
+   "status": "PASS",
+   "seconds": 5.0,
+   "evidence": {
+    "second_exited": true,
+    "main_windows": 1,
+    "tops_before": 1
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F3",
+   "name": "关键控件清单完整性",
+   "status": "FAIL",
+   "seconds": 0.36,
+   "evidence": {
+    "error": "AssertionError: 缺失控件: {2006: '转到', 6002: '停止浏览'}",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 104, in f3\n    assert not miss, '缺失控件: %s' % {k: expect[k] for k in miss}\n           ^^^^^^^^\nAssertionError: 缺失控件: {2006: '转到', 6002: '停止浏览'}\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F3.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 71,
+     "user": 145,
+     "mem_mb": 57.7,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（工具栏/收藏栏/右栏开关）",
+   "status": "FAIL",
+   "seconds": 0.32,
+   "evidence": {
+    "error": "AssertionError: 窗口按钮 min 缺失",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 128, in f4\n    assert c, '窗口按钮 %s 缺失' % name\n           ^\nAssertionError: 窗口按钮 min 缺失\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F4.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 71,
+     "user": 145,
+     "mem_mb": 57.8,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F5",
+   "name": "新建标签并打开收藏站点（地址栏同步 URL）",
+   "status": "FAIL",
+   "seconds": 7.62,
+   "evidence": {
+    "error": "AssertionError: 点击收藏后地址栏未显示 URL（''）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 153, in f5\n    assert txt and ('http' in txt), '点击收藏后地址栏未显示 URL（%r）' % txt\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 点击收藏后地址栏未显示 URL（''）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F5.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 71,
+     "user": 142,
+     "mem_mb": 58.6,
+     "tops": [
+      [
+       "Static",
+       "舆情AI工作室\nhttp://10.100.18.151/",
+       [
+        361,
+        208,
+        1031,
+        313
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F6",
+   "name": "地址栏回车导航（工作台标签时新开标签）",
+   "status": "FAIL",
+   "seconds": 7.73,
+   "evidence": {
+    "error": "AssertionError: 回车后地址栏 = ''（期望含 example.com）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 169, in f6\n    assert 'example.com' in txt, '回车后地址栏 = %r（期望含 example.com）' % txt\n           ^^^^^^^^^^^^^^^^^^^^\nAssertionError: 回车后地址栏 = ''（期望含 example.com）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F6.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 71,
+     "user": 132,
+     "mem_mb": 58.5,
+     "tops": [
+      [
+       "Static",
+       "舆情AI工作室\nhttp://10.100.18.151/",
+       [
+        361,
+        208,
+        1031,
+        313
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F7",
+   "name": "收藏 ★ 弹窗 → 保存 → 入库",
+   "status": "PASS",
+   "seconds": 3.86,
+   "evidence": {
+    "before": 101,
+    "after": 102,
+    "row": [
+     280,
+     "出厂测试书签",
+     "https://factory-test.local/"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F8",
+   "name": "Ctrl+D 弹窗 + 位置在屏内且居中（回归）",
+   "status": "PASS",
+   "seconds": 2.37,
+   "evidence": {
+    "rect": [
+     1412,
+     837,
+     2427,
+     1462
+    ],
+    "size": [
+     1015,
+     625
+    ],
+    "centered_on_screen": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F9",
+   "name": "删除收藏（库回归清理）",
+   "status": "PASS",
+   "seconds": 0.61,
+   "evidence": {
+    "deleted_id": 280,
+    "before": 102,
+    "after": 101
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F10",
+   "name": "右栏信息流开关（圆形图标）显隐",
+   "status": "FAIL",
+   "seconds": 2.02,
+   "evidence": {
+    "error": "AssertionError: 右栏可见性未切换（True → True）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 252, in f10\n    assert vis1 != vis2, '右栏可见性未切换（%s → %s）' % (vis1, vis2)\n           ^^^^^^^^^^^^\nAssertionError: 右栏可见性未切换（True → True）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F10.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 130,
+     "mem_mb": 59.2,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F11",
+   "name": "三个勾选框可点击且状态可翻转（像素判据，点击两次还原）",
+   "status": "FAIL",
+   "seconds": 0.28,
+   "evidence": {
+    "error": "AssertionError: 三个勾选框点击后视觉均无变化: {'启用': 'not-visible', 'AI过滤': 'not-visible', 'AI研判': 'not-visible'}",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 283, in f11\n    assert changed, '三个勾选框点击后视觉均无变化: %s' % res\n           ^^^^^^^\nAssertionError: 三个勾选框点击后视觉均无变化: {'启用': 'not-visible', 'AI过滤': 'not-visible', 'AI研判': 'not-visible'}\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F11.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 130,
+     "mem_mb": 59.2,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F12",
+   "name": "预警/实时列表与小节标签（列宽 + ⓘ 图标）",
+   "status": "FAIL",
+   "seconds": 0.28,
+   "evidence": {
+    "error": "AssertionError: 小节标签不可见",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 295, in f12\n    assert lab['visible'] and lab2['visible'], '小节标签不可见'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 小节标签不可见\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F12.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 130,
+     "mem_mb": 59.2,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F13",
+   "name": "账户中心（accounts 表 8 平台 + 面板可开）",
+   "status": "FAIL",
+   "seconds": 3.88,
+   "evidence": {
+    "error": "OperationalError: no such column: logged",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 318, in f13\n    rows = Q.db('SELECT platform, logged FROM accounts ORDER BY platform')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 95, in db\n    return c.execute(sql, args).fetchall()\n           ^^^^^^^^^^^^^^^^^^^^\nsqlite3.OperationalError: no such column: logged\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F13.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 129,
+     "mem_mb": 59.2,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F14",
+   "name": "任务中心：启动不自动执行（回归）",
+   "status": "FAIL",
+   "seconds": 15.94,
+   "evidence": {
+    "error": "OperationalError: no such column: run_count",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 329, in f14\n    rows = Q.db('SELECT id, enabled, interval_s, last_run, run_count FROM tasks')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 95, in db\n    return c.execute(sql, args).fetchall()\n           ^^^^^^^^^^^^^^^^^^^^\nsqlite3.OperationalError: no such column: run_count\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F14.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 127,
+     "mem_mb": 59.2,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F15",
+   "name": "下载按钮（点击不崩 + 窗口存活）",
+   "status": "PASS",
+   "seconds": 2.84,
+   "evidence": {
+    "clicked": true,
+    "tops": 2
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F16",
+   "name": "关闭按钮 = 隐藏到托盘（进程存活）",
+   "status": "FAIL",
+   "seconds": 0.3,
+   "evidence": {
+    "error": "AssertionError: 关闭按钮缺失",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 349, in f16\n    assert c, '关闭按钮缺失'\n           ^\nAssertionError: 关闭按钮缺失\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F16.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 75,
+     "user": 126,
+     "mem_mb": 59.0,
+     "tops": [
+      [
+       "Static",
+       "下载（打开下载界面）",
+       [
+        3696,
+        132,
+        4036,
+        197
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F17",
+   "name": "托盘退出命令可退出进程",
+   "status": "PASS",
+   "seconds": 3.28,
+   "evidence": {
+    "exited": true
+   }
+  }
+ ]
+}

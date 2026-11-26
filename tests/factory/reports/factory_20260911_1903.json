@@ -1,0 +1,47 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 19:03:10",
+ "summary": {
+  "PASS": 2,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F20",
+   "name": "刷抖音 → 实时信息采集质量（标题须为视频文案，非作者昵称）",
+   "status": "PASS",
+   "seconds": 43.52,
+   "evidence": {
+    "new_posts": 62,
+    "nick_ratio": 0.0,
+    "avg_len": 50.8,
+    "list_rows": [
+     47,
+     62
+    ],
+    "sample": [
+     "MC我的世界：成为吸血鬼家族？！ #我的世界 #我的世界动画 #我的世界mine",
+     "我扔掉了家里70%的东西后心情大好 #极简生活 #生活碎片记录",
+     "丧尸末日第一天，青梅变丧尸？而我觉醒了控偶能力！ #丧尸 #末日 #原创动漫 #"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F18",
+   "name": "打开收藏后地址栏渲染出当前网址（回归修复）",
+   "status": "PASS",
+   "seconds": 15.0,
+   "evidence": {
+    "addr_dark_px": 3968,
+    "latest_history": [
+     "https://www.bilibili.com/",
+     "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+    ]
+   }
+  }
+ ]
+}

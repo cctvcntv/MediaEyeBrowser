@@ -1,0 +1,49 @@
+{
+ "case": "F26",
+ "name": "站点绑定方案在开始浏览时被正确解析（browse-plan 观测行）",
+ "dim": "F",
+ "error": "IndexError: list index out of range",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 771, in f26\n    bm = rows[0][0]\n         ~~~~^^^\nIndexError: list index out of range\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F26.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 101,
+  "gdi": 71,
+  "user": 134,
+  "mem_mb": 57.8,
+  "tops": [
+   [
+    "Static",
+    "展开信息流面板",
+    [
+     3732,
+     208,
+     3982,
+     273
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

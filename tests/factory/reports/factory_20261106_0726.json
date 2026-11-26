@@ -1,0 +1,23 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 07:26:22",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S14",
+   "name": "更多收藏面板双缓冲绘制（消除重绘闪烁）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "double_buffered": true,
+    "erase_on_invalidate": false
+   }
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:08:23",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C5",
+   "name": "自绘按钮 tooltip 覆盖",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "checked": 12,
+    "missing": [],
+    "body_bytes": 1629,
+    "note": "自绘按钮悬停提示覆盖（缺失则用户看不到功能说明）"
+   }
+  }
+ ]
+}

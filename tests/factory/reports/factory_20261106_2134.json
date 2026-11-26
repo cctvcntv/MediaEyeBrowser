@@ -1,0 +1,55 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 21:34:56",
+ "summary": {
+  "PASS": 0,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F20",
+   "name": "刷抖音 → 实时信息采集质量（标题须为视频文案，非作者昵称）",
+   "status": "FAIL",
+   "seconds": 44.07,
+   "evidence": {
+    "error": "AssertionError: 刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 541, in f20\n    assert new, '刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）'\n           ^^^\nAssertionError: 刷抖音未采集到任何实时信息（posts 未增长；检查 stream_enabled/网络/登录态）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F20.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 71,
+     "user": 94,
+     "mem_mb": 59.6,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}

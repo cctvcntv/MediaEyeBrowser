@@ -1,0 +1,8 @@
+{
+ "case": "P4",
+ "name": "大数据量：预警 500 行时启动与列表承载",
+ "dim": "P",
+ "error": "AssertionError: 启动 30.0s 内未出现主窗口",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 70, in p4\n    a = Q.App().start(wait=30)\n        ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 140, in start\n    raise AssertionError('启动 %.1fs 内未出现主窗口' % wait)\nAssertionError: 启动 30.0s 内未出现主窗口\n",
+ "capture_error": "cannot write empty image"
+}

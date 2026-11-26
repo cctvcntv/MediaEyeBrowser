@@ -1,0 +1,7 @@
+{
+ "case": "S17",
+ "name": "平台识别：知名站点专名 + 未知回落通用 + 最长后缀优先",
+ "dim": "S",
+ "error": "AssertionError: 面板 PLATS 缺少平台: ['boss', 'cyol', 'dewu', 'instagram', 'maimai', 'pdd', 'tmall', 'xianyu']",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 408, in s17\n    assert not (tids - pids), '面板 PLATS 缺少平台: %s' % sorted(tids - pids)\n           ^^^^^^^^^^^^^^^^^\nAssertionError: 面板 PLATS 缺少平台: ['boss', 'cyol', 'dewu', 'instagram', 'maimai', 'pdd', 'tmall', 'xianyu']\n"
+}

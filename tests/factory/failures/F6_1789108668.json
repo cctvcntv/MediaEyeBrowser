@@ -1,0 +1,49 @@
+{
+ "case": "F6",
+ "name": "地址栏回车导航（history 落库 + 地址栏回显）",
+ "dim": "F",
+ "error": "AssertionError: 回车导航未生效: 地址栏='' 最近记录=[('https://www.douyin.com', 'Example Domain', '', '2026-09-11 14:37:39')]",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 231, in f6\n    assert 'example.com' in u or (hist_last(1) and 'example.com' in hist_last(1)[0][0]), \\\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 回车导航未生效: 地址栏='' 最近记录=[('https://www.douyin.com', 'Example Domain', '', '2026-09-11 14:37:39')]\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F6.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 73,
+  "user": 131,
+  "mem_mb": 58.9,
+  "tops": [
+   [
+    "Static",
+    "抖音\nhttps://www.douyin.com",
+    [
+     1986,
+     208,
+     2686,
+     313
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

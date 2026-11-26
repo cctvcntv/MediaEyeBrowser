@@ -1,0 +1,39 @@
+{
+ "case": "F26",
+ "name": "任务中心「立即执行」→ 打开平台并启动下滑采集引擎（task 观测行）",
+ "dim": "F",
+ "error": "AssertionError: 任务未创建（tasks 表无记录）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 754, in f26\n    post('create_task', {'name': name, 'platform': 'baidu', 'mode': 'stream',\n           ^^^^\nAssertionError: 任务未创建（tasks 表无记录）\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F26.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 51,
+  "gdi": 73,
+  "user": 97,
+  "mem_mb": 55.3,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

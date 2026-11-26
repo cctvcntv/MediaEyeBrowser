@@ -1,0 +1,88 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 20:26:46",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F21",
+   "name": "「清空列表」按钮：清空实时信息列表且不动已入库数据",
+   "status": "FAIL",
+   "seconds": 24.25,
+   "evidence": {
+    "error": "AssertionError: 清空未生效（80 → 14）",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 567, in f21\n    assert n1 == 0, '清空未生效（%d → %d）' % (n0, n1)\n           ^^^^^^^\nAssertionError: 清空未生效（80 → 14）\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F21.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 57,
+     "gdi": 76,
+     "user": 136,
+     "mem_mb": 60.8,
+     "tops": [
+      [
+       "Static",
+       "清空实时信息列表（不影响已入库数据）",
+       [
+        3576,
+        362,
+        4156,
+        427
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F22",
+   "name": "点右栏「预警信息」标签 → 切到工作台预警信息栏目",
+   "status": "PASS",
+   "seconds": 21.25,
+   "evidence": {
+    "workbench_tab_color": [
+     [
+      219,
+      235,
+      232
+     ],
+     [
+      240,
+      245,
+      244
+     ]
+    ],
+    "delta": 43,
+    "alive": true
+   }
+  }
+ ]
+}

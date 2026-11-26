@@ -1,0 +1,30 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 13:47:56",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F27",
+   "name": "快捷键 Ctrl+Alt+A 启停自动浏览（WM_HOTKEY 实测）",
+   "status": "PASS",
+   "seconds": 34.72,
+   "evidence": {
+    "hotkey_started": "browse-plan#1: id=2 name=标准监测 store=1 core=00007FF6D52D8D20 url=https://www.douy",
+    "ticks_running": [
+     6,
+     10
+    ],
+    "ticks_after_stop": [
+     10,
+     10
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 20:28:28",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F11",
+   "name": "三个勾选框：可点击、状态翻转且能还原（ini 语义判据）",
+   "status": "PASS",
+   "seconds": 15.46,
+   "evidence": {
+    "启用": {
+     "flipped": "1→0",
+     "restored": "1",
+     "pixel_delta": 9
+    },
+    "AI过滤": {
+     "flipped": "0→1",
+     "restored": "0",
+     "pixel_delta": 31
+    },
+    "AI研判": {
+     "flipped": "0→1",
+     "restored": "0",
+     "pixel_delta": 31
+    }
+   }
+  }
+ ]
+}

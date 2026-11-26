@@ -1,0 +1,7 @@
+{
+ "case": "S8",
+ "name": "panel.html 资源引用与缓存键",
+ "dim": "S",
+ "error": "AssertionError: 面板引用资源缺失: [\"' + esc(a.url) + '\", \"${(a.url || '')}\"]",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 153, in s8\n    assert not missing, '面板引用资源缺失: %s' % missing\n           ^^^^^^^^^^^\nAssertionError: 面板引用资源缺失: [\"' + esc(a.url) + '\", \"${(a.url || '')}\"]\n"
+}

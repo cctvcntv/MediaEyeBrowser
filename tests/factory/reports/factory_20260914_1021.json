@@ -1,0 +1,24 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-14 10:21:38",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S12",
+   "name": "预警气泡不画系统大图标（dwInfoFlags = NIIF_NONE）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "dwInfoFlags": "NIIF_NONE",
+    "title_keeps_warn_char": true,
+    "manual_probe": "tests/factory/_probe_balloon.py（NIIF_WARNING vs NIIF_NONE 对照截图）"
+   }
+  }
+ ]
+}

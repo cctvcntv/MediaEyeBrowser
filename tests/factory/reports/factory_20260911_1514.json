@@ -1,0 +1,196 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:14:03",
+ "summary": {
+  "PASS": 5,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "P",
+   "id": "P1",
+   "name": "冷启动耗时与资源基线",
+   "status": "PASS",
+   "seconds": 1.88,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.4,
+    "gdi": 71,
+    "user": 126,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P2",
+   "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+   "status": "PASS",
+   "seconds": 17.5,
+   "evidence": {
+    "gdi": [
+     71,
+     72
+    ],
+    "user": [
+     126,
+     137
+    ],
+    "mem_mb": [
+     52.4,
+     57.8
+    ]
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P3",
+   "name": "重复导航幂等（同 URL ×5）",
+   "status": "PASS",
+   "seconds": 27.05,
+   "evidence": {
+    "history": [
+     196,
+     201
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "mem_mb": 58.8
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P4",
+   "name": "大数据量：预警 500 行时启动与列表承载",
+   "status": "PASS",
+   "seconds": 3.92,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.6,
+    "listview_rows": 100,
+    "note": "列表有 100 行显示上限（500 行数据不得导致崩溃）"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "FAIL",
+   "seconds": 3.61,
+   "evidence": {
+    "error": "NameError: name 'WM_SETTEXT' is not defined",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 95, in p5\n    Q.u32.SendMessageW(eds[0]['hwnd'], WM_SETTEXT, 0, Q.ctypes.c_wchar_p('QA幂等书签'))\n                                       ^^^^^^^^^^\nNameError: name 'WM_SETTEXT' is not defined\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P5.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 80,
+     "user": 135,
+     "mem_mb": 55.8,
+     "tops": [
+      [
+       "MEBmDlgClass",
+       "添加收藏",
+       [
+        1412,
+        837,
+        2427,
+        1462
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P6",
+   "name": "长时运行稳定性（60s 空转采样）",
+   "status": "PASS",
+   "seconds": 60.0,
+   "evidence": {
+    "samples": [
+     {
+      "t": 10,
+      "mem": 58.9,
+      "gdi": 78,
+      "user": 150,
+      "alive": true
+     },
+     {
+      "t": 20,
+      "mem": 58.8,
+      "gdi": 78,
+      "user": 142,
+      "alive": true
+     },
+     {
+      "t": 30,
+      "mem": 58.7,
+      "gdi": 78,
+      "user": 139,
+      "alive": true
+     },
+     {
+      "t": 40,
+      "mem": 58.7,
+      "gdi": 78,
+      "user": 139,
+      "alive": true
+     },
+     {
+      "t": 50,
+      "mem": 58.7,
+      "gdi": 78,
+      "user": 139,
+      "alive": true
+     },
+     {
+      "t": 60,
+      "mem": 58.7,
+      "gdi": 78,
+      "user": 139,
+      "alive": true
+     }
+    ],
+    "gdi_drift": 0,
+    "mem_drift_mb": 0.2
+   }
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "case": "F23",
+ "name": "工作台实时信息命令链路（分页/单条删除/加入预警/一键清空）",
+ "dim": "F",
+ "error": "AssertionError: post_to_alert 未加入预警",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 642, in f23\n    assert found and Q.db_count('alerts') >= a0, 'post_to_alert 未加入预警'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: post_to_alert 未加入预警\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F23.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 51,
+  "gdi": 71,
+  "user": 107,
+  "mem_mb": 58.7,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

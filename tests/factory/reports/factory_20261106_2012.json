@@ -1,0 +1,137 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 20:12:34",
+ "summary": {
+  "PASS": 5,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "P",
+   "id": "P1",
+   "name": "冷启动耗时与资源基线",
+   "status": "PASS",
+   "seconds": 1.95,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 27.5,
+    "gdi": 44,
+    "user": 76,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P2",
+   "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+   "status": "FAIL",
+   "seconds": 77.73,
+   "evidence": {
+    "error": "AssertionError: 反复开关右栏后进程异常",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 37, in p2\n    assert app.alive(), '反复开关右栏后进程异常'\n           ~~~~~~~~~^^\nAssertionError: 反复开关右栏后进程异常\n",
+    "capture_error": "cannot write empty image"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P3",
+   "name": "重复导航幂等（同 URL ×5）",
+   "status": "PASS",
+   "seconds": 29.87,
+   "evidence": {
+    "history": [
+     1156,
+     1161
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "mem_mb": 60.6
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P4",
+   "name": "大数据量：预警 500 行时启动与列表承载",
+   "status": "PASS",
+   "seconds": 4.05,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.6,
+    "listview_rows": 100,
+    "note": "列表有 100 行显示上限（500 行数据不得导致崩溃）"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "PASS",
+   "seconds": 8.4,
+   "evidence": {
+    "before": 44,
+    "after": 45,
+    "same_url_rows": 1,
+    "idempotent": true
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P6",
+   "name": "长时运行稳定性（60s 空转采样）",
+   "status": "PASS",
+   "seconds": 60.0,
+   "evidence": {
+    "samples": [
+     {
+      "t": 10,
+      "mem": 58.5,
+      "gdi": 76,
+      "user": 104,
+      "alive": true
+     },
+     {
+      "t": 20,
+      "mem": 58.4,
+      "gdi": 76,
+      "user": 100,
+      "alive": true
+     },
+     {
+      "t": 30,
+      "mem": 57.2,
+      "gdi": 76,
+      "user": 99,
+      "alive": true
+     },
+     {
+      "t": 40,
+      "mem": 57.2,
+      "gdi": 76,
+      "user": 95,
+      "alive": true
+     },
+     {
+      "t": 50,
+      "mem": 57.2,
+      "gdi": 76,
+      "user": 93,
+      "alive": true
+     },
+     {
+      "t": 60,
+      "mem": 57.1,
+      "gdi": 76,
+      "user": 93,
+      "alive": true
+     }
+    ],
+    "gdi_drift": 0,
+    "mem_drift_mb": 1.4
+   }
+  }
+ ]
+}

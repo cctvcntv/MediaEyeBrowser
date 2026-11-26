@@ -1,0 +1,7 @@
+{
+ "case": "C3",
+ "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+ "dim": "C",
+ "error": "AssertionError: 各主题工具栏配色完全相同（主题未生效）: {0: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '0'}, 7: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '7'}, 14: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '14'}, 19: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '19'}}",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 94, in c3\n    assert len({tuple(v['bar']) for v in colors.values()}) > 1, '各主题工具栏配色完全相同（主题未生效）: %s' % colors\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 各主题工具栏配色完全相同（主题未生效）: {0: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '0'}, 7: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '7'}, 14: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '14'}, 19: {'bar': (214, 220, 234), 'favbar': (238, 233, 223), 'effective_theme': '19'}}\n"
+}

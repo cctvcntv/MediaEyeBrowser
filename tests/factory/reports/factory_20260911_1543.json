@@ -1,0 +1,182 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:43:11",
+ "summary": {
+  "PASS": 12,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "E",
+   "id": "E1",
+   "name": "地址栏空/纯空格回车（不崩、不导航）",
+   "status": "PASS",
+   "seconds": 6.81,
+   "evidence": {
+    "addr_after": "",
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E2",
+   "name": "超长输入（2000 字符 URL / 500 字收藏名）",
+   "status": "PASS",
+   "seconds": 6.3,
+   "evidence": {
+    "addr_len": 0,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E3",
+   "name": "非法 scheme / 特殊字符 URL",
+   "status": "PASS",
+   "seconds": 19.52,
+   "evidence": {
+    "javascript:alert(1)": "",
+    "file:///C:/Windows/": "",
+    "about:blank": "",
+    "https://例子.中国/": "",
+    "ftp://x/y": ""
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E4",
+   "name": "收藏边界：超长名/emoji/SQL 注入字符入库安全",
+   "status": "PASS",
+   "seconds": 3.95,
+   "evidence": {
+    "before": 94,
+    "after": 95,
+    "name_len_ok": true,
+    "stored": "测试' OR 1=1; DROP TABLE bookmarks;--😀xxxx"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E5",
+   "name": "收藏空 URL 校验（不应入库）",
+   "status": "PASS",
+   "seconds": 4.15,
+   "evidence": {
+    "before": 94,
+    "after": 94,
+    "guard": true,
+    "note": "空 URL 应被拒绝；若入库说明缺少入参校验"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E6",
+   "name": "快速连点 ★ ×5（弹窗唯一、不崩）",
+   "status": "PASS",
+   "seconds": 5.61,
+   "evidence": {
+    "dialogs": 1,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E7",
+   "name": "无浏览标签时点 前进/后退/刷新/截图/保存/下载（不崩）",
+   "status": "PASS",
+   "seconds": 7.76,
+   "evidence": {
+    "2001": true,
+    "2002": true,
+    "2003": true,
+    "2004": true,
+    "5110": true,
+    "5111": true,
+    "5112": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E8",
+   "name": "最大化→还原→最小化 后布局与状态正确（自绘窗口按钮按坐标命中）",
+   "status": "PASS",
+   "seconds": 11.45,
+   "evidence": {
+    "zoomed": [
+     false,
+     true
+    ],
+    "size": [
+     [
+      3600,
+      2300
+     ],
+     [
+      3840,
+      2300
+     ]
+    ],
+    "iconic": true,
+    "restored": [
+     3840,
+     2300
+    ],
+    "bar_y_design": 63.2,
+    "click_tries": {
+     "max": 2,
+     "min": 1
+    },
+    "note": "自绘窗口按钮的合成点击偶发落空（自动化限制），已重试至状态变化"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E9",
+   "name": "渲染进程被强杀后应用存活",
+   "status": "PASS",
+   "seconds": 3.24,
+   "evidence": {
+    "process_alive": true,
+    "window_alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E10",
+   "name": "ini 容错：删键 / 越界主题 / 非法数值",
+   "status": "PASS",
+   "seconds": 9.71,
+   "evidence": {
+    "no_theme": "安全浏览器",
+    "theme_999": "安全浏览器",
+    "garbage": "安全浏览器"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E11",
+   "name": "面板 JS 运行期无报错（headless 注入 onerror）",
+   "status": "PASS",
+   "seconds": 0.64,
+   "evidence": {
+    "js_errors": 0,
+    "nav_elements": 0,
+    "dom_bytes": 118722
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E12",
+   "name": "连点新建标签 ×10（不崩、标签数受控）",
+   "status": "PASS",
+   "seconds": 10.72,
+   "evidence": {
+    "alive": true,
+    "tops": 2,
+    "mem_mb": 58.8
+   }
+  }
+ ]
+}

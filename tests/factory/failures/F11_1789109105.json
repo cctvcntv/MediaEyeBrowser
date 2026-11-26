@@ -1,0 +1,7 @@
+{
+ "case": "F11",
+ "name": "三个勾选框：可点击且状态可翻转（像素判据）",
+ "dim": "F",
+ "error": "AssertionError: 启动 13.0s 内未出现主窗口",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 380, in f11\n    app = ensure_app(ctx)\n          ^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 35, in ensure_app\n    app = Q.App().start(**kw)\n          ^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 138, in start\n    raise AssertionError('启动 %.1fs 内未出现主窗口' % wait)\nAssertionError: 启动 13.0s 内未出现主窗口\n"
+}

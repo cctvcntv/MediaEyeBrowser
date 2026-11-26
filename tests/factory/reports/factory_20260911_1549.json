@@ -1,0 +1,994 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:49:27",
+ "summary": {
+  "PASS": 54,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S1",
+   "name": "编译零错误（build.bat）",
+   "status": "PASS",
+   "seconds": 21.63,
+   "evidence": {
+    "exit": 0,
+    "errors": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S2",
+   "name": "编译零警告",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "warnings": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S3",
+   "name": "DPI 缩放一致性（包装器内不得再出现 D()，历史头号缺陷类）",
+   "status": "PASS",
+   "seconds": 0.03,
+   "evidence": {
+    "double_scaled": 0,
+    "raw_physical_suspects": 0,
+    "top": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S4",
+   "name": "GDI 资源创建/释放配对",
+   "status": "PASS",
+   "seconds": 0.02,
+   "evidence": {
+    "create": 84,
+    "delete": 78,
+    "delete_object": 78,
+    "delta": 6,
+    "note": "Create 多于 Delete 属正常（缓存型刷子/字体常驻），差值需人工确认"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S5",
+   "name": "源码编码与行尾一致性（UTF-8 + LF）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "main.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 7027
+    },
+    "core.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 1322
+    },
+    "core.h": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 217
+    },
+    "panel/panel.html": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 1670
+    }
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S6",
+   "name": "panel.html 内联 JS 语法校验",
+   "status": "PASS",
+   "seconds": 0.06,
+   "evidence": {
+    "scripts": 1,
+    "js_bytes": 48787
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S7",
+   "name": "危险 API 扫描（缓冲区/格式化/未判空）",
+   "status": "PASS",
+   "seconds": 0.05,
+   "evidence": {
+    "memcpy": 1,
+    "atoi": 3
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S8",
+   "name": "panel.html 资源引用与缓存键",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "refs": [
+     "logo.png"
+    ],
+    "cache_key_main": [
+     "20260911d"
+    ],
+    "cache_keys_html": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S9",
+   "name": "运行时资产完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "MediaEyeBrowser.exe": 1811968,
+    "WebView2Loader.dll": 163680,
+    "app.ico": 106408,
+    "app.manifest": 1553,
+    "mediaeye.ini": 737,
+    "mediaeye.db": 2113536,
+    "panel/panel.html": 102783,
+    "panel/logo.png": 23410
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S10",
+   "name": "源码无调试残留（TODO/FIXME/printf 调试）",
+   "status": "PASS",
+   "seconds": 0.01,
+   "evidence": {
+    "todo": [],
+    "debug_calls": 0
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F1",
+   "name": "启动与主窗（标题/尺寸/可见/资源）",
+   "status": "PASS",
+   "seconds": 1.88,
+   "evidence": {
+    "title": "安全浏览器",
+    "size": [
+     3840,
+     2300
+    ],
+    "content_px": [
+     3840,
+     2300
+    ],
+    "windows": 1,
+    "gdi": 71,
+    "user": 126,
+    "mem_mb": 52.8,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F2",
+   "name": "单实例互斥（第二个实例应自行退出）",
+   "status": "PASS",
+   "seconds": 6.0,
+   "evidence": {
+    "second_exited": true,
+    "main_windows": 1
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F3",
+   "name": "关键控件清单完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "present": 23,
+    "total_controls": 44
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（贴顶/三栏等高/右栏开关/地址栏）",
+   "status": "PASS",
+   "seconds": 3.11,
+   "evidence": {
+    "bookmark_bar_item": {
+     "y_design": 63.2,
+     "h_design": 24.0
+    },
+    "addr": {
+     "y_design": 35.2,
+     "h_design": 20.0
+    },
+    "stream_toggle": {
+     "size": [
+      60,
+      60
+     ],
+     "x_from_right_design": 8.0
+    },
+    "minimize_works": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F5",
+   "name": "点收藏栏站点 → 新建浏览标签并加载（history 落库）",
+   "status": "PASS",
+   "seconds": 12.33,
+   "evidence": {
+    "item": "抖音",
+    "history": [
+     244,
+     245
+    ],
+    "latest": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台",
+     "douyin"
+    ],
+    "webviews": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F6",
+   "name": "地址栏输入网址回车导航（history 落库 + 地址栏渲染出文字）",
+   "status": "PASS",
+   "seconds": 14.28,
+   "evidence": {
+    "history": [
+     245,
+     246
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "addr_dark_px": 3451,
+    "addr_has_text": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F19",
+   "name": "同标签内跳转：history 的 URL 与标题不得错配（回归）",
+   "status": "PASS",
+   "seconds": 27.26,
+   "evidence": {
+    "first": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台"
+    ],
+    "second": [
+     "https://example.com/",
+     "Example Domain"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F7",
+   "name": "收藏 ★ 弹窗 → 保存 → 入库",
+   "status": "PASS",
+   "seconds": 4.14,
+   "evidence": {
+    "before": 94,
+    "after": 95,
+    "row": [
+     297,
+     "出厂测试书签",
+     "https://factory-test.local/"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F8",
+   "name": "Ctrl+D 弹窗 + 位置在屏内居中（回归）",
+   "status": "PASS",
+   "seconds": 2.47,
+   "evidence": {
+    "rect": [
+     1412,
+     837,
+     2427,
+     1462
+    ],
+    "size": [
+     1015,
+     625
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F9",
+   "name": "删除收藏（清理本轮数据）",
+   "status": "PASS",
+   "seconds": 0.51,
+   "evidence": {
+    "deleted": [
+     297
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F10",
+   "name": "右栏信息流开关：控件显隐与位置（面板内设计坐标）",
+   "status": "PASS",
+   "seconds": 1.54,
+   "evidence": {
+    "panel_closed": false,
+    "panel_open": true,
+    "x_open_phys": 3100,
+    "x_open_design": 1240.0,
+    "x_closed": 4305,
+    "label_visible": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F11",
+   "name": "三个勾选框：可点击且状态可翻转（像素判据）",
+   "status": "PASS",
+   "seconds": 10.21,
+   "evidence": {
+    "启用": {
+     "delta": 81,
+     "restore": 67
+    },
+    "AI过滤": {
+     "delta": 84,
+     "restore": 96
+    },
+    "AI研判": {
+     "delta": 32,
+     "restore": 20
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F12",
+   "name": "右栏小节标签（靠右 + ⓘ 绘制）与列表列宽",
+   "status": "PASS",
+   "seconds": 0.3,
+   "evidence": {
+    "col_widths_phys": [
+     140,
+     430,
+     160
+    ],
+    "design": [
+     56,
+     172,
+     64
+    ],
+    "rows": 100,
+    "stream_label": "实时信息",
+    "alert_label": "预警信息",
+    "right_gap": 10,
+    "dark_px": 1415
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F13",
+   "name": "账户中心：8 平台账户与登录态字段",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "count": 8,
+    "logged": 8,
+    "sample": [
+     [
+      "baidu",
+      "百度热搜",
+      "已登录"
+     ],
+     [
+      "bilibili",
+      "B站",
+      "已登录"
+     ],
+     [
+      "douyin",
+      "抖音",
+      "已登录"
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F14",
+   "name": "任务中心：启动不自动执行（回归）",
+   "status": "PASS",
+   "seconds": 13.0,
+   "evidence": {
+    "tasks_before": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "tasks_after": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "posts": [
+     107,
+     107
+    ],
+    "no_auto_run": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F15",
+   "name": "下载按钮（点击不崩 + 窗口存活）",
+   "status": "PASS",
+   "seconds": 2.83,
+   "evidence": {
+    "clicked": true,
+    "windows": 2
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F16",
+   "name": "关闭按钮 = 隐藏到托盘（进程存活）",
+   "status": "PASS",
+   "seconds": 2.6,
+   "evidence": {
+    "process_alive": true,
+    "window_still_listed": false
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F17",
+   "name": "托盘退出命令可退出进程",
+   "status": "PASS",
+   "seconds": 6.43,
+   "evidence": {
+    "exited": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F18",
+   "name": "打开收藏后地址栏渲染出当前网址（回归修复）",
+   "status": "PASS",
+   "seconds": 17.13,
+   "evidence": {
+    "dark_px": [
+     0,
+     3969
+    ],
+    "latest_history": [
+     "https://www.bilibili.com/",
+     "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+    ]
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E1",
+   "name": "地址栏空/纯空格回车（不崩、不导航）",
+   "status": "PASS",
+   "seconds": 4.9,
+   "evidence": {
+    "addr_after": "",
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E2",
+   "name": "超长输入（2000 字符 URL / 500 字收藏名）",
+   "status": "PASS",
+   "seconds": 6.3,
+   "evidence": {
+    "addr_len": 0,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E3",
+   "name": "非法 scheme / 特殊字符 URL",
+   "status": "PASS",
+   "seconds": 19.52,
+   "evidence": {
+    "javascript:alert(1)": "",
+    "file:///C:/Windows/": "",
+    "about:blank": "",
+    "https://例子.中国/": "",
+    "ftp://x/y": ""
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E4",
+   "name": "收藏边界：超长名/emoji/SQL 注入字符入库安全",
+   "status": "PASS",
+   "seconds": 3.95,
+   "evidence": {
+    "before": 94,
+    "after": 95,
+    "name_len_ok": true,
+    "stored": "测试' OR 1=1; DROP TABLE bookmarks;--😀xxxx"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E5",
+   "name": "收藏空 URL 校验（不应入库）",
+   "status": "PASS",
+   "seconds": 4.15,
+   "evidence": {
+    "before": 94,
+    "after": 94,
+    "guard": true,
+    "note": "空 URL 应被拒绝；若入库说明缺少入参校验"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E6",
+   "name": "快速连点 ★ ×5（弹窗唯一、不崩）",
+   "status": "PASS",
+   "seconds": 5.63,
+   "evidence": {
+    "dialogs": 1,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E7",
+   "name": "无浏览标签时点 前进/后退/刷新/截图/保存/下载（不崩）",
+   "status": "PASS",
+   "seconds": 7.76,
+   "evidence": {
+    "2001": true,
+    "2002": true,
+    "2003": true,
+    "2004": true,
+    "5110": true,
+    "5111": true,
+    "5112": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E8",
+   "name": "最大化→还原→最小化 后布局与状态正确（自绘窗口按钮按坐标命中）",
+   "status": "PASS",
+   "seconds": 11.47,
+   "evidence": {
+    "zoomed": [
+     false,
+     true
+    ],
+    "size": [
+     [
+      3600,
+      2300
+     ],
+     [
+      3840,
+      2300
+     ]
+    ],
+    "iconic": true,
+    "restored": [
+     3840,
+     2300
+    ],
+    "bar_y_design": 63.2,
+    "click_tries": {
+     "max": 2,
+     "min": 1
+    },
+    "note": "自绘窗口按钮的合成点击偶发落空（自动化限制），已重试至状态变化"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E9",
+   "name": "渲染进程被强杀后应用存活",
+   "status": "PASS",
+   "seconds": 3.2,
+   "evidence": {
+    "process_alive": true,
+    "window_alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E10",
+   "name": "ini 容错：删键 / 越界主题 / 非法数值",
+   "status": "PASS",
+   "seconds": 9.71,
+   "evidence": {
+    "no_theme": "安全浏览器",
+    "theme_999": "安全浏览器",
+    "garbage": "安全浏览器"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E11",
+   "name": "面板 JS 运行期无报错（headless 注入 onerror）",
+   "status": "PASS",
+   "seconds": 0.65,
+   "evidence": {
+    "js_errors": 0,
+    "nav_elements": 0,
+    "dom_bytes": 118722
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E12",
+   "name": "连点新建标签 ×10（不崩、标签数受控）",
+   "status": "PASS",
+   "seconds": 10.71,
+   "evidence": {
+    "alive": true,
+    "tops": 2,
+    "mem_mb": 59.3
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C1",
+   "name": "数据库 schema 完整性（表/列）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "tables": 9,
+    "columns": {
+     "accounts": 6,
+     "alerts": 9,
+     "bookmarks": 7,
+     "history": 5,
+     "judge_log": 9,
+     "keywords": 7,
+     "metrics": 4,
+     "posts": 10,
+     "tasks": 9
+    }
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C2",
+   "name": "面板 10 个页面完整且无 JS 报错",
+   "status": "PASS",
+   "seconds": 0.68,
+   "evidence": {
+    "pages": {
+     "work": "556",
+     "browse": "864",
+     "alerts": "485",
+     "accounts": "212",
+     "tasks": "202",
+     "analysis": "531",
+     "monitor": "620",
+     "bookmarks": "169",
+     "history": "66",
+     "settings": "1338"
+    },
+    "js_errors": 0
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C3",
+   "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+   "status": "PASS",
+   "seconds": 13.8,
+   "evidence": {
+    "0": {
+     "bar": [
+      34,
+      38,
+      50
+     ],
+     "favbar": [
+      66,
+      63,
+      79
+     ],
+     "effective_theme": "0"
+    },
+    "7": {
+     "bar": [
+      233,
+      230,
+      248
+     ],
+     "favbar": [
+      238,
+      230,
+      235
+     ],
+     "effective_theme": "10"
+    },
+    "14": {
+     "bar": [
+      241,
+      230,
+      230
+     ],
+     "favbar": [
+      239,
+      229,
+      231
+     ],
+     "effective_theme": "14"
+    },
+    "19": {
+     "bar": [
+      231,
+      235,
+      246
+     ],
+     "favbar": [
+      235,
+      229,
+      235
+     ],
+     "effective_theme": "19"
+    }
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C4",
+   "name": "文档与实现版本一致（缓存键）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "cache_key": "20260911d",
+    "docs": [
+     [
+      "README.md",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C5",
+   "name": "自绘按钮 tooltip 覆盖",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "checked": 12,
+    "missing": [],
+    "body_bytes": 1629,
+    "note": "自绘按钮悬停提示覆盖（缺失则用户看不到功能说明）"
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C6",
+   "name": "图标资产（exe 图标 / 面板 logo 尺寸）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "logo": [
+     128,
+     128
+    ],
+    "ico_sizes": [
+     [
+      16,
+      16
+     ],
+     [
+      24,
+      24
+     ],
+     [
+      32,
+      32
+     ],
+     [
+      48,
+      48
+     ],
+     [
+      64,
+      64
+     ],
+     [
+      128,
+      128
+     ],
+     [
+      256,
+      256
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C7",
+   "name": "收藏栏显示数与库一致（根级非文件夹收藏）",
+   "status": "PASS",
+   "seconds": 1.88,
+   "evidence": {
+    "db_root_bm": 28,
+    "bar_items": 17,
+    "has_more_btn": true,
+    "note": "收藏栏仅显示能放下的项，其余进\"更多\"面板"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P1",
+   "name": "冷启动耗时与资源基线",
+   "status": "PASS",
+   "seconds": 2.91,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.6,
+    "gdi": 71,
+    "user": 126,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P2",
+   "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+   "status": "PASS",
+   "seconds": 17.49,
+   "evidence": {
+    "gdi": [
+     71,
+     72
+    ],
+    "user": [
+     126,
+     137
+    ],
+    "mem_mb": [
+     52.6,
+     59.1
+    ]
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P3",
+   "name": "重复导航幂等（同 URL ×5）",
+   "status": "PASS",
+   "seconds": 27.03,
+   "evidence": {
+    "history": [
+     252,
+     257
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "mem_mb": 59.6
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P4",
+   "name": "大数据量：预警 500 行时启动与列表承载",
+   "status": "PASS",
+   "seconds": 3.94,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.9,
+    "listview_rows": 100,
+    "note": "列表有 100 行显示上限（500 行数据不得导致崩溃）"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "PASS",
+   "seconds": 8.39,
+   "evidence": {
+    "before": 94,
+    "after": 95,
+    "same_url_rows": 1,
+    "idempotent": true
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P6",
+   "name": "长时运行稳定性（60s 空转采样）",
+   "status": "PASS",
+   "seconds": 60.0,
+   "evidence": {
+    "samples": [
+     {
+      "t": 10,
+      "mem": 60.0,
+      "gdi": 76,
+      "user": 136,
+      "alive": true
+     },
+     {
+      "t": 20,
+      "mem": 60.0,
+      "gdi": 76,
+      "user": 128,
+      "alive": true
+     },
+     {
+      "t": 30,
+      "mem": 59.9,
+      "gdi": 76,
+      "user": 125,
+      "alive": true
+     },
+     {
+      "t": 40,
+      "mem": 58.9,
+      "gdi": 76,
+      "user": 125,
+      "alive": true
+     },
+     {
+      "t": 50,
+      "mem": 58.9,
+      "gdi": 76,
+      "user": 125,
+      "alive": true
+     },
+     {
+      "t": 60,
+      "mem": 58.9,
+      "gdi": 76,
+      "user": 125,
+      "alive": true
+     }
+    ],
+    "gdi_drift": 0,
+    "mem_drift_mb": 1.1
+   }
+  }
+ ]
+}

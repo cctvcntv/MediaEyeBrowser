@@ -1,0 +1,73 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-07 20:43:49",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C3",
+   "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+   "status": "PASS",
+   "seconds": 16.3,
+   "evidence": {
+    "0": {
+     "bar": [
+      0,
+      0,
+      0
+     ],
+     "favbar": [
+      0,
+      0,
+      0
+     ],
+     "effective_theme": "0"
+    },
+    "7": {
+     "bar": [
+      214,
+      220,
+      234
+     ],
+     "favbar": [
+      33,
+      33,
+      33
+     ],
+     "effective_theme": "7"
+    },
+    "14": {
+     "bar": [
+      214,
+      220,
+      234
+     ],
+     "favbar": [
+      33,
+      33,
+      33
+     ],
+     "effective_theme": "14"
+    },
+    "19": {
+     "bar": [
+      214,
+      220,
+      234
+     ],
+     "favbar": [
+      33,
+      33,
+      33
+     ],
+     "effective_theme": "19"
+    }
+   }
+  }
+ ]
+}

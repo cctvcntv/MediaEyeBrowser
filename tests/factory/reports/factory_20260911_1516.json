@@ -1,0 +1,25 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:16:28",
+ "summary": {
+  "PASS": 0,
+  "FAIL": 0,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "WARN",
+   "seconds": 8.44,
+   "evidence": {
+    "before": 94,
+    "after": 96,
+    "same_url_rows": 2,
+    "note": "同 URL 重复添加是否去重由产品策略决定，此处仅记录一致性"
+   }
+  }
+ ]
+}

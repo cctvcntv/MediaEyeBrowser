@@ -1,0 +1,403 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 14:44:20",
+ "summary": {
+  "PASS": 18,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F1",
+   "name": "启动与主窗（标题/尺寸/可见/资源）",
+   "status": "PASS",
+   "seconds": 0.71,
+   "evidence": {
+    "title": "安全浏览器",
+    "size": [
+     3840,
+     2300
+    ],
+    "content_px": [
+     3840,
+     2300
+    ],
+    "windows": 1,
+    "gdi": 71,
+    "user": 131,
+    "mem_mb": 52.3,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F2",
+   "name": "单实例互斥（第二个实例应自行退出）",
+   "status": "PASS",
+   "seconds": 6.0,
+   "evidence": {
+    "second_exited": true,
+    "main_windows": 1
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F3",
+   "name": "关键控件清单完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "present": 23,
+    "total_controls": 44
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（贴顶/三栏等高/右栏开关/地址栏）",
+   "status": "PASS",
+   "seconds": 3.08,
+   "evidence": {
+    "bookmark_bar_item": {
+     "y_design": 63.2,
+     "h_design": 24.0
+    },
+    "addr": {
+     "y_design": 35.2,
+     "h_design": 20.0
+    },
+    "stream_toggle": {
+     "size": [
+      60,
+      60
+     ],
+     "x_from_right_design": 8.0
+    },
+    "minimize_works": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F5",
+   "name": "点收藏栏站点 → 新建浏览标签并加载（history 落库）",
+   "status": "PASS",
+   "seconds": 12.33,
+   "evidence": {
+    "item": "抖音",
+    "history": [
+     180,
+     181
+    ],
+    "latest": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台",
+     "douyin"
+    ],
+    "webviews": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F6",
+   "name": "地址栏输入网址回车导航（history 落库 + 地址栏渲染出文字）",
+   "status": "PASS",
+   "seconds": 14.33,
+   "evidence": {
+    "history": [
+     181,
+     182
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "addr_dark_px": 3437,
+    "addr_has_text": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F19",
+   "name": "同标签内跳转：history 的 URL 与标题不得错配（回归）",
+   "status": "PASS",
+   "seconds": 27.25,
+   "evidence": {
+    "first": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台"
+    ],
+    "second": [
+     "https://example.com/",
+     "Example Domain"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F7",
+   "name": "收藏 ★ 弹窗 → 保存 → 入库",
+   "status": "PASS",
+   "seconds": 4.15,
+   "evidence": {
+    "before": 101,
+    "after": 102,
+    "row": [
+     282,
+     "出厂测试书签",
+     "https://factory-test.local/"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F8",
+   "name": "Ctrl+D 弹窗 + 位置在屏内居中（回归）",
+   "status": "PASS",
+   "seconds": 2.47,
+   "evidence": {
+    "rect": [
+     1412,
+     837,
+     2427,
+     1462
+    ],
+    "size": [
+     1015,
+     625
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F9",
+   "name": "删除收藏（清理本轮数据）",
+   "status": "PASS",
+   "seconds": 0.5,
+   "evidence": {
+    "deleted": [
+     282
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F10",
+   "name": "右栏信息流开关：控件显隐与位置（面板内设计坐标）",
+   "status": "FAIL",
+   "seconds": 2.08,
+   "evidence": {
+    "error": "AssertionError: 面板开关状态未切换: closed=False opened=False",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 351, in f10\n    assert closed is False and opened is True, '面板开关状态未切换: closed=%s opened=%s' % (closed, opened)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 面板开关状态未切换: closed=False opened=False\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F10.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 61,
+     "gdi": 76,
+     "user": 139,
+     "mem_mb": 58.8,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F11",
+   "name": "三个勾选框：可点击且状态可翻转（像素判据）",
+   "status": "PASS",
+   "seconds": 12.0,
+   "evidence": {
+    "启用": {
+     "delta": 75,
+     "restore": 65
+    },
+    "AI过滤": {
+     "delta": 86,
+     "restore": 96
+    },
+    "AI研判": {
+     "delta": 31,
+     "restore": 22
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F12",
+   "name": "右栏小节标签（靠右 + ⓘ 绘制）与列表列宽",
+   "status": "PASS",
+   "seconds": 0.29,
+   "evidence": {
+    "col_widths_phys": [
+     140,
+     430,
+     160
+    ],
+    "design": [
+     56,
+     172,
+     64
+    ],
+    "rows": 100,
+    "stream_label": "实时信息",
+    "alert_label": "预警信息",
+    "right_gap": 10,
+    "dark_px": 1375
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F13",
+   "name": "账户中心：8 平台账户与登录态字段",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "count": 8,
+    "logged": 8,
+    "sample": [
+     [
+      "baidu",
+      "百度热搜",
+      "已登录"
+     ],
+     [
+      "bilibili",
+      "B站",
+      "已登录"
+     ],
+     [
+      "douyin",
+      "抖音",
+      "已登录"
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F14",
+   "name": "任务中心：启动不自动执行（回归）",
+   "status": "PASS",
+   "seconds": 13.0,
+   "evidence": {
+    "tasks_before": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "tasks_after": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "posts": [
+     107,
+     107
+    ],
+    "no_auto_run": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F15",
+   "name": "下载按钮（点击不崩 + 窗口存活）",
+   "status": "PASS",
+   "seconds": 2.84,
+   "evidence": {
+    "clicked": true,
+    "windows": 2
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F16",
+   "name": "关闭按钮 = 隐藏到托盘（进程存活）",
+   "status": "PASS",
+   "seconds": 2.6,
+   "evidence": {
+    "process_alive": true,
+    "window_still_listed": false
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F17",
+   "name": "托盘退出命令可退出进程",
+   "status": "PASS",
+   "seconds": 5.25,
+   "evidence": {
+    "exited": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F18",
+   "name": "打开收藏后地址栏渲染出当前网址（回归修复）",
+   "status": "PASS",
+   "seconds": 15.96,
+   "evidence": {
+    "dark_px": [
+     0,
+     3958
+    ],
+    "latest_history": [
+     "https://www.bilibili.com/",
+     "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+    ]
+   }
+  }
+ ]
+}

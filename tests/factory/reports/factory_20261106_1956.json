@@ -1,0 +1,77 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 19:56:53",
+ "summary": {
+  "PASS": 3,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C8",
+   "name": "长内容下页面不溢出，且表格容器可横向滚动",
+   "status": "PASS",
+   "seconds": 0.67,
+   "evidence": {
+    "page": [
+     800,
+     800
+    ],
+    "wrap": [
+     790,
+     548
+    ],
+    "table_px": 790,
+    "overflowX": "auto",
+    "page_overflow": 0
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C9",
+   "name": "业务表主文本列 ≥ 20 个中文字符且页面不溢出",
+   "status": "PASS",
+   "seconds": 0.67,
+   "evidence": {
+    "alerts": {
+     "标题(px)": 322,
+     "ch": 24.8
+    },
+    "accounts": {
+     "昵称(px)": 316,
+     "ch": 24.3
+    },
+    "tasks": {
+     "名称(px)": 288,
+     "ch": 22.2,
+     "关键词(px)": 260
+    },
+    "page_overflow": 0
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C10",
+   "name": "三个栏目的平台下拉框宽度 ≤ 18 个中文字符",
+   "status": "PASS",
+   "seconds": 0.66,
+   "evidence": {
+    "预警信息": {
+     "px": 234,
+     "ch": 18
+    },
+    "账号中心": {
+     "px": 234,
+     "ch": 18
+    },
+    "任务中心": {
+     "px": 234,
+     "ch": 18
+    },
+    "page_overflow": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+[
+ {
+  "kw": "涉军",
+  "ok": true,
+  "cards": 12,
+  "followed": [
+   {
+    "uid": "MS4wLjABAAAA6xMFQW2OFz6DD_U8Gu_Kdx3kdov66p19x_gpWH9cmEQ",
+    "nick": "老班长有话说",
+    "fans": 110000
+   },
+   {
+    "uid": "MS4wLjABAAAAkKgXWZr1KFK66-_WKHsKG55NgLSaZ5SN1I5mauvsrT4",
+    "nick": "重交摆王",
+    "fans": 441000
+   },
+   {
+    "uid": "MS4wLjABAAAAyMhpQaFqoKBJ08LEsEFJmMaZIDLZB3cpxopu3LUWJA_HKRqx3kJlauETu15RvVTd",
+    "nick": "优抚君",
+    "fans": 42000
+   },
+   {
+    "uid": "MS4wLjABAAAAN-NUtxCkWwrllfSTw9m4SoMtteZm7l9W0c1G9m0AWyw",
+    "nick": "孙强",
+    "fans": 8521
+   }
+  ],
+  "skipped": 6,
+  "note": "",
+  "users": [
+   {
+    "uid": "MS4wLjABAAAA6xMFQW2OFz6DD_U8Gu_Kdx3kdov66p19x_gpWH9cmEQ",
+    "nick": "老班长有话说",
+    "fans": 110000,
+    "btn": "关注",
+    "action": "follow"
+   },
+   {
+    "uid": "MS4wLjABAAAAkKgXWZr1KFK66-_WKHsKG55NgLSaZ5SN1I5mauvsrT4",
+    "nick": "重交摆王",
+    "fans": 441000,
+    "btn": "关注",
+    "action": "follow"
+   },
+   {
+    "uid": "MS4wLjABAAAAHwnQdI_wB6M9O2ILABDPh0843lSuvb4EwvQGukD_7WU",
+    "nick": "涉军",
+    "fans": 23,
+    "btn": "关注",
+    "action": "skip<1000"
+   },
+   {
+    "uid": "MS4wLjABAAAAyMhpQaFqoKBJ08LEsEFJmMaZIDLZB3cpxopu3LUWJA_HKRqx3kJlauETu15RvVTd",
+    "nick": "优抚君",
+    "fans": 42000,
+    "btn": "关注",
+    "action": "follow"
+   },
+   {
+    "uid": "MS4wLjABAAAAYYhEAYe0HOvjFFG7Alqh9zWjvrMkocZG7VRaDsyMPWs",
+    "nick": "麝君",
+    "fans": 108,
+    "btn": "关注",
+    "action": "skip<1000"
+   },
+   {
+    "uid": "MS4wLjABAAAA2wyoc5YPYs_ySqGbFd9qYFK1VwNcibpvnY526hE04N4",
+    "nick": "泥墙",
+    "fans": 315,
+    "btn": "关注",
+    "action": "skip<1000"
+   },
+   {
+    "uid": "MS4wLjABAAAAPgAZiWUO9bDInCN42ZtFNAU0zSlAnwJ9hn2bOUJLK6E",
+    "nick": "涉军",
+    "fans": 0,
+    "btn": "关注",
+    "action": "skip<1000"
+   },
+   {
+    "uid": "MS4wLjABAAAAN-NUtxCkWwrllfSTw9m4SoMtteZm7l9W0c1G9m0AWyw",
+    "nick": "孙强",
+    "fans": 8521,
+    "btn": "关注",
+    "action": "follow"
+   },
+   {
+    "uid": "MS4wLjABAAAAMyNCD5B1qi3MBXaMI54viC7FAK11QdyGbV9GfX68CtyEi6k6BFucvidFSRmCYhNB",
+    "nick": "君君（shejun）",
+    "fans": 2125,
+    "btn": "关注",
+    "action": "clicked?"
+   },
+   {
+    "uid": "MS4wLjABAAAAjIk5HEiwcIEIfCt9rIMxON4HN5mbkOmTu2OWkPVckkgRo5SPb2FMP0LS8r8Agq5f",
+    "nick": "涉军。",
+    "fans": 0,
+    "btn": "关注",
+    "action": "skip<1000"
+   },
+   {
+    "uid": "MS4wLjABAAAASP5EeCxjbnjImBhCKyXyhCYO7YB0xqwOgXlOTpgOPTE",
+    "nick": "JACK",
+    "fans": 9146,
+    "btn": "关注",
+    "action": "clicked?"
+   },
+   {
+    "uid": "MS4wLjABAAAAxpPNgVDPzQuR60fKJeGiDzjGJ5drpXpR2SKRwq8f95U",
+    "nick": "翟涉军",
+    "fans": 26,
+    "btn": "关注",
+    "action": "skip<1000"
+   }
+  ],
+  "secs": 82.0
+ },
+ {
+  "kw": "涉军舆情",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 46.0
+ },
+ {
+  "kw": "军事 评论",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 46.0
+ },
+ {
+  "kw": "涉军舆情",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 90.5
+ },
+ {
+  "kw": "军事 评论",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 90.6
+ },
+ {
+  "kw": "解放军 装备",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 90.5
+ },
+ {
+  "kw": "国防 观察",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "无用户卡片",
+  "secs": 90.5
+ },
+ {
+  "kw": "军迷 分析",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "搜索失败",
+  "secs": 71.6
+ },
+ {
+  "kw": "军工 新闻",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "用户 tab 切换失败",
+  "secs": 55.7
+ },
+ {
+  "kw": "军事 科普",
+  "ok": false,
+  "cards": 0,
+  "followed": [],
+  "skipped": 0,
+  "note": "用户 tab 切换失败",
+  "secs": 58.7
+ }
+]

@@ -1,0 +1,8 @@
+{
+ "case": "P2",
+ "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+ "dim": "P",
+ "error": "AssertionError: 反复开关右栏后进程异常",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 37, in p2\n    assert app.alive(), '反复开关右栏后进程异常'\n           ~~~~~~~~~^^\nAssertionError: 反复开关右栏后进程异常\n",
+ "capture_error": "cannot write empty image"
+}

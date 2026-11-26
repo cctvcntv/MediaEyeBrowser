@@ -1,0 +1,49 @@
+{
+ "case": "F18",
+ "name": "打开收藏后地址栏回显当前网址（回归修复）",
+ "dim": "F",
+ "error": "AssertionError: 地址栏未回显网址: ''",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 437, in f18\n    assert 'bilibili' in u.lower(), '地址栏未回显网址: %r' % u\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 地址栏未回显网址: ''\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F18.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 73,
+  "user": 147,
+  "mem_mb": 59.9,
+  "tops": [
+   [
+    "Static",
+    "B站\nhttps://www.bilibili.com",
+    [
+     2336,
+     208,
+     3096,
+     313
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

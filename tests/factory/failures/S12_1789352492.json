@@ -1,0 +1,7 @@
+{
+ "case": "S12",
+ "name": "预警气泡不画系统大图标（dwInfoFlags = NIIF_NONE）",
+ "dim": "S",
+ "error": "AssertionError: 气泡未使用 NIF_INFO？",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 263, in s12\n    assert 'NIF_INFO' in seg, '气泡未使用 NIF_INFO？'\n           ^^^^^^^^^^^^^^^^^\nAssertionError: 气泡未使用 NIF_INFO？\n"
+}

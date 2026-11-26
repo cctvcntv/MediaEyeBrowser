@@ -1,0 +1,7 @@
+{
+ "case": "C3",
+ "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+ "dim": "C",
+ "error": "AssertionError: ini theme 未保持（10 vs 7）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 91, in c3\n    assert ini_now == str(idx), 'ini theme 未保持（%s vs %s）' % (ini_now, idx)\n           ^^^^^^^^^^^^^^^^^^^\nAssertionError: ini theme 未保持（10 vs 7）\n"
+}

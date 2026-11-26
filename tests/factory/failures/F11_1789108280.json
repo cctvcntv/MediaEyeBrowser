@@ -1,0 +1,59 @@
+{
+ "case": "F11",
+ "name": "三个勾选框可点击且状态可翻转（像素判据，点击两次还原）",
+ "dim": "F",
+ "error": "AssertionError: 三个勾选框点击后视觉均无变化: {'启用': 'not-visible', 'AI过滤': 'not-visible', 'AI研判': 'not-visible'}",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 283, in f11\n    assert changed, '三个勾选框点击后视觉均无变化: %s' % res\n           ^^^^^^^\nAssertionError: 三个勾选框点击后视觉均无变化: {'启用': 'not-visible', 'AI过滤': 'not-visible', 'AI研判': 'not-visible'}\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F11.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 75,
+  "user": 130,
+  "mem_mb": 59.2,
+  "tops": [
+   [
+    "Static",
+    "展开信息流面板",
+    [
+     3732,
+     208,
+     3982,
+     273
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     51,
+     2070,
+     323,
+     2278
+    ]
+   ]
+  ]
+ }
+}

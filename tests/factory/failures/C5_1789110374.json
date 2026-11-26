@@ -1,0 +1,7 @@
+{
+ "case": "C5",
+ "name": "自绘按钮 tooltip 覆盖",
+ "dim": "C",
+ "error": "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'tuple'",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 117, in c5\n    ids = set(int(m) for m in re.findall(r'#define\\s+(ID_[A-Z0-9_]+)\\s+(\\d+)', main) or [])\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 117, in <genexpr>\n    ids = set(int(m) for m in re.findall(r'#define\\s+(ID_[A-Z0-9_]+)\\s+(\\d+)', main) or [])\n              ^^^^^^\nTypeError: int() argument must be a string, a bytes-like object or a real number, not 'tuple'\n"
+}

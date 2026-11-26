@@ -1,0 +1,211 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 14:47:09",
+ "summary": {
+  "PASS": 10,
+  "FAIL": 1,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "E",
+   "id": "E1",
+   "name": "地址栏空/纯空格回车（不崩、不导航）",
+   "status": "PASS",
+   "seconds": 6.83,
+   "evidence": {
+    "addr_after": "",
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E2",
+   "name": "超长输入（2000 字符 URL / 500 字收藏名）",
+   "status": "PASS",
+   "seconds": 6.3,
+   "evidence": {
+    "addr_len": 0,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E3",
+   "name": "非法 scheme / 特殊字符 URL",
+   "status": "PASS",
+   "seconds": 19.52,
+   "evidence": {
+    "javascript:alert(1)": "",
+    "file:///C:/Windows/": "",
+    "about:blank": "",
+    "https://例子.中国/": "",
+    "ftp://x/y": ""
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E4",
+   "name": "收藏边界：超长名/emoji/SQL 注入字符入库安全",
+   "status": "PASS",
+   "seconds": 3.97,
+   "evidence": {
+    "before": 101,
+    "after": 102,
+    "name_len_ok": true,
+    "stored": "测试' OR 1=1; DROP TABLE bookmarks;--😀xxxx"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E5",
+   "name": "收藏空 URL 校验（不应入库）",
+   "status": "WARN",
+   "seconds": 3.36,
+   "evidence": {
+    "before": 101,
+    "after": 102,
+    "guard": false,
+    "note": "空 URL 应被拒绝；若入库说明缺少入参校验"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E6",
+   "name": "快速连点 ★ ×5（弹窗唯一、不崩）",
+   "status": "PASS",
+   "seconds": 5.63,
+   "evidence": {
+    "dialogs": 1,
+    "alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E7",
+   "name": "无浏览标签时点 前进/后退/刷新/截图/保存/下载（不崩）",
+   "status": "PASS",
+   "seconds": 7.78,
+   "evidence": {
+    "2001": true,
+    "2002": true,
+    "2003": true,
+    "2004": true,
+    "5110": true,
+    "5111": true,
+    "5112": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E8",
+   "name": "最大化→还原→最小化 后布局与状态正确",
+   "status": "FAIL",
+   "seconds": 0.35,
+   "evidence": {
+    "error": "TypeError: 'NoneType' object is not subscriptable",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t3_robust.py\", line 149, in e8\n    app.click(hwnd=mx['hwnd'])\n                   ~~^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_E8.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 260,
+     "user": 260,
+     "mem_mb": 76.9,
+     "tops": [
+      [
+       "#32770",
+       "另存为",
+       [
+        18,
+        18,
+        1938,
+        1218
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        51,
+        2070,
+        323,
+        2278
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E9",
+   "name": "渲染进程被强杀后应用存活",
+   "status": "PASS",
+   "seconds": 3.19,
+   "evidence": {
+    "process_alive": true,
+    "window_alive": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E10",
+   "name": "ini 容错：删键 / 越界主题 / 非法数值",
+   "status": "PASS",
+   "seconds": 9.78,
+   "evidence": {
+    "no_theme": "安全浏览器",
+    "theme_999": "安全浏览器",
+    "garbage": "安全浏览器"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E11",
+   "name": "面板 JS 运行期无报错（headless 注入 onerror）",
+   "status": "PASS",
+   "seconds": 1.35,
+   "evidence": {
+    "js_errors": 0,
+    "nav_elements": 0,
+    "dom_bytes": 118722
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E12",
+   "name": "连点新建标签 ×10（不崩、标签数受控）",
+   "status": "PASS",
+   "seconds": 10.71,
+   "evidence": {
+    "alive": true,
+    "tops": 2,
+    "mem_mb": 59.5
+   }
+  }
+ ]
+}

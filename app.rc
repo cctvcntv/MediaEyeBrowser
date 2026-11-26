@@ -1,0 +1,35 @@
+#pragma code_page(65001)
+#include <windows.h>
+
+1 ICON "app.ico"
+1 RT_MANIFEST "app.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "CompanyName", "项目组（吴）"
+            VALUE "FileDescription", "安全浏览器"
+            VALUE "FileVersion", "1.0.0.0"
+            VALUE "InternalName", "MediaEyeBrowser"
+            VALUE "LegalCopyright", "Copyright (C) 2026 项目组（吴）"
+            VALUE "OriginalFilename", "MediaEyeBrowser.exe"
+            VALUE "ProductName", "安全浏览器"
+            VALUE "ProductVersion", "1.0.0.0"
+            VALUE "Comments", "舆情AI · 大模型+智能体驱动 · 全网媒体智能监测浏览器"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END

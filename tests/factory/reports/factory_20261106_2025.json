@@ -1,0 +1,525 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 20:25:37",
+ "summary": {
+  "PASS": 27,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F1",
+   "name": "启动与主窗（标题/尺寸/可见/资源）",
+   "status": "PASS",
+   "seconds": 1.91,
+   "evidence": {
+    "title": "安全浏览器",
+    "size": [
+     3840,
+     2300
+    ],
+    "content_px": [
+     3840,
+     2300
+    ],
+    "windows": 1,
+    "gdi": 71,
+    "user": 98,
+    "mem_mb": 52.3,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F2",
+   "name": "单实例互斥（第二个实例应自行退出）",
+   "status": "PASS",
+   "seconds": 6.0,
+   "evidence": {
+    "second_exited": true,
+    "main_windows": 1
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F3",
+   "name": "关键控件清单完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "present": 21,
+    "removed": [
+     6001,
+     6003
+    ],
+    "total_controls": 44
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（贴顶/三栏等高/右栏开关/地址栏）",
+   "status": "PASS",
+   "seconds": 3.14,
+   "evidence": {
+    "bookmark_bar_item": {
+     "y_design": 63.2,
+     "h_design": 24.0
+    },
+    "addr": {
+     "y_design": 35.2,
+     "h_design": 20.0
+    },
+    "stream_toggle": {
+     "size": [
+      60,
+      60
+     ],
+     "x_from_right_design": 8.0
+    },
+    "minimize_works": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F5",
+   "name": "点收藏栏站点 → 新建浏览标签并加载（history 落库）",
+   "status": "PASS",
+   "seconds": 12.33,
+   "evidence": {
+    "item": "抖音",
+    "history": [
+     1166,
+     1167
+    ],
+    "latest": [
+     "https://www.douyin.com/jingxuan",
+     "抖音-记录美好生活",
+     "douyin"
+    ],
+    "webviews": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F6",
+   "name": "地址栏输入网址回车导航（history 落库 + 地址栏渲染出文字）",
+   "status": "PASS",
+   "seconds": 14.29,
+   "evidence": {
+    "history": [
+     1167,
+     1168
+    ],
+    "latest": [
+     "https://example.com/",
+     "Example Domain"
+    ],
+    "addr_dark_px": 3447,
+    "addr_has_text": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F19",
+   "name": "同标签内跳转：history 的 URL 与标题不得错配（回归）",
+   "status": "PASS",
+   "seconds": 27.25,
+   "evidence": {
+    "first": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台"
+    ],
+    "second": [
+     "https://example.com/",
+     "Example Domain"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F7",
+   "name": "收藏 ★ 弹窗 → 保存 → 入库",
+   "status": "PASS",
+   "seconds": 4.15,
+   "evidence": {
+    "before": 44,
+    "after": 45,
+    "row": [
+     339,
+     "出厂测试书签",
+     "https://factory-test.local/"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F8",
+   "name": "Ctrl+D 弹窗 + 位置在屏内居中（回归）",
+   "status": "PASS",
+   "seconds": 2.47,
+   "evidence": {
+    "rect": [
+     1412,
+     837,
+     2427,
+     1462
+    ],
+    "size": [
+     1015,
+     625
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F9",
+   "name": "删除收藏（清理本轮数据）",
+   "status": "PASS",
+   "seconds": 0.5,
+   "evidence": {
+    "deleted": [
+     339
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F10",
+   "name": "右栏信息流开关：控件显隐与位置（面板内设计坐标）",
+   "status": "PASS",
+   "seconds": 1.53,
+   "evidence": {
+    "panel_closed": false,
+    "panel_open": true,
+    "x_open_phys": 3100,
+    "x_open_design": 1240.0,
+    "x_closed": 4305,
+    "label_visible": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F11",
+   "name": "三个勾选框：可点击、状态翻转且能还原（ini 语义判据）",
+   "status": "PASS",
+   "seconds": 9.47,
+   "evidence": {
+    "启用": {
+     "flipped": "0→1",
+     "restored": "0",
+     "pixel_delta": 79
+    },
+    "AI过滤": {
+     "flipped": "0→1",
+     "restored": "0",
+     "pixel_delta": 84
+    },
+    "AI研判": {
+     "flipped": "0→1",
+     "restored": "0",
+     "pixel_delta": 31
+    }
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F12",
+   "name": "右栏小节标签（靠右 + ⓘ 绘制）与列表列宽",
+   "status": "PASS",
+   "seconds": 0.33,
+   "evidence": {
+    "col_widths_phys": [
+     140,
+     430,
+     160
+    ],
+    "design": [
+     56,
+     172,
+     64
+    ],
+    "rows": 55,
+    "stream_label": "实时信息",
+    "alert_label": "预警信息",
+    "right_gap": 10,
+    "dark_px": 1420
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F13",
+   "name": "账户中心：8 平台账户与登录态字段",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "count": 8,
+    "logged": 7,
+    "sample": [
+     [
+      "baidu",
+      "百度热搜",
+      "已登录"
+     ],
+     [
+      "bilibili",
+      "B站",
+      "已登录"
+     ],
+     [
+      "douyin",
+      "抖音",
+      "已登录"
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F14",
+   "name": "任务中心：启动不自动执行（回归）",
+   "status": "PASS",
+   "seconds": 13.0,
+   "evidence": {
+    "tasks_before": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "tasks_after": [
+     [
+      1,
+      0,
+      0,
+      1789046005
+     ]
+    ],
+    "posts": [
+     6251,
+     6251
+    ],
+    "no_auto_run": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F15",
+   "name": "下载按钮（点击不崩 + 窗口存活）",
+   "status": "PASS",
+   "seconds": 2.83,
+   "evidence": {
+    "clicked": true,
+    "windows": 2
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F16",
+   "name": "关闭按钮 = 隐藏到托盘（进程存活）",
+   "status": "PASS",
+   "seconds": 2.6,
+   "evidence": {
+    "process_alive": true,
+    "window_still_listed": false
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F17",
+   "name": "托盘退出命令可退出进程",
+   "status": "PASS",
+   "seconds": 6.54,
+   "evidence": {
+    "exited": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F20",
+   "name": "刷抖音 → 实时信息采集质量（标题须为视频文案，非作者昵称）",
+   "status": "PASS",
+   "seconds": 44.41,
+   "evidence": {
+    "new_posts": 244,
+    "nick_ratio": 0.0,
+    "avg_len": 21.5,
+    "list_rows": [
+     80,
+     80
+    ],
+    "sample": [
+     "05:45 2.1万 04:02 4.6万 沉浸式体验起飞过程 #飞�",
+     "04:02 4.6万 沉浸式体验起飞过程 #飞行视角 #飞�",
+     "沉浸式体验起飞过程 #飞行视角 #飞行体验 #飞"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F18",
+   "name": "打开收藏后地址栏渲染出当前网址（回归修复）",
+   "status": "PASS",
+   "seconds": 14.92,
+   "evidence": {
+    "addr_dark_px": 3968,
+    "latest_history": [
+     "https://www.bilibili.com/",
+     "哔哩哔哩 (゜-゜)つロ 干杯~-bilibili"
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F21",
+   "name": "「清空列表」按钮：清空实时信息列表且不动已入库数据",
+   "status": "PASS",
+   "seconds": 17.96,
+   "evidence": {
+    "rows": [
+     80,
+     0
+    ],
+    "posts": [
+     6705,
+     6706
+    ],
+    "button_rect": [
+     3485,
+     235,
+     3640,
+     300
+    ],
+    "note": "内存流缓冲被清空；采集继续时新内容会重新进入列表（语义正确）"
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F22",
+   "name": "点右栏「预警信息」标签 → 切到工作台预警信息栏目",
+   "status": "PASS",
+   "seconds": 20.15,
+   "evidence": {
+    "workbench_tab_color": [
+     [
+      219,
+      235,
+      232
+     ],
+     [
+      240,
+      245,
+      244
+     ]
+    ],
+    "delta": 43,
+    "alive": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F23",
+   "name": "工作台实时信息命令链路（分页/单条删除/加入预警/一键清空）",
+   "status": "PASS",
+   "seconds": 14.12,
+   "evidence": {
+    "posts": 6850,
+    "deleted_ok": true,
+    "to_alert_ok": true,
+    "clear_ok": true,
+    "restored": 6850
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F24",
+   "name": "点右栏「实时信息」标签 → 工作台实时信息栏目",
+   "status": "PASS",
+   "seconds": 21.75,
+   "evidence": {
+    "workbench_tab_color": [
+     [
+      219,
+      235,
+      232
+     ],
+     [
+      240,
+      245,
+      244
+     ]
+    ],
+    "alive": true
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F25",
+   "name": "标签多时压缩「前面较早」的标签，最新标签保持完整宽度",
+   "status": "PASS",
+   "seconds": 14.11,
+   "evidence": {
+    "widths_9tabs": [
+     80,
+     80,
+     80,
+     138,
+     418,
+     418,
+     418,
+     418,
+     418
+    ],
+    "widths_10tabs": [
+     80,
+     80,
+     80,
+     80,
+     80,
+     323,
+     418,
+     418,
+     418,
+     418
+    ],
+    "non_decreasing": true,
+    "newest_full_width": true,
+    "front_tab_gave_way": [
+     80,
+     80
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F26",
+   "name": "任务中心「立即执行」→ 打开平台并启动下滑采集引擎（task 观测行）",
+   "status": "PASS",
+   "seconds": 19.4,
+   "evidence": {
+    "task_id": 5,
+    "last_run": 1793967928,
+    "count": 1,
+    "log": "task: scroll started"
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F27",
+   "name": "已下线命令不再生效（browse / plan / action / rec 送达后无副作用，进程存活）",
+   "status": "PASS",
+   "seconds": 5.72,
+   "evidence": {
+    "inert_cmds": 14,
+    "tables": 9
+   }
+  }
+ ]
+}

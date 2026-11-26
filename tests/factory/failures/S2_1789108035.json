@@ -1,0 +1,7 @@
+{
+ "case": "S2",
+ "name": "编译零警告",
+ "dim": "S",
+ "error": "AssertionError: 1 条警告: ['main.cpp(2859): warning C4129: “<：: 不可识别的字符转义序列']",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 45, in s2\n    assert not ws, '%d 条警告: %s' % (len(ws), lines[:5])\n           ^^^^^^\nAssertionError: 1 条警告: ['main.cpp(2859): warning C4129: “<：: 不可识别的字符转义序列']\n"
+}

@@ -1,0 +1,22 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 07:41:40",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F26",
+   "name": "站点绑定方案在开始浏览时被正确解析（browse-plan 观测行）",
+   "status": "PASS",
+   "seconds": 16.41,
+   "evidence": {
+    "log": "browse-plan#1: id=11 name=F26方案 store=0 url=http://127.0.0.1:8898/"
+   }
+  }
+ ]
+}

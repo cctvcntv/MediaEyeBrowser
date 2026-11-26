@@ -1,0 +1,39 @@
+{
+ "case": "F3",
+ "name": "关键控件清单完整性",
+ "dim": "F",
+ "error": "AssertionError: 缺失控件: {6001: '开始浏览', 6003: '浏览模式'}",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 224, in f3\n    assert not miss, '缺失控件: %s' % {k: expect[k] for k in miss}\n           ^^^^^^^^\nAssertionError: 缺失控件: {6001: '开始浏览', 6003: '浏览模式'}\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F3.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 51,
+  "gdi": 71,
+  "user": 111,
+  "mem_mb": 58.7,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

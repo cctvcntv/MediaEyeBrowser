@@ -1,0 +1,214 @@
+// MediaEye C++ 原生核心：存储(SQLite) / 采集 / 分析 / 账号 / 任务 / 统计
+#pragma once
+#ifndef MEDIAEYE_CORE_H
+#define MEDIAEYE_CORE_H
+
+#include <string>
+#include <vector>
+#include <map>
+#include <mutex>
+
+struct Post {
+    int id = 0;
+    std::string platform, title, author, url, content, sentiment, category, time;
+};
+
+struct Account {
+    int id = 0;
+    std::string platform, phone, nickname, status;
+};
+
+struct Task {
+    int id = 0;
+    std::string name, platform, mode, keyword;
+    int interval = 900;
+    bool enabled = true;
+    int count = 0;
+    long long lastRun = 0;
+};
+
+struct Bookmark {
+    int id = 0;
+    std::string name, url, platform;
+    int sort = 0;
+    int parentId = 0;      // 父文件夹 id（0=根级）
+    bool isFolder = false; // 是否为文件夹（子收藏夹）
+};
+
+struct Alert {
+    int id = 0;
+    std::string platform, title, author, sentiment, note, time;
+    std::string url;  // 来源链接（可新标签打开）
+    int severity = 3;  // 五级严重度 1-5（AI 研判写入；默认 3 级）
+};
+
+// AI 研判历史（judge_log：单条/批量/门卫研判留痕 + 每日摘要）
+struct JudgeLog {
+    int id = 0;
+    int alertId = 0;      // 关联预警 id；0=非单条预警（如每日摘要）
+    std::string platform, title, sentiment, note, model, time;
+    int severity = 0;     // 五级 1-5（摘要类记录=0）
+};
+
+struct Kw {
+    int id = 0;
+    std::string word, type;  // type: filter(过滤词) / sensitive(敏感词)
+    std::string platform;    // 生效平台（''=全部平台）；仅 sensitive 规则使用
+    int sev = 3;             // 命中后预警等级 1-5（敏感词规则）
+    bool enabled = true;     // 规则启用开关
+};
+
+struct HistoryItem {
+    int id = 0;
+    std::string url, title, platform;
+    std::string time;  // "2026-09-04 10:30:00"
+};
+
+// 极简 JSON（值 + 解析 + 生成）
+struct Json {
+    enum Type { NUL, BOOL, NUM, STR, ARR, OBJ } type = NUL;
+    bool b = false;
+    double num = 0;
+    std::string str;
+    std::vector<Json> arr;
+    std::vector<std::pair<std::string, Json>> obj;
+
+    static Json parse(const std::string& s);
+    std::string dump() const;
+    const Json* get(const std::string& k) const;
+    static Json makeStr(const std::string& v);
+    static Json makeNum(double v);
+    static Json makeBool(bool v);
+    static Json makeArr();
+    static Json makeObj();
+    void set(const std::string& k, Json v);
+    void push(Json v);
+};
+
+class AppCore {
+public:
+    static AppCore& inst();
+
+    bool init(const std::string& dbPath);
+    void close();
+
+    // ---- 存储 ----
+    bool addPost(const std::string& platform, const std::string& title, const std::string& author,
+                 const std::string& url, const std::string& content, const std::string& timeStr);  // 返回是否真正插入(去重忽略=false)
+    std::vector<Post> search(const std::string& kw, const std::string& platform, const std::string& sent, int limit);
+    int countAll();
+    int countToday();
+    std::vector<std::pair<std::string, int>> platformDist();
+    int countSentiment(const std::string& s);
+
+    // ---- 账号 ----
+    std::vector<Account> listAccounts();
+    bool addAccount(const std::string& platform, const std::string& phone, const std::string& nickname, const std::string& cookie);
+    bool delAccount(int id);
+    bool syncChromeCookies();  // 复制本机 Chrome 登录态文件到应用目录
+
+    // ---- 任务 ----
+    std::vector<Task> listTasks();
+    int createTask(const std::string& name, const std::string& platform, const std::string& mode,
+                   const std::string& keyword, int interval);
+    bool delTask(int id);
+    bool toggleTask(int id);
+    void runTask(int id);
+    void taskTick();  // 定时检查到期任务
+
+    // ---- 收藏夹 ----
+    std::vector<Bookmark> listBookmarks();
+    int addBookmark(const std::string& name, const std::string& url, const std::string& platform, int parentId = 0);
+    bool updateBookmark(int id, const std::string& name, const std::string& url, const std::string& platform);
+    bool delBookmark(int id);            // 删收藏；若为文件夹则级联删子项
+    int copyBookmark(int id);            // 复制收藏（名称加"副本"）
+    int addFolder(const std::string& name, int parentId = 0);       // 新建子收藏夹
+    bool renameBookmark(int id, const std::string& name);           // 重命名（文件夹/收藏通用）
+    bool moveBookmark(int id, int newSort, int newParentId = -1);   // 拖动排序/移入文件夹
+
+    // ---- 预警信息 ----
+    std::vector<Alert> listAlerts();
+    int addAlert(const std::string& platform, const std::string& title, const std::string& author,
+                 const std::string& sentiment, const std::string& note, const std::string& url = "", int severity = 3);
+    bool updateAlert(int id, const std::string& title, const std::string& note);  // 修改
+    bool updateAlertJudge(int id, const std::string& sentiment, const std::string& note, int severity);  // AI 研判回写
+    bool updateAlertUrl(int id, const std::string& url);  // 修改/补充链接
+    bool delAlert(int id);
+    void clearAlerts();  // 一键清空全部预警
+
+    // ---- AI 研判历史（judge_log） ----
+    std::vector<JudgeLog> listJudgeLogs(int limit = 100);
+    int addJudgeLog(int alertId, const std::string& platform, const std::string& title,
+                    const std::string& sentiment, int severity, const std::string& note,
+                    const std::string& model);
+    bool delJudgeLog(int id);
+    void clearJudgeLogs();
+
+    // ---- 浏览历史 ----
+    std::vector<HistoryItem> listHistory(int limit = 200);
+    int addHistory(const std::string& url, const std::string& title, const std::string& platform);
+    bool delHistory(int id);
+    void clearHistory();  // 清空全部历史
+
+    // ---- 词库（过滤词 / 敏感词）----
+    std::vector<Kw> listKeywords();
+    bool addKeyword(const std::string& word, const std::string& type,
+                    const std::string& platform = "", int sev = 3);
+    bool delKeyword(int id);
+    bool kwSetPlatform(int id, const std::string& platform);  // 敏感词分平台（''=全部平台）
+    bool kwSetSev(int id, int sev);                           // 命中预警等级 1-5
+    bool kwSetEnabled(int id, bool on);                       // 规则启用/停用
+    bool kwHit(const std::string& text, const std::string& type);  // 文本是否命中该类词
+
+    // ---- 指标 ----
+    void noteRun(bool ok, int items);
+    void clearPosts();  // 清空全部采集数据
+    int runs() { return m_runs; }
+    int runOk() { return m_runOk; }
+    int runFail() { return m_runs - m_runOk; }
+
+    // ---- 分析 ----
+    std::string analyzeSentiment(const std::string& text);
+    std::string classify(const std::string& text);
+
+    // ---- 浏览状态 ----
+    std::string activePlatform;       // 当前浏览的平台标签
+    bool browsing = false;
+    int browseDepth = 15;
+    int browseTick = 0;
+    int browseSec = 0;
+    int browseAct = -1;    // 拟人当前动作：-1 空闲 0 停读 1 滚动 2 回看 3 点读 4 回顶 5 深读 6 返回
+    int browseRem = 0;     // 当前动作剩余秒
+    std::string browseActName;
+    struct BrowseParams {
+        bool anthropo = true;   // 拟人模式（否=老式固定滚动）
+        int speed = 1;          // 0 从容 1 标准 2 敏捷
+        bool clickLinks = true; // 点读内容链接（进详情页浏览后返回）
+        int maxMin = 5;         // 单次浏览时长上限（分钟）
+        int readSec = 4;        // 停读基准秒（每屏）
+        bool mouseMove = true;  // 鼠标平滑移动模拟
+    };
+    BrowseParams bp;
+    std::vector<Post> streamBuf;      // 实时流（内存 2000 条滚动窗口；DB 全量不设限）
+    int streamMax = 2000;
+    int dueTaskId = 0;                // taskTick 发现的到期任务
+
+    // ---- 行为参数 ----
+    int scrollIntervalMs = 2000;
+    int extractEvery = 5;
+    bool storePosts = false;  // 实时情报流是否写入数据库（默认仅内存流；可在系统设置开启入库）
+
+private:
+    AppCore() = default;
+    struct Impl;
+    Impl* m = nullptr;
+    int m_runs = 0, m_runOk = 0;
+};
+
+// 平台 URL 映射
+std::string platformHomeUrl(const std::string& platform);
+// UTF-8 <-> UTF-16
+std::wstring u8to16(const std::string& s);
+std::string u16to8(const std::wstring& s);
+
+#endif

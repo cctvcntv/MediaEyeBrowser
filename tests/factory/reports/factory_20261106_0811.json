@@ -1,0 +1,24 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 08:11:22",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C12",
+   "name": "账号中心登录态双判据（Cookie + 页面探针，含\"登录失效\"态）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "xiaohongshu": "登录失效",
+    "douyin": "已登录",
+    "probe": "text-feature + 2.6s recheck"
+   }
+  }
+ ]
+}

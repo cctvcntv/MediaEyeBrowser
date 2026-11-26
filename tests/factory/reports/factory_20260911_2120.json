@@ -1,0 +1,47 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 21:20:30",
+ "summary": {
+  "PASS": 2,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C4",
+   "name": "文档与实现版本一致（缓存键）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "cache_key": "20260911f",
+    "docs": [
+     [
+      "README.md",
+      true
+     ]
+    ]
+   }
+  },
+  {
+   "dim": "C",
+   "id": "C8",
+   "name": "工作台预警表格自适应（超长内容不撑出容器）",
+   "status": "PASS",
+   "seconds": 0.91,
+   "evidence": {
+    "overflow_fixed": 0,
+    "overflow_before_fix": 1540,
+    "wrap": [
+     548,
+     548
+    ],
+    "table": [
+     548,
+     548
+    ]
+   }
+  }
+ ]
+}

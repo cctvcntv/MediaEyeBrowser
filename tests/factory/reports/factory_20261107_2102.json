@@ -1,0 +1,22 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-07 21:02:10",
+ "summary": {
+  "PASS": 0,
+  "FAIL": 0,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "C",
+   "id": "C3",
+   "name": "主题生效一致性（写 ini → 启动 → 面板区配色随主题变化）",
+   "status": "WARN",
+   "seconds": 18.66,
+   "evidence": {
+    "reason": "截图为近空白帧（stddev=[0.0, 0.0]，窗口可能未渲染/被遮挡），无法判定主题配色"
+   }
+  }
+ ]
+}

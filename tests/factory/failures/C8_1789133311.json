@@ -1,0 +1,7 @@
+{
+ "case": "C8",
+ "name": "工作台预警表格自适应（超长内容不撑出容器）",
+ "dim": "C",
+ "error": "AssertionError: 表格仍溢出容器 242 px（{'wrap': [790, 548], 'table': [790, 790]}）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 199, in c8\n    assert ow_fixed <= 2, '表格仍溢出容器 %d px（%s）' % (ow_fixed, fx)\n           ^^^^^^^^^^^^^\nAssertionError: 表格仍溢出容器 242 px（{'wrap': [790, 548], 'table': [790, 790]}）\n"
+}

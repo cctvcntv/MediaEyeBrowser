@@ -1,0 +1,49 @@
+{
+ "case": "F5",
+ "name": "新建标签并打开收藏站点（地址栏同步 URL）",
+ "dim": "F",
+ "error": "AssertionError: 点击收藏后地址栏未显示 URL（''）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 153, in f5\n    assert txt and ('http' in txt), '点击收藏后地址栏未显示 URL（%r）' % txt\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 点击收藏后地址栏未显示 URL（''）\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F5.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 71,
+  "user": 142,
+  "mem_mb": 58.6,
+  "tops": [
+   [
+    "Static",
+    "舆情AI工作室\nhttp://10.100.18.151/",
+    [
+     361,
+     208,
+     1031,
+     313
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

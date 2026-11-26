@@ -1,0 +1,7 @@
+{
+ "case": "S11",
+ "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+ "dim": "S",
+ "error": "AssertionError: 实心态下两种切换都没测出三角形（剖面 [4, 8, 8, 10, 10, 12, 10, 12, 12, 12, 12, 10, 12, 10, 12, 10, 12, 12, 12, 14, 14, 16, 12, 12, 10, 17, 17, 17, 17, 15, 17, 15, 17, 15, 17, 17, 17, 17, 10, 12, 10, 10, 10, 50, 50, 50, 46, 42]）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 273, in s11\n    raise AssertionError('实心态下两种切换都没测出三角形（剖面 %s）' % prof2)\nAssertionError: 实心态下两种切换都没测出三角形（剖面 [4, 8, 8, 10, 10, 12, 10, 12, 12, 12, 12, 10, 12, 10, 12, 10, 12, 12, 12, 14, 14, 16, 12, 12, 10, 17, 17, 17, 17, 15, 17, 15, 17, 15, 17, 17, 17, 17, 10, 12, 10, 10, 10, 50, 50, 50, 46, 42]）\n"
+}

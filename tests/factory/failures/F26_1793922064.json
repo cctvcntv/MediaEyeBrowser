@@ -1,0 +1,39 @@
+{
+ "case": "F26",
+ "name": "站点绑定方案在开始浏览时被正确解析（browse-plan 观测行）",
+ "dim": "F",
+ "error": "AttributeError: 'dict' object has no attribute 'post'",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 760, in f26\n    ctx.post('bm_add', {'name': 'F26站', 'url': 'http://127.0.0.1:8898/', 'platform': 'generic'})\n    ^^^^^^^^\nAttributeError: 'dict' object has no attribute 'post'\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F26.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 52,
+  "gdi": 71,
+  "user": 97,
+  "mem_mb": 52.3,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

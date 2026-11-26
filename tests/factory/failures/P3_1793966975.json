@@ -1,0 +1,8 @@
+{
+ "case": "P3",
+ "name": "重复导航幂等（同 URL ×5）",
+ "dim": "P",
+ "error": "AssertionError: 重复导航后进程异常",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 53, in p3\n    assert app.alive(), '重复导航后进程异常'\n           ~~~~~~~~~^^\nAssertionError: 重复导航后进程异常\n",
+ "capture_error": "cannot write empty image"
+}

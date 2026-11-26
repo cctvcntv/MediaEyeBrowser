@@ -1,0 +1,49 @@
+{
+ "case": "F21",
+ "name": "「清空列表」按钮：清空实时信息列表且不动已入库数据",
+ "dim": "F",
+ "error": "AssertionError: 清空前列表为空（采集未生效，检查环境/网络/登录态）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 559, in f21\n    assert n0 > 0, '清空前列表为空（采集未生效，检查环境/网络/登录态）'\n           ^^^^^^\nAssertionError: 清空前列表为空（采集未生效，检查环境/网络/登录态）\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F21.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 52,
+  "gdi": 73,
+  "user": 131,
+  "mem_mb": 59.0,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     51,
+     2070,
+     323,
+     2278
+    ]
+   ]
+  ]
+ }
+}

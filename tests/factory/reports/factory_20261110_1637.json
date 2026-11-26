@@ -1,0 +1,246 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-10 16:37:23",
+ "summary": {
+  "PASS": 16,
+  "FAIL": 1,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S1",
+   "name": "编译零错误（build.bat）",
+   "status": "PASS",
+   "seconds": 23.52,
+   "evidence": {
+    "exit": 0,
+    "errors": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S2",
+   "name": "编译零警告",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "warnings": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S3",
+   "name": "DPI 缩放一致性（包装器内不得再出现 D()，历史头号缺陷类）",
+   "status": "PASS",
+   "seconds": 0.04,
+   "evidence": {
+    "double_scaled": 0,
+    "raw_physical_suspects": 0,
+    "top": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S4",
+   "name": "GDI 资源创建/释放配对",
+   "status": "PASS",
+   "seconds": 0.03,
+   "evidence": {
+    "create": 100,
+    "delete": 94,
+    "delete_object": 91,
+    "delta": 9,
+    "note": "Create 多于 Delete 属正常（缓存型刷子/字体常驻），差值需人工确认"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S5",
+   "name": "源码编码与行尾一致性（UTF-8 + LF）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "main.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 8973
+    },
+    "core.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 1773
+    },
+    "core.h": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 219
+    },
+    "panel/panel.html": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 2443
+    }
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S6",
+   "name": "panel.html 内联 JS 语法校验",
+   "status": "PASS",
+   "seconds": 0.08,
+   "evidence": {
+    "scripts": 2,
+    "js_bytes": 78916
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S7",
+   "name": "危险 API 扫描（缓冲区/格式化/未判空）",
+   "status": "PASS",
+   "seconds": 0.08,
+   "evidence": {
+    "memcpy": 2,
+    "atoi": 9
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S8",
+   "name": "panel.html 资源引用与缓存键",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "refs": [
+     "logo.png"
+    ],
+    "cache_key_main": [
+     "20261110e"
+    ],
+    "cache_keys_html": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S9",
+   "name": "运行时资产完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "MediaEyeBrowser.exe": 2021376,
+    "WebView2Loader.dll": 163680,
+    "app.ico": 106408,
+    "app.manifest": 1553,
+    "mediaeye.ini": 906,
+    "mediaeye.db": 5197824,
+    "panel/panel.html": 149492,
+    "panel/logo.png": 23410
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S10",
+   "name": "源码无调试残留（TODO/FIXME/printf 调试）",
+   "status": "PASS",
+   "seconds": 0.01,
+   "evidence": {
+    "todo": [],
+    "debug_calls": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S11",
+   "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+   "status": "WARN",
+   "seconds": 15.72,
+   "evidence": {
+    "reason": "切换右栏状态后图标剖面完全相同，疑为点击未生效或窗口非前台，无法判定形状"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S12",
+   "name": "预警气泡不画系统大图标（dwInfoFlags = NIIF_NONE）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "dwInfoFlags": "NIIF_NONE",
+    "title_keeps_warn_char": true,
+    "manual_probe": "tests/factory/_probe_balloon.py（NIIF_WARNING vs NIIF_NONE 对照截图）"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S13",
+   "name": "移动 UA 追加手机视口模拟（480 宽 / mobile=true / 触摸），非移动 UA 清除",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "hook": "NavigationCompleted",
+    "viewport": "480 x window-h",
+    "touch": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S14",
+   "name": "更多收藏面板双缓冲绘制（消除重绘闪烁）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "double_buffered": true,
+    "erase_on_invalidate": false
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S15",
+   "name": "收藏栏 hover 不闪：收藏项自绘铺底 + 抑制擦背景 + 提示窗去白闪",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "chip_fill": true,
+    "erase_suppressed": true,
+    "tip_no_erase": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S16",
+   "name": "自动浏览 / 浏览方案 / 录制回放 已彻底下线（源码守卫 + 任务引擎仍在）",
+   "status": "PASS",
+   "seconds": 0.01,
+   "evidence": {
+    "dead_symbols": 27,
+    "navs": 11,
+    "task_engine": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S17",
+   "name": "平台识别：知名站点专名 + 未知回落通用 + 最长后缀优先",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {}
+  },
+  {
+   "dim": "S",
+   "id": "S18",
+   "name": "自动刷屏：引擎/定时器/滚动脚本语法/按钮与脚本管理守卫",
+   "status": "FAIL",
+   "seconds": 0.01,
+   "evidence": {
+    "error": "FileNotFoundError: [Errno 2] No such file or directory: 'panel/feed_sniff.js'",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 474, in s18\n    _sniff = open('panel/feed_sniff.js', encoding='utf-8', errors='replace').read()\n             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'panel/feed_sniff.js'\n"
+   }
+  }
+ ]
+}

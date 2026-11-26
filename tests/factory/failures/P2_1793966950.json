@@ -1,0 +1,49 @@
+{
+ "case": "P2",
+ "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+ "dim": "P",
+ "error": "TypeError: 'NoneType' object is not subscriptable",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 33, in p2\n    app.click(hwnd=c['hwnd'])\n                   ~^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P2.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 51,
+  "gdi": 71,
+  "user": 97,
+  "mem_mb": 52.5,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     2027,
+     313,
+     2299,
+     521
+    ]
+   ]
+  ]
+ }
+}

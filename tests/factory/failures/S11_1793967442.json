@@ -1,0 +1,7 @@
+{
+ "case": "S11",
+ "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+ "dim": "S",
+ "error": "AssertionError: 抓不到信息流图标（窗口空帧）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 230, in s11\n    assert any(rows), '抓不到信息流图标（窗口空帧）'\n           ~~~^^^^^^\nAssertionError: 抓不到信息流图标（窗口空帧）\n"
+}

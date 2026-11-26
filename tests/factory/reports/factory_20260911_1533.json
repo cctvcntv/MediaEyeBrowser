@@ -1,0 +1,46 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:33:54",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "E",
+   "id": "E8",
+   "name": "最大化→还原→最小化 后布局与状态正确（自绘窗口按钮按坐标命中）",
+   "status": "PASS",
+   "seconds": 12.38,
+   "evidence": {
+    "zoomed": [
+     false,
+     true
+    ],
+    "size": [
+     [
+      3600,
+      2300
+     ],
+     [
+      3840,
+      2300
+     ]
+    ],
+    "iconic": true,
+    "restored": [
+     3840,
+     2300
+    ],
+    "bar_y_design": 63.2,
+    "click_tries": {
+     "max": 2,
+     "min": 1
+    },
+    "note": "自绘窗口按钮的合成点击偶发落空（自动化限制），已重试至状态变化"
+   }
+  }
+ ]
+}

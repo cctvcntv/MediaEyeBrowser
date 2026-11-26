@@ -1,0 +1,59 @@
+{
+ "case": "F13",
+ "name": "账户中心（accounts 表 8 平台 + 面板可开）",
+ "dim": "F",
+ "error": "OperationalError: no such column: logged",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 318, in f13\n    rows = Q.db('SELECT platform, logged FROM accounts ORDER BY platform')\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 95, in db\n    return c.execute(sql, args).fetchall()\n           ^^^^^^^^^^^^^^^^^^^^\nsqlite3.OperationalError: no such column: logged\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F13.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 75,
+  "user": 129,
+  "mem_mb": 59.2,
+  "tops": [
+   [
+    "Static",
+    "展开信息流面板",
+    [
+     3732,
+     208,
+     3982,
+     273
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     51,
+     2070,
+     323,
+     2278
+    ]
+   ]
+  ]
+ }
+}

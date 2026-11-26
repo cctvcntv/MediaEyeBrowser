@@ -1,0 +1,49 @@
+{
+ "case": "F16",
+ "name": "关闭按钮 = 隐藏到托盘（进程存活）",
+ "dim": "F",
+ "error": "AssertionError: 关闭按钮缺失",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 349, in f16\n    assert c, '关闭按钮缺失'\n           ^\nAssertionError: 关闭按钮缺失\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F16.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 56,
+  "gdi": 75,
+  "user": 126,
+  "mem_mb": 59.0,
+  "tops": [
+   [
+    "Static",
+    "下载（打开下载界面）",
+    [
+     3696,
+     132,
+     4036,
+     197
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

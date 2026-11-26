@@ -1,0 +1,10 @@
+proc count: 7
+crash time: 2026/9/9 15:24:45
+错误应用程序名称: MediaEyeBrowser.exe，版本: 0.0.0.0，时间戳: 0x6aa10430
+错误模块名称: ucrtbase.dll，版本: 10.0.19041.546，时间戳: 0x43cbc11d
+异常代码: 0xc0000005
+错误偏移量: 0x00000000000256a1
+错误进程 ID: 0x2a04
+错误应用程序启动时间: 0x01dd402c49d65c9b
+错误应用程序路径: D:\AIbrower\MediaEyeBrowser\MediaEyeBrowser.exe
+错误模块路径: C:\Windows\System32\ucrtbase.dll

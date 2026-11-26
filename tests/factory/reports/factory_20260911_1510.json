@@ -1,0 +1,136 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:10:01",
+ "summary": {
+  "PASS": 2,
+  "FAIL": 4,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "P",
+   "id": "P1",
+   "name": "冷启动耗时与资源基线",
+   "status": "PASS",
+   "seconds": 1.92,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.7,
+    "gdi": 71,
+    "user": 126,
+    "controls": 51
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P2",
+   "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+   "status": "PASS",
+   "seconds": 17.5,
+   "evidence": {
+    "gdi": [
+     71,
+     72
+    ],
+    "user": [
+     126,
+     135
+    ],
+    "mem_mb": [
+     52.7,
+     59.8
+    ]
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P3",
+   "name": "重复导航幂等（同 URL ×5）",
+   "status": "FAIL",
+   "seconds": 14.89,
+   "evidence": {
+    "error": "AssertionError: 重复导航后地址栏 = ''",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 53, in p3\n    assert 'example.com' in a, '重复导航后地址栏 = %r' % a[:60]\n           ^^^^^^^^^^^^^^^^^^\nAssertionError: 重复导航后地址栏 = ''\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P3.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 56,
+     "gdi": 74,
+     "user": 132,
+     "mem_mb": 59.8,
+     "tops": [
+      [
+       "Static",
+       "展开信息流面板",
+       [
+        3732,
+        208,
+        3982,
+        273
+       ]
+      ],
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P4",
+   "name": "大数据量：预警 500 行时启动与列表承载",
+   "status": "FAIL",
+   "seconds": 32.55,
+   "evidence": {
+    "error": "AssertionError: 启动 30.0s 内未出现主窗口",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 70, in p4\n    a = Q.App().start(wait=30)\n        ^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 140, in start\n    raise AssertionError('启动 %.1fs 内未出现主窗口' % wait)\nAssertionError: 启动 30.0s 内未出现主窗口\n",
+    "capture_error": "cannot write empty image"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "FAIL",
+   "seconds": 15.69,
+   "evidence": {
+    "error": "AssertionError: 启动 13.0s 内未出现主窗口",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 86, in p5\n    app = ensure_app(ctx)\n          ^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 35, in ensure_app\n    app = Q.App().start(**kw)\n          ^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 140, in start\n    raise AssertionError('启动 %.1fs 内未出现主窗口' % wait)\nAssertionError: 启动 13.0s 内未出现主窗口\n",
+    "capture_error": "cannot write empty image"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P6",
+   "name": "长时运行稳定性（60s 空转采样）",
+   "status": "FAIL",
+   "seconds": 15.72,
+   "evidence": {
+    "error": "AssertionError: 启动 13.0s 内未出现主窗口",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 112, in p6\n    app = ensure_app(ctx)\n          ^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 35, in ensure_app\n    app = Q.App().start(**kw)\n          ^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\qa_lib.py\", line 140, in start\n    raise AssertionError('启动 %.1fs 内未出现主窗口' % wait)\nAssertionError: 启动 13.0s 内未出现主窗口\n",
+    "capture_error": "cannot write empty image"
+   }
+  }
+ ]
+}

@@ -1,0 +1,73 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 15:25:08",
+ "summary": {
+  "PASS": 3,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "E",
+   "id": "E7",
+   "name": "无浏览标签时点 前进/后退/刷新/截图/保存/下载（不崩）",
+   "status": "PASS",
+   "seconds": 9.17,
+   "evidence": {
+    "2001": true,
+    "2002": true,
+    "2003": true,
+    "2004": true,
+    "5110": true,
+    "5111": true,
+    "5112": true
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E8",
+   "name": "最大化→还原→最小化 后布局与状态正确（自绘窗口按钮按坐标命中）",
+   "status": "PASS",
+   "seconds": 7.75,
+   "evidence": {
+    "zoomed": [
+     false,
+     true
+    ],
+    "size": [
+     [
+      3600,
+      2300
+     ],
+     [
+      3840,
+      2300
+     ]
+    ],
+    "iconic": true,
+    "restored": [
+     3840,
+     2300
+    ],
+    "bar_y_design": 63.2,
+    "click_tries": {
+     "max": 2,
+     "min": 1
+    },
+    "note": "自绘窗口按钮的合成点击偶发落空（自动化限制），已重试至状态变化"
+   }
+  },
+  {
+   "dim": "E",
+   "id": "E9",
+   "name": "渲染进程被强杀后应用存活",
+   "status": "PASS",
+   "seconds": 3.2,
+   "evidence": {
+    "process_alive": true,
+    "window_alive": true
+   }
+  }
+ ]
+}

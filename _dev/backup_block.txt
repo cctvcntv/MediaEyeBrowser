@@ -1,0 +1,131 @@
+// ==================== 预警自动备份（只备份「预警信息」，不含实时信息）====================
+// 目的：预警是人工累积的高价值数据，实时信息是流水可重采。因此自动备份只导预警，
+// 格式沿用「预警信息 → 导出备份」的同一套 CSV（含 UTF-8 BOM），
+// 恢复时直接用「⬆ 导入备份」选备份文件即可 —— 不新增恢复代码（DRY）。
+static bool        g_bkEnabled = true;
+static int         g_bkHours   = 6;      // 0 = 只在启动时备份
+static int         g_bkKeep    = 24;     // 保留份数（按文件名时间倒序删旧）
+static std::string g_bkLast;             // 最近一次备份（时间 + 条数，状态展示用）
+static int         g_bkLastN = 0;
+
+static std::wstring BkDir() { return AppDir() + L"backup\\"; }
+
+static void LoadBackupFromIni() {
+    std::string v;
+    if (!(v = IniGetLine("backup_enabled")).empty()) g_bkEnabled = (v == "1");
+    if (!(v = IniGetLine("backup_hours")).empty()) { int n = atoi(v.c_str()); if (n >= 0 && n <= 168) g_bkHours = n; }
+    if (!(v = IniGetLine("backup_keep")).empty())  { int n = atoi(v.c_str()); if (n >= 1 && n <= 999) g_bkKeep = n; }
+    if (!(v = IniGetLine("backup_last")).empty())  g_bkLast = v;
+}
+static void SaveBackupToIni() {
+    IniSetLine("backup_enabled", g_bkEnabled ? "1" : "0");
+    IniSetLine("backup_hours", std::to_string(g_bkHours));
+    IniSetLine("backup_keep", std::to_string(g_bkKeep));
+    IniSetLine("backup_last", g_bkLast);
+}
+
+// 预警 → CSV（与「导出备份」完全同格式，可直接用「导入备份」还原）
+static std::string AlertsToCsv(int* outCount) {
+    auto& C = AppCore::inst();
+    auto als = C.listAlerts();
+    std::string csv = "\xEF\xBB\xBF";
+    csv += "平台,标题,作者,情感,备注,链接,时间\n";
+    for (auto& a : als)
+        csv += CsvEsc(a.platform) + "," + CsvEsc(a.title) + "," + CsvEsc(a.author) + "," +
+               CsvEsc(a.sentiment) + "," + CsvEsc(a.note) + "," + CsvEsc(a.url) + "," +
+               CsvEsc(a.time) + "\n";
+    if (outCount) *outCount = (int)als.size();
+    return csv;
+}
+
+// 清理旧备份：按文件名（alerts_YYYYMMDD_HHMMSS.csv）倒序，保留最新 keep 份
+static void BackupPrune() {
+    WIN32_FIND_DATAW fd;
+    std::wstring pat = BkDir() + L"alerts_*.csv";
+    HANDLE hFind = FindFirstFileW(pat.c_str(), &fd);
+    if (hFind == INVALID_HANDLE_VALUE) return;
+    std::vector<std::wstring> files;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        files.push_back(fd.cFileName);
+    } while (FindNextFileW(hFind, &fd));
+    FindClose(hFind);
+    if ((int)files.size() <= g_bkKeep) return;
+    std::sort(files.begin(), files.end(), std::greater<std::wstring>());   // 名字含时间戳 → 字典序=时间序
+    int removed = 0;
+    for (size_t i = g_bkKeep; i < files.size(); i++) {
+        if (DeleteFileW((BkDir() + files[i]).c_str())) removed++;
+    }
+    if (removed) MobileDebug(("backup: pruned " + std::to_string(removed) + " old files").c_str());
+}
+
+// 立即备份一次；返回备份条数，-1 表示失败
+static int AlertBackupNow(const char* reason) {
+    CreateDirectoryW(BkDir().c_str(), nullptr);
+    int cnt = 0;
+    std::string csv = AlertsToCsv(&cnt);
+    std::wstring name = L"alerts_" + TimestampName() + L".csv";
+    std::wstring full = BkDir() + name;
+    FILE* f = nullptr;
+    if (_wfopen_s(&f, full.c_str(), L"wb") != 0 || !f) {
+        MobileDebug(("backup: FAILED write " + u16to8(full)).c_str());
+        return -1;
+    }
+    fwrite(csv.data(), 1, csv.size(), f);
+    fclose(f);
+    g_bkLastN = cnt;
+    {
+        // 记录本次备份时间（用文件时间，展示方便）
+        time_t t = time(nullptr);
+        tm lt{};
+        localtime_s(&lt, &t);
+        char b[32] = {};
+        strftime(b, sizeof(b), "%Y-%m-%d %H:%M", &lt);
+        g_bkLast = b;
+    }
+    SaveBackupToIni();
+    BackupPrune();
+    MobileDebug(("backup: alerts=" + std::to_string(cnt) + " -> " + u16to8(name) +
+                 " (" + reason + ", keep " + std::to_string(g_bkKeep) + ")").c_str());
+    return cnt;
+}
+
+// 定时器/启动时调用：到期才备份（hours=0 → 仅启动）
+static void AlertBackupTick(bool startup) {
+    if (!g_bkEnabled) return;
+    if (!startup && g_bkHours <= 0) return;
+    // 到期判断：backup_last 形如 "YYYY-MM-DD HH:MM"
+    if (!g_bkLast.empty() && g_bkHours > 0) {
+        int Y = 0, M = 0, D = 0, h = 0, m = 0;
+        if (sscanf_s(g_bkLast.c_str(), "%d-%d-%d %d:%d", &Y, &M, &D, &h, &m) == 5) {
+            tm lt{};
+            lt.tm_year = Y - 1900; lt.tm_mon = M - 1; lt.tm_mday = D;
+            lt.tm_hour = h; lt.tm_min = m; lt.tm_isdst = -1;
+            time_t last = mktime(&lt);
+            double hrs = difftime(time(nullptr), last) / 3600.0;
+            if (hrs < (double)g_bkHours && hrs >= 0) return;      // 还没到期
+        }
+    }
+    AlertBackupNow(startup ? "startup" : "timer");
+}
+
+static Json BuildBackupState() {
+    Json o = Json::makeObj();
+    o.set("enabled", Json::makeBool(g_bkEnabled));
+    o.set("hours", Json::makeNum(g_bkHours));
+    o.set("keep", Json::makeNum(g_bkKeep));
+    o.set("last", Json::makeStr(g_bkLast));
+    o.set("lastCount", Json::makeNum(g_bkLastN));
+    // 现有备份份数
+    int files = 0;
+    WIN32_FIND_DATAW fd;
+    HANDLE hFind = FindFirstFileW((BkDir() + L"alerts_*.csv").c_str(), &fd);
+    if (hFind != INVALID_HANDLE_VALUE) {
+        do { if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) files++; } while (FindNextFileW(hFind, &fd));
+        FindClose(hFind);
+    }
+    o.set("files", Json::makeNum(files));
+    o.set("dir", Json::makeStr(u16to8(BkDir())));
+    o.set("alerts", Json::makeNum((long long)AppCore::inst().listAlerts().size()));
+    return o;
+}

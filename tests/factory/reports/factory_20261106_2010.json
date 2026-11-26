@@ -1,0 +1,202 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 20:10:45",
+ "summary": {
+  "PASS": 3,
+  "FAIL": 3,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "P",
+   "id": "P1",
+   "name": "冷启动耗时与资源基线",
+   "status": "PASS",
+   "seconds": 1.96,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 52.2,
+    "gdi": 69,
+    "user": 85,
+    "controls": 34
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P2",
+   "name": "反复开关右栏 30 次：句柄/内存不泄漏",
+   "status": "FAIL",
+   "seconds": 0.36,
+   "evidence": {
+    "error": "TypeError: 'NoneType' object is not subscriptable",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 33, in p2\n    app.click(hwnd=c['hwnd'])\n                   ~^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P2.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 71,
+     "user": 97,
+     "mem_mb": 52.5,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ],
+      [
+       "QQPinyinStatusWndTSF",
+       "",
+       [
+        2027,
+        313,
+        2299,
+        521
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P3",
+   "name": "重复导航幂等（同 URL ×5）",
+   "status": "FAIL",
+   "seconds": 25.49,
+   "evidence": {
+    "error": "AssertionError: 重复导航后进程异常",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 53, in p3\n    assert app.alive(), '重复导航后进程异常'\n           ~~~~~~~~~^^\nAssertionError: 重复导航后进程异常\n",
+    "capture_error": "cannot write empty image"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P4",
+   "name": "大数据量：预警 500 行时启动与列表承载",
+   "status": "PASS",
+   "seconds": 3.99,
+   "evidence": {
+    "startup_s": 0.7,
+    "mem_mb": 27.4,
+    "listview_rows": 100,
+    "note": "列表有 100 行显示上限（500 行数据不得导致崩溃）"
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P5",
+   "name": "重复保存相同收藏的行为一致性",
+   "status": "FAIL",
+   "seconds": 5.68,
+   "evidence": {
+    "error": "AssertionError: ★ 未弹窗",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 94, in p5\n    assert d, '★ 未弹窗'\n           ^\nAssertionError: ★ 未弹窗\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P5.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 51,
+     "gdi": 44,
+     "user": 84,
+     "mem_mb": 33.4,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  },
+  {
+   "dim": "P",
+   "id": "P6",
+   "name": "长时运行稳定性（60s 空转采样）",
+   "status": "PASS",
+   "seconds": 60.01,
+   "evidence": {
+    "samples": [
+     {
+      "t": 10,
+      "mem": 34.1,
+      "gdi": 44,
+      "user": 84,
+      "alive": true
+     },
+     {
+      "t": 20,
+      "mem": 34.1,
+      "gdi": 44,
+      "user": 82,
+      "alive": true
+     },
+     {
+      "t": 30,
+      "mem": 34.1,
+      "gdi": 44,
+      "user": 80,
+      "alive": true
+     },
+     {
+      "t": 40,
+      "mem": 34.0,
+      "gdi": 44,
+      "user": 76,
+      "alive": true
+     },
+     {
+      "t": 50,
+      "mem": 34.0,
+      "gdi": 44,
+      "user": 76,
+      "alive": true
+     },
+     {
+      "t": 60,
+      "mem": 34.0,
+      "gdi": 44,
+      "user": 76,
+      "alive": true
+     }
+    ],
+    "gdi_drift": 0,
+    "mem_drift_mb": 0.1
+   }
+  }
+ ]
+}

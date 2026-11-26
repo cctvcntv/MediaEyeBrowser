@@ -1,0 +1,39 @@
+{
+ "case": "C11",
+ "name": "浏览方案数据完整性（内置 4 套 / 唯一默认 / 收藏可绑定 / 命令齐备）",
+ "dim": "C",
+ "error": "AssertionError: 站点专属优先级顺序不对",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 328, in c11\n    assert seg.find('UrlHostOf(p.site)') < seg.find('b.planId'), '站点专属优先级顺序不对'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 站点专属优先级顺序不对\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_C11.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 52,
+  "gdi": 73,
+  "user": 102,
+  "mem_mb": 55.6,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

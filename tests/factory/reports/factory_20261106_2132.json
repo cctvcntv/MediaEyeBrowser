@@ -1,0 +1,37 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 21:32:35",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F4",
+   "name": "布局几何（贴顶/三栏等高/右栏开关/地址栏）",
+   "status": "PASS",
+   "seconds": 5.13,
+   "evidence": {
+    "bookmark_bar_item": {
+     "y_design": 63.2,
+     "h_design": 24.0
+    },
+    "addr": {
+     "y_design": 35.2,
+     "h_design": 20.0
+    },
+    "stream_toggle": {
+     "size": [
+      60,
+      60
+     ],
+     "x_from_right_design": 8.0
+    },
+    "minimize_works": true
+   }
+  }
+ ]
+}

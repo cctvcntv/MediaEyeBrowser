@@ -1,0 +1,7 @@
+{
+ "case": "C9",
+ "name": "业务表主文本列 ≥ 20 个中文字符且页面不溢出",
+ "dim": "C",
+ "error": "AssertionError: 主文本列过窄: ['accounts 的「昵称」仅 256px（19.7 字）']",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t4_integrity.py\", line 253, in c9\n    assert not bad, '主文本列过窄: %s' % bad\n           ^^^^^^^\nAssertionError: 主文本列过窄: ['accounts 的「昵称」仅 256px（19.7 字）']\n"
+}

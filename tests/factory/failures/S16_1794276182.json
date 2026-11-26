@@ -1,0 +1,7 @@
+{
+ "case": "S16",
+ "name": "自动浏览 / 浏览方案 / 录制回放 已彻底下线（源码守卫 + 任务引擎仍在）",
+ "dim": "S",
+ "error": "AssertionError: 面板栏目数应为 10（实际 11，自动浏览/浏览方案应已移除）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 352, in s16\n    assert navs == 10, '面板栏目数应为 10（实际 %d，自动浏览/浏览方案应已移除）' % navs\n           ^^^^^^^^^^\nAssertionError: 面板栏目数应为 10（实际 11，自动浏览/浏览方案应已移除）\n"
+}

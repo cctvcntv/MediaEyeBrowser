@@ -1,0 +1,48 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-16 17:21:41",
+ "summary": {
+  "PASS": 1,
+  "FAIL": 0,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F25",
+   "name": "标签多时压缩「前面较早」的标签，最新标签保持完整宽度",
+   "status": "PASS",
+   "seconds": 16.54,
+   "evidence": {
+    "widths_9tabs": [
+     80,
+     208,
+     375,
+     375,
+     375,
+     375,
+     375,
+     375
+    ],
+    "widths_10tabs": [
+     80,
+     80,
+     80,
+     350,
+     375,
+     375,
+     375,
+     375,
+     375
+    ],
+    "non_decreasing": true,
+    "newest_full_width": true,
+    "front_tab_gave_way": [
+     80,
+     80
+    ]
+   }
+  }
+ ]
+}

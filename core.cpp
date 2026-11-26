@@ -1,0 +1,1772 @@
+// MediaEye C++ 原生核心实现
+#include "core.h"
+
+
+#include <windows.h>
+#include <shlobj.h>
+#include <sqlite3.h>
+
+// 前向声明：init() 内的历史数据规范化（实现在文件后半段）
+static int NormalizePlatformsDb(sqlite3* db);
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <fstream>
+#include <functional>
+#include <sstream>
+
+// ================= UTF 转换 =================
+std::wstring u8to16(const std::string& s) {
+    if (s.empty()) return L"";
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), (int)s.size(), nullptr, 0);
+    std::wstring w(n, 0);
+    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), (int)s.size(), &w[0], n);
+    return w;
+}
+
+std::string u16to8(const std::wstring& w) {
+    if (w.empty()) return "";
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string s(n, 0);
+    WideCharToMultiByte(CP_UTF8, 0, w.c_str(), (int)w.size(), &s[0], n, nullptr, nullptr);
+    return s;
+}
+
+// ================= 极简 JSON =================
+static void skipWs(const std::string& s, size_t& i) {
+    while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r')) i++;
+}
+
+static std::string parseStr(const std::string& s, size_t& i) {
+    if (s[i] != '"') return "";
+    i++;
+    std::string out;
+    while (i < s.size()) {
+        char c = s[i++];
+        if (c == '"') break;
+        if (c == '\\' && i < s.size()) {
+            char e = s[i++];
+            switch (e) {
+                case 'n': out += '\n'; break;
+                case 't': out += '\t'; break;
+                case 'r': out += '\r'; break;
+                case '\\': out += '\\'; break;
+                case '"': out += '"'; break;
+                case '/': out += '/'; break;
+                case 'u': {
+                    if (i + 4 <= s.size()) {
+                        unsigned cp = 0;
+                        for (int k = 0; k < 4; k++) {
+                            char h = s[i + k];
+                            cp <<= 4;
+                            if (h >= '0' && h <= '9') cp |= (h - '0');
+                            else if (h >= 'a' && h <= 'f') cp |= (h - 'a' + 10);
+                            else if (h >= 'A' && h <= 'F') cp |= (h - 'A' + 10);
+                        }
+                        i += 4;
+                        // UTF-16 -> UTF-8
+                        if (cp < 0x80) out += (char)cp;
+                        else if (cp < 0x800) {
+                            out += (char)(0xC0 | (cp >> 6));
+                            out += (char)(0x80 | (cp & 0x3F));
+                        } else {
+                            out += (char)(0xE0 | (cp >> 12));
+                            out += (char)(0x80 | ((cp >> 6) & 0x3F));
+                            out += (char)(0x80 | (cp & 0x3F));
+                        }
+                    }
+                    break;
+                }
+                default: out += e;
+            }
+        } else out += c;
+    }
+    return out;
+}
+
+Json Json::parse(const std::string& s) {
+    size_t i = 0;
+    skipWs(s, i);
+    Json v;
+    if (i >= s.size()) return v;
+    char c = s[i];
+    if (c == '{') {
+        v.type = OBJ;
+        i++;
+        skipWs(s, i);
+        if (i < s.size() && s[i] == '}') { i++; return v; }
+        while (i < s.size()) {
+            skipWs(s, i);
+            std::string k = parseStr(s, i);
+            skipWs(s, i);
+            if (i < s.size() && s[i] == ':') i++;
+            skipWs(s, i);
+            v.obj.emplace_back(k, parse(s.substr(i)));
+            // 跳过已解析部分
+            size_t j = i; int depth = 0; bool inStr = false;
+            for (; j < s.size(); j++) {
+                char x = s[j];
+                if (inStr) { if (x == '\\') j++; else if (x == '"') inStr = false; }
+                else if (x == '"') inStr = true;
+                else if (x == '{' || x == '[') depth++;
+                else if (x == '}' || x == ']') { if (depth == 0) break; depth--; }
+                else if (x == ',' && depth == 0) break;
+            }
+            i = j;
+            skipWs(s, i);
+            if (i < s.size() && s[i] == ',') { i++; continue; }
+            if (i < s.size() && s[i] == '}') { i++; break; }
+        }
+    } else if (c == '[') {
+        v.type = ARR;
+        i++;
+        skipWs(s, i);
+        if (i < s.size() && s[i] == ']') { i++; return v; }
+        while (i < s.size()) {
+            Json item = parse(s.substr(i));
+            v.arr.push_back(item);
+            size_t j = i; int depth = 0; bool inStr = false;
+            for (; j < s.size(); j++) {
+                char x = s[j];
+                if (inStr) { if (x == '\\') j++; else if (x == '"') inStr = false; }
+                else if (x == '"') inStr = true;
+                else if (x == '{' || x == '[') depth++;
+                else if (x == '}' || x == ']') { if (depth == 0) break; depth--; }
+                else if (x == ',' && depth == 0) break;
+            }
+            i = j;
+            skipWs(s, i);
+            if (i < s.size() && s[i] == ',') { i++; continue; }
+            if (i < s.size() && s[i] == ']') { i++; break; }
+        }
+    } else if (c == '"') {
+        v.type = STR;
+        v.str = parseStr(s, i);
+    } else if (c == 't') { v.type = BOOL; v.b = true; }
+    else if (c == 'f') { v.type = BOOL; v.b = false; }
+    else if (c == 'n') { v.type = NUL; }
+    else {
+        v.type = NUM;
+        size_t j = i;
+        while (j < s.size() && (isdigit((unsigned char)s[j]) || s[j] == '-' || s[j] == '.' || s[j] == 'e' || s[j] == 'E' || s[j] == '+')) j++;
+        v.num = atof(s.substr(i, j - i).c_str());
+    }
+    return v;
+}
+
+std::string Json::dump() const {
+    std::ostringstream o;
+    switch (type) {
+        case NUL: o << "null"; break;
+        case BOOL: o << (b ? "true" : "false"); break;
+        case NUM: o << num; break;
+        case STR: {
+            o << '"';
+            for (char c : str) {
+                if (c == '"') o << "\\\"";
+                else if (c == '\\') o << "\\\\";
+                else if (c == '\n') o << "\\n";
+                else if (c == '\t') o << "\\t";
+                else if (c == '\r') o << "\\r";
+                else if ((unsigned char)c < 0x20) {
+                    char buf[8];
+                    _snprintf_s(buf, sizeof(buf), _TRUNCATE, "\\u%04x", (unsigned char)c);
+                    o << buf;
+                }
+                else o << c;
+            }
+            o << '"';
+            break;
+        }
+        case ARR: {
+            o << '[';
+            for (size_t i = 0; i < arr.size(); i++) { if (i) o << ','; o << arr[i].dump(); }
+            o << ']';
+            break;
+        }
+        case OBJ: {
+            o << '{';
+            for (size_t i = 0; i < obj.size(); i++) {
+                if (i) o << ',';
+                o << '"' << obj[i].first << "\":" << obj[i].second.dump();
+            }
+            o << '}';
+            break;
+        }
+    }
+    return o.str();
+}
+
+const Json* Json::get(const std::string& k) const {
+    for (auto& p : obj) if (p.first == k) return &p.second;
+    return nullptr;
+}
+Json Json::makeStr(const std::string& v) { Json j; j.type = STR; j.str = v; return j; }
+Json Json::makeNum(double v) { Json j; j.type = NUM; j.num = v; return j; }
+Json Json::makeBool(bool v) { Json j; j.type = BOOL; j.b = v; return j; }
+Json Json::makeArr() { Json j; j.type = ARR; return j; }
+Json Json::makeObj() { Json j; j.type = OBJ; return j; }
+void Json::set(const std::string& k, Json v) { obj.emplace_back(k, std::move(v)); }
+void Json::push(Json v) { arr.push_back(std::move(v)); }
+
+// ================= 平台 URL =================
+std::string platformHomeUrl(const std::string& p) {
+    static const std::map<std::string, std::string> M = {
+        {"douyin", "https://www.douyin.com"}, {"xiaohongshu", "https://www.xiaohongshu.com"},
+        {"bilibili", "https://www.bilibili.com"}, {"weibo", "https://weibo.com"},
+        {"kuaishou", "https://www.kuaishou.com"}, {"zhihu", "https://www.zhihu.com"},
+        {"toutiao", "https://www.toutiao.com"}, {"baidu", "https://top.baidu.com/board?tab=realtime"},
+        {"tieba", "https://tieba.baidu.com"}, {"netease", "https://www.163.com"},
+        {"sina", "https://www.sina.com.cn"}, {"sohu", "https://www.sohu.com"},
+        {"qq", "https://news.qq.com"}, {"csdn", "https://www.csdn.net"},
+        {"xigua", "https://www.ixigua.com"}, {"tiktok", "https://www.tiktok.com"},
+        {"douban", "https://www.douban.com"}, {"weixin", "https://mp.weixin.qq.com"},
+        {"xinhua", "https://www.news.cn"}, {"people", "https://www.people.com.cn"},
+        {"cctv", "https://www.cctv.com"}, {"chinanews", "https://www.chinanews.com.cn"},
+        {"cnr", "https://www.cnr.cn"}, {"gmw", "https://www.gmw.cn"},
+        {"ifeng", "https://www.ifeng.com"}, {"thepaper", "https://www.thepaper.cn"},
+        {"jiemian", "https://www.jiemian.com"}, {"caixin", "https://www.caixin.com"},
+        {"huanqiu", "https://world.huanqiu.com"}, {"guancha", "https://www.guancha.cn"},
+        {"mil81", "https://www.81.cn"}, {"kr36", "https://36kr.com"},
+        {"huxiu", "https://www.huxiu.com"}, {"eastmoney", "https://www.eastmoney.com"},
+        {"xueqiu", "https://xueqiu.com"}, {"dongchedi", "https://www.dongchedi.com"},
+        {"hupu", "https://bbs.hupu.com"}, {"juejin", "https://juejin.cn"},
+        {"generic", "https://www.baidu.com"},
+    };
+    auto it = M.find(p);
+    return it != M.end() ? it->second : "https://www.baidu.com";
+}
+
+// ================= SQLite 封装 =================
+struct AppCore::Impl {
+    sqlite3* db = nullptr;
+
+    ~Impl() { if (db) sqlite3_close(db); }
+
+    bool init(const std::string& path) {
+        if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) return false;
+        const char* sql =
+            "CREATE TABLE IF NOT EXISTS posts("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, title TEXT, author TEXT,"
+            "url TEXT, content TEXT, sentiment TEXT, category TEXT, time TEXT, hash TEXT UNIQUE);"
+            "CREATE TABLE IF NOT EXISTS accounts("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, phone TEXT, nickname TEXT,"
+            "cookie TEXT, status TEXT DEFAULT '正常');"
+            "CREATE TABLE IF NOT EXISTS tasks("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, platform TEXT, mode TEXT, keyword TEXT,"
+            "interval_s INTEGER DEFAULT 900, enabled INTEGER DEFAULT 1, count INTEGER DEFAULT 0, last_run INTEGER DEFAULT 0);"
+            "CREATE TABLE IF NOT EXISTS metrics(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, ok INTEGER, items INTEGER);"
+            "CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, platform TEXT, sort INTEGER DEFAULT 0, parent_id INTEGER DEFAULT 0, is_folder INTEGER DEFAULT 0);"
+            "CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, title TEXT, author TEXT,"
+            "sentiment TEXT, note TEXT, time TEXT, url TEXT, severity INTEGER DEFAULT 3);"
+            "CREATE TABLE IF NOT EXISTS keywords(id INTEGER PRIMARY KEY AUTOINCREMENT, word TEXT UNIQUE, type TEXT DEFAULT 'filter', ctime TEXT);"
+            "CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT, title TEXT, platform TEXT, time TEXT);"
+            "CREATE TABLE IF NOT EXISTS judge_log(id INTEGER PRIMARY KEY AUTOINCREMENT, alert_id INTEGER DEFAULT 0, platform TEXT, title TEXT, sentiment TEXT, severity INTEGER DEFAULT 0, note TEXT, model TEXT, created_at TEXT);";
+        if (sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK) return false;
+        // 旧库兼容：alerts 缺 content 列则补
+        // 平台规范化（幂等）：把历史遗留的空平台 / 裸域名纠正为正式平台 id
+    { int nFix = NormalizePlatformsDb(db);
+      if (nFix) { std::string msg = "platform-normalized: " + std::to_string(nFix) + "\n";
+                  OutputDebugStringA(msg.c_str());
+                  if (FILE* f = fopen("mobile_debug.log", "a")) { fputs(msg.c_str(), f); fclose(f); } } }
+sqlite3_exec(db, "ALTER TABLE alerts ADD COLUMN content TEXT", nullptr, nullptr, nullptr);
+    // 旧库兼容：alerts 表缺 url 列则补（ALTER）
+        {
+            bool hasUrl = false;
+            sqlite3_stmt* st = nullptr;
+            if (sqlite3_prepare_v2(db, "PRAGMA table_info(alerts)", -1, &st, nullptr) == SQLITE_OK) {
+                while (sqlite3_step(st) == SQLITE_ROW) {
+                    const char* col = (const char*)sqlite3_column_text(st, 1);
+                    if (col && std::string(col) == "url") hasUrl = true;
+                }
+                sqlite3_finalize(st);
+            }
+            if (!hasUrl) sqlite3_exec(db, "ALTER TABLE alerts ADD COLUMN url TEXT", nullptr, nullptr, nullptr);
+        }
+        // 旧库兼容：alerts 表缺 severity（五级）列则补（ALTER）
+        {
+            bool hasSev = false;
+            sqlite3_stmt* st = nullptr;
+            if (sqlite3_prepare_v2(db, "PRAGMA table_info(alerts)", -1, &st, nullptr) == SQLITE_OK) {
+                while (sqlite3_step(st) == SQLITE_ROW) {
+                    const char* col = (const char*)sqlite3_column_text(st, 1);
+                    if (col && std::string(col) == "severity") hasSev = true;
+                }
+                sqlite3_finalize(st);
+            }
+            if (!hasSev) sqlite3_exec(db, "ALTER TABLE alerts ADD COLUMN severity INTEGER DEFAULT 3", nullptr, nullptr, nullptr);
+        }
+        // 旧库兼容：bookmarks 表缺 parent_id/is_folder 列则补（ALTER）
+        {
+            auto hasCol = [&](const char* col) {
+                bool r = false;
+                sqlite3_stmt* st = nullptr;
+                if (sqlite3_prepare_v2(db, "PRAGMA table_info(bookmarks)", -1, &st, nullptr) == SQLITE_OK) {
+                    while (sqlite3_step(st) == SQLITE_ROW) {
+                        const char* c = (const char*)sqlite3_column_text(st, 1);
+                        if (c && std::string(c) == col) r = true;
+                    }
+                    sqlite3_finalize(st);
+                }
+                return r;
+            };
+            if (!hasCol("parent_id")) sqlite3_exec(db, "ALTER TABLE bookmarks ADD COLUMN parent_id INTEGER DEFAULT 0", nullptr, nullptr, nullptr);
+            if (!hasCol("is_folder")) sqlite3_exec(db, "ALTER TABLE bookmarks ADD COLUMN is_folder INTEGER DEFAULT 0", nullptr, nullptr, nullptr);
+        }
+        // 账号中心：记录最近一次登录态检测时间（用于 UI 显示"多久前检测"）
+        {
+            bool hasChecked = false;
+            sqlite3_stmt* st = nullptr;
+            if (sqlite3_prepare_v2(db, "PRAGMA table_info(accounts)", -1, &st, nullptr) == SQLITE_OK) {
+                while (sqlite3_step(st) == SQLITE_ROW) {
+                    const char* c = (const char*)sqlite3_column_text(st, 1);
+                    if (c && std::string(c) == "checked_at") hasChecked = true;
+                }
+                sqlite3_finalize(st);
+            }
+            if (!hasChecked) sqlite3_exec(db, "ALTER TABLE accounts ADD COLUMN checked_at TEXT", nullptr, nullptr, nullptr);
+            bool hasExp = false, hasDays = false;
+            sqlite3_stmt* st2 = nullptr;
+            if (sqlite3_prepare_v2(db, "PRAGMA table_info(accounts)", -1, &st2, nullptr) == SQLITE_OK) {
+                while (sqlite3_step(st2) == SQLITE_ROW) {
+                    const char* c = (const char*)sqlite3_column_text(st2, 1);
+                    if (!c) continue;
+                    if (std::string(c) == "cookie_exp") hasExp = true;
+                    if (std::string(c) == "cookie_days") hasDays = true;
+                }
+                sqlite3_finalize(st2);
+            }
+            if (!hasExp) sqlite3_exec(db, "ALTER TABLE accounts ADD COLUMN cookie_exp TEXT", nullptr, nullptr, nullptr);
+            if (!hasDays) sqlite3_exec(db, "ALTER TABLE accounts ADD COLUMN cookie_days INTEGER DEFAULT -1", nullptr, nullptr, nullptr);
+        }
+        // 2026-11 清场：自动浏览/录制回放下线 → 删除遗留表（数据已无 UI 入口，避免僵尸 schema）
+        sqlite3_exec(db, "DROP TABLE IF EXISTS browse_plans", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "DROP TABLE IF EXISTS action_plans", nullptr, nullptr, nullptr);
+        // 旧库兼容：keywords 升级（去掉 word UNIQUE 单列约束 → 支持同词分平台多规则；补 platform/sev/enabled 列）
+        {
+            bool hasUniqueWord = false;
+            sqlite3_stmt* st = nullptr;
+            if (sqlite3_prepare_v2(db, "SELECT sql FROM sqlite_master WHERE type='table' AND name='keywords'", -1, &st, nullptr) == SQLITE_OK) {
+                if (sqlite3_step(st) == SQLITE_ROW) {
+                    const char* sql = (const char*)sqlite3_column_text(st, 0);
+                    if (sql && strstr(sql, "word TEXT UNIQUE")) hasUniqueWord = true;
+                }
+                sqlite3_finalize(st);
+            }
+            if (hasUniqueWord) {
+                sqlite3_exec(db,
+                    "BEGIN;"
+                    "CREATE TABLE keywords_new(id INTEGER PRIMARY KEY AUTOINCREMENT, word TEXT, type TEXT DEFAULT 'filter',"
+                    " platform TEXT DEFAULT '', sev INTEGER DEFAULT 3, enabled INTEGER DEFAULT 1, ctime TEXT);"
+                    "INSERT INTO keywords_new(id,word,type,platform,sev,enabled,ctime) SELECT id,word,type,'',3,1,ctime FROM keywords;"
+                    "DROP TABLE keywords;"
+                    "ALTER TABLE keywords_new RENAME TO keywords;"
+                    "COMMIT;", nullptr, nullptr, nullptr);
+            } else {
+                auto hasKwCol = [&](const char* col) {
+                    bool r = false;
+                    sqlite3_stmt* st = nullptr;
+                    if (sqlite3_prepare_v2(db, "PRAGMA table_info(keywords)", -1, &st, nullptr) == SQLITE_OK) {
+                        while (sqlite3_step(st) == SQLITE_ROW) {
+                            const char* cc = (const char*)sqlite3_column_text(st, 1);
+                            if (cc && std::string(cc) == col) r = true;
+                        }
+                        sqlite3_finalize(st);
+                    }
+                    return r;
+                };
+                if (!hasKwCol("platform")) sqlite3_exec(db, "ALTER TABLE keywords ADD COLUMN platform TEXT DEFAULT ''", nullptr, nullptr, nullptr);
+                if (!hasKwCol("sev")) sqlite3_exec(db, "ALTER TABLE keywords ADD COLUMN sev INTEGER DEFAULT 3", nullptr, nullptr, nullptr);
+                if (!hasKwCol("enabled")) sqlite3_exec(db, "ALTER TABLE keywords ADD COLUMN enabled INTEGER DEFAULT 1", nullptr, nullptr, nullptr);
+            }
+        }
+        // 首次建库：迁移现有平台为收藏种子
+        int cnt = 0;
+        {
+            sqlite3_stmt* st = nullptr;
+            if (sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM bookmarks", -1, &st, nullptr) == SQLITE_OK) {
+                if (sqlite3_step(st) == SQLITE_ROW) cnt = sqlite3_column_int(st, 0);
+                sqlite3_finalize(st);
+            }
+        }
+        if (cnt == 0) {
+            const char* seed =
+                "INSERT INTO bookmarks(name,url,platform,sort) VALUES"
+                "('抖音','https://www.douyin.com','douyin',0),"
+                "('小红书','https://www.xiaohongshu.com','xiaohongshu',1),"
+                "('B站','https://www.bilibili.com','bilibili',2),"
+                "('微博','https://weibo.com','weibo',3),"
+                "('快手','https://www.kuaishou.com','kuaishou',4),"
+                "('知乎','https://www.zhihu.com','zhihu',5),"
+                "('头条','https://www.toutiao.com','toutiao',6),"
+                "('百度热搜','https://top.baidu.com/board','baidu',7),"
+                "('贴吧','https://tieba.baidu.com','tieba',8),"
+                "('网易','https://www.163.com','netease',9);";
+            sqlite3_exec(db, seed, nullptr, nullptr, nullptr);
+        }
+        return true;
+    }
+
+    int exec(const char* sql, std::function<void(sqlite3_stmt*)> bind = nullptr) {
+        sqlite3_stmt* st = nullptr;
+        if (sqlite3_prepare_v2(db, sql, -1, &st, nullptr) != SQLITE_OK) return -1;
+        if (bind) bind(st);
+        int rc = sqlite3_step(st);
+        sqlite3_finalize(st);
+        return rc;
+    }
+};
+
+// ================= AppCore =================
+// 安全读取 TEXT/列文本：sqlite3_column_text 对 NULL 返回 nullptr，
+// 直接用 nullptr 构造 std::string 是未定义行为（实测会导致启动崩溃 0xC000041D）
+static inline std::string ColStr(sqlite3_stmt* st, int i) {
+    if (!st) return std::string();
+    const unsigned char* t = sqlite3_column_text(st, i);
+    return t ? std::string((const char*)t) : std::string();
+}
+
+AppCore& AppCore::inst() {
+    static AppCore core;
+    return core;
+}
+
+bool AppCore::init(const std::string& dbPath) {
+    m = new Impl();
+    return m->init(dbPath);
+}
+
+void AppCore::close() { delete m; m = nullptr; }
+
+// ---- 存储 ----
+static std::string nowStr() {
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    char buf[32];
+    _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%04d-%02d-%02d %02d:%02d",
+                st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute);
+    return buf;
+}
+
+static std::string hashOf(const std::string& platform, const std::string& title, const std::string& url) {
+    unsigned h = 2166136261u;
+    std::string s = platform + "|" + title + "|" + url;
+    for (char c : s) { h ^= (unsigned char)c; h *= 16777619u; }
+    char buf[16];
+    _snprintf_s(buf, sizeof(buf), _TRUNCATE, "%08x", h);
+    return buf;
+}
+
+bool AppCore::addPost(const std::string& platform, const std::string& title, const std::string& author,
+                      const std::string& url, const std::string& content, const std::string& timeStr) {
+    if (!m || title.empty()) return false;
+    std::string sent = analyzeSentiment(title + " " + content);
+    std::string cat = classify(title + " " + content);
+    std::string tm = timeStr.empty() ? nowStr() : timeStr;
+    if (!storePosts) {
+        // 仅内存实时流（不入库）：同标题且同链接判重（正文段落 url 空时退化为标题判重）
+        bool dup = false;
+        for (auto& ex : streamBuf)
+            if (ex.title == title && ex.url == url) { dup = true; break; }
+        if (dup) return false;
+        Post p{0, platform, title, author, url, content, sent, cat, tm};
+        streamBuf.insert(streamBuf.begin(), p);
+        if ((int)streamBuf.size() > streamMax) streamBuf.pop_back();
+        return true;
+    }
+    // DB 分支：先按 标题+链接 判重（与用户排重语义一致）
+    {
+        sqlite3_stmt* q = nullptr;
+        const char* sql = url.empty()
+            ? "SELECT 1 FROM posts WHERE title=?1 AND (url IS NULL OR url='') LIMIT 1"
+            : "SELECT 1 FROM posts WHERE title=?1 AND url=?2 LIMIT 1";
+        if (sqlite3_prepare_v2(m->db, sql, -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, title.c_str(), -1, nullptr);
+            if (!url.empty()) sqlite3_bind_text(q, 2, url.c_str(), -1, nullptr);
+            if (sqlite3_step(q) == SQLITE_ROW) { sqlite3_finalize(q); return false; }
+            sqlite3_finalize(q);
+        }
+    }
+    std::string h = hashOf(platform, title, url);
+    sqlite3_stmt* st = nullptr;
+    bool inserted = false;
+    const char* sql = "INSERT OR IGNORE INTO posts(platform,title,author,url,content,sentiment,category,time,hash) VALUES(?,?,?,?,?,?,?,?,?)";
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(st, 1, platform.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 2, title.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 3, author.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 4, url.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 5, content.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 6, sent.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 7, cat.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 8, tm.c_str(), -1, nullptr);
+        sqlite3_bind_text(st, 9, h.c_str(), -1, nullptr);
+        if (sqlite3_step(st) == SQLITE_DONE) {
+            inserted = sqlite3_changes(m->db) > 0;
+            if (inserted) {
+                // 推送实时流
+                Post p{0, platform, title, author, url, content, sent, cat, tm};
+                streamBuf.insert(streamBuf.begin(), p);
+                if ((int)streamBuf.size() > streamMax) streamBuf.pop_back();
+            }
+        }
+        sqlite3_finalize(st);
+    }
+    return inserted;
+}
+
+std::vector<Post> AppCore::search(const std::string& kw, const std::string& platform, const std::string& sent, int limit) {
+    std::vector<Post> out;
+    if (!m) return out;
+    std::string sql = "SELECT platform,title,author,url,content,sentiment,category,time FROM posts WHERE 1=1";
+    if (!kw.empty()) sql += " AND (title LIKE '%'||?1||'%' OR content LIKE '%'||?1||'%' OR author LIKE '%'||?1||'%')";
+    if (!platform.empty()) sql += " AND platform='" + platform + "'";
+    if (!sent.empty()) sql += " AND sentiment='" + sent + "'";
+    sql += " ORDER BY id DESC LIMIT " + std::to_string(limit);
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return out;
+    if (!kw.empty()) sqlite3_bind_text(st, 1, kw.c_str(), -1, nullptr);
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        auto c = [&](int i) { const unsigned char* t = sqlite3_column_text(st, i); return t ? (const char*)t : ""; };
+        out.push_back({0, c(0), c(1), c(2), c(3), c(4), c(5), c(6), c(7)});
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+// 启动时载入最近入库信息到实时流缓冲：页面内容已入库时（去重后不算"新增"），
+// 若不载入则 streamBuf 为空 → 右栏「实时信息」与面板信息流长期空白（实测重启后必现）
+void AppCore::loadRecentStream(int limit) {
+    if (!m) return;
+    if (!streamBuf.empty()) return;            // 已有数据不覆盖（避免打断正在累积的流）
+    if (limit <= 0) limit = 200;
+    streamBuf = search("", "", "", limit);     // 已按 id DESC 排序，与实时流"最新在前"一致
+}
+
+// ---- 工作台「实时信息」页数据层 ----
+std::vector<Post> AppCore::listPostsPaged(int page, int size, int& total, const std::string& kw) {
+    std::vector<Post> out;
+    total = 0;
+    if (!m) return out;
+    if (page < 1) page = 1;
+    if (size <= 0) size = 20;
+    if (size > 200) size = 200;                   // 防御：异常入参不至于一次拉爆
+    std::string where = "1=1";
+    if (!kw.empty()) where += " AND (title LIKE '%'||?1||'%' OR author LIKE '%'||?1||'%'"
+                              " OR url LIKE '%'||?1||'%' OR platform LIKE '%'||?1||'%')";
+    {
+        sqlite3_stmt* st = nullptr;
+        std::string sql = "SELECT COUNT(*) FROM posts WHERE " + where;
+        if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) == SQLITE_OK) {
+            if (!kw.empty()) sqlite3_bind_text(st, 1, kw.c_str(), -1, SQLITE_TRANSIENT);
+            if (sqlite3_step(st) == SQLITE_ROW) total = sqlite3_column_int(st, 0);
+            sqlite3_finalize(st);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    std::string sql = "SELECT id,platform,title,author,url,content,sentiment,category,time FROM posts WHERE "
+                      + where + " ORDER BY id DESC LIMIT " + std::to_string(size)
+                      + " OFFSET " + std::to_string((page - 1) * size);
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return out;
+    if (!kw.empty()) sqlite3_bind_text(st, 1, kw.c_str(), -1, SQLITE_TRANSIENT);
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        Post p;
+        p.id = sqlite3_column_int(st, 0);
+        p.platform = ColStr(st, 1);
+        p.title = ColStr(st, 2);
+        p.author = ColStr(st, 3);
+        p.url = ColStr(st, 4);
+        p.content = ColStr(st, 5);
+        p.sentiment = ColStr(st, 6);
+        p.category = ColStr(st, 7);
+        p.time = ColStr(st, 8);
+        out.push_back(p);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+std::vector<Post> AppCore::findPostsByIds(const std::vector<int>& ids) {
+    std::vector<Post> out;
+    if (!m || ids.empty()) return out;
+    std::string in;
+    for (size_t i = 0; i < ids.size(); i++) in += (i ? "," : "") + std::to_string(ids[i]);
+    sqlite3_stmt* st = nullptr;
+    std::string sql = "SELECT id,platform,title,author,url,content,sentiment,category,time FROM posts WHERE id IN (" + in + ")";
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return out;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        Post p;
+        p.id = sqlite3_column_int(st, 0);
+        p.platform = ColStr(st, 1);
+        p.title = ColStr(st, 2);
+        p.author = ColStr(st, 3);
+        p.url = ColStr(st, 4);
+        p.content = ColStr(st, 5);
+        p.sentiment = ColStr(st, 6);
+        p.category = ColStr(st, 7);
+        p.time = ColStr(st, 8);
+        out.push_back(p);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+bool AppCore::delPost(int id) {
+    if (!m || id <= 0) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM posts WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE && sqlite3_changes(m->db) > 0;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::alertExists(const std::string& url, const std::string& title) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    const char* sql = "SELECT COUNT(*) FROM alerts WHERE (url<>'' AND url=?) OR (title=?)";
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, title.c_str(), -1, SQLITE_TRANSIENT);
+    bool found = false;
+    if (sqlite3_step(st) == SQLITE_ROW) found = sqlite3_column_int(st, 0) > 0;
+    sqlite3_finalize(st);
+    return found;
+}
+
+int AppCore::countAll() {
+    if (!m) return 0;
+    sqlite3_stmt* st = nullptr;
+    int n = 0;
+    if (sqlite3_prepare_v2(m->db, "SELECT COUNT(*) FROM posts", -1, &st, nullptr) == SQLITE_OK) {
+        if (sqlite3_step(st) == SQLITE_ROW) n = sqlite3_column_int(st, 0);
+        sqlite3_finalize(st);
+    }
+    return n;
+}
+
+int AppCore::countToday() {
+    if (!m) return 0;
+    std::string today = nowStr().substr(0, 10);
+    sqlite3_stmt* st = nullptr;
+    int n = 0;
+    std::string sql = "SELECT COUNT(*) FROM posts WHERE time LIKE '" + today + "%'";
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) == SQLITE_OK) {
+        if (sqlite3_step(st) == SQLITE_ROW) n = sqlite3_column_int(st, 0);
+        sqlite3_finalize(st);
+    }
+    return n;
+}
+
+// ==================== 平台识别（域名 → 平台 id / 中文名） ====================
+// 一张表管到底：新增站点只在这里加一行；匹配按「最长域名后缀」，未知站点一律 generic。
+struct PlatformDef {
+    const char* domain;   // 域名后缀（不含前导点）
+    const char* id;       // 平台 id（落库/传参用）
+    const wchar_t* zh;    // 中文名（列表显示用）
+};
+static const PlatformDef kPlatformDefs[] = {
+    // ---- 短视频 / 社交 ----
+    { "douyin.com",       "douyin",      L"抖音" },
+    { "iesdouyin.com",    "douyin",      L"抖音" },
+    { "ixigua.com",       "xigua",       L"西瓜视频" },
+    { "tiktok.com",       "tiktok",      L"TikTok" },
+    { "kuaishou.com",     "kuaishou",    L"快手" },
+    { "gifshow.com",      "kuaishou",    L"快手" },
+    { "xiaohongshu.com",  "xiaohongshu", L"小红书" },
+    { "xhslink.com",      "xiaohongshu", L"小红书" },
+    { "bilibili.com",     "bilibili",    L"B站" },
+    { "b23.tv",           "bilibili",    L"B站" },
+    { "weibo.com",        "weibo",       L"微博" },
+    { "weibo.cn",         "weibo",       L"微博" },
+    { "zhihu.com",        "zhihu",       L"知乎" },
+    { "douban.com",       "douban",      L"豆瓣" },
+    { "tieba.baidu.com",  "tieba",       L"贴吧" },
+    { "mp.weixin.qq.com", "weixin",      L"微信公众号" },
+    { "jianshu.com",      "jianshu",     L"简书" },
+    { "maimai.cn",        "maimai",      L"脉脉" },
+    { "zhipin.com",       "boss",        L"BOSS直聘" },
+    { "t.me",             "telegram",    L"Telegram" },
+    { "telegram.org",     "telegram",    L"Telegram" },
+    { "twitter.com",      "x",           L"X（推特）" },
+    { "x.com",            "x",           L"X（推特）" },
+    { "facebook.com",     "facebook",    L"Facebook" },
+    { "instagram.com",    "instagram",   L"Instagram" },
+    { "reddit.com",       "reddit",      L"Reddit" },
+    { "youtube.com",      "youtube",     L"YouTube" },
+    { "youtu.be",         "youtube",     L"YouTube" },
+    // ---- 新闻 / 资讯 ----
+    { "toutiao.com",      "toutiao",     L"头条" },
+    { "baidu.com",        "baidu",       L"百度" },
+    { "news.cn",          "xinhua",      L"新华网" },
+    { "xinhuanet.com",    "xinhua",      L"新华网" },
+    { "people.com.cn",    "people",      L"人民网" },
+    { "cctv.com",         "cctv",        L"央视网" },
+    { "cctv.cn",          "cctv",        L"央视网" },
+    { "chinanews.com",    "chinanews",   L"中国新闻网" },
+    { "cnr.cn",           "cnr",         L"央广网" },
+    { "gmw.cn",           "gmw",         L"光明网" },
+    { "cyol.com",         "cyol",        L"中青网" },
+    { "ifeng.com",        "ifeng",       L"凤凰网" },
+    { "thepaper.cn",      "thepaper",    L"澎湃新闻" },
+    { "jiemian.com",      "jiemian",     L"界面新闻" },
+    { "caixin.com",       "caixin",      L"财新网" },
+    { "huanqiu.com",      "huanqiu",     L"环球网" },
+    { "guancha.cn",       "guancha",     L"观察者网" },
+    { "81.cn",            "mil81",       L"中国军网" },
+    { "mil.cn",           "mil81",       L"中国军网" },
+    { "163.com",          "netease",     L"网易" },
+    { "sina.com.cn",      "sina",        L"新浪" },
+    { "sina.cn",          "sina",        L"新浪" },
+    { "sohu.com",         "sohu",        L"搜狐" },
+    { "qq.com",           "qq",          L"腾讯网" },
+    { "36kr.com",         "kr36",        L"36氪" },
+    { "huxiu.com",        "huxiu",       L"虎嗅" },
+    { "tmtpost.com",      "tmtpost",     L"钛媒体" },
+    // ---- 财经 / 汽车 / 数码 / 社区 ----
+    { "eastmoney.com",    "eastmoney",   L"东方财富" },
+    { "xueqiu.com",       "xueqiu",      L"雪球" },
+    { "dongchedi.com",    "dongchedi",   L"懂车帝" },
+    { "autohome.com.cn",  "autohome",    L"汽车之家" },
+    { "hupu.com",         "hupu",        L"虎扑" },
+    { "smzdm.com",        "smzdm",       L"什么值得买" },
+    { "douyu.com",        "douyu",       L"斗鱼" },
+    { "huya.com",         "huya",        L"虎牙" },
+    { "taobao.com",       "taobao",      L"淘宝" },
+    { "tmall.com",        "tmall",       L"天猫" },
+    { "jd.com",           "jd",          L"京东" },
+    { "pinduoduo.com",    "pdd",         L"拼多多" },
+    { "goofish.com",      "xianyu",      L"闲鱼" },
+    { "dewu.com",         "dewu",        L"得物" },
+    { "csdn.net",         "csdn",        L"CSDN" },
+    { "cnblogs.com",      "cnblogs",     L"博客园" },
+    { "juejin.cn",        "juejin",      L"掘金" },
+    { "github.com",       "github",      L"GitHub" },
+};
+
+// 平台 id → 中文名（未登记的自定义站点原样显示域名）
+
+
+// URL → 平台 id：按「最长域名后缀」匹配；未知站点一律 generic
+// 平台 id → 中文名（表驱动：新增站点只改上面的表；未知/空一律「通用」）
+std::wstring PlatZh(const std::string& p) {
+    if (p.empty() || p == "generic") return L"通用";
+    for (auto& d : kPlatformDefs) {
+        if (p == d.id) return d.zh;
+    }
+    return u8to16(p);   // 未登记的自定义站点：原样显示域名
+}
+
+std::string PlatformFromUrl(const std::string& url) {
+    std::string host = url;
+    size_t q = host.find("://");
+    if (q != std::string::npos) host = host.substr(q + 3);
+    q = host.find_first_of("/?#");
+    if (q != std::string::npos) host = host.substr(0, q);
+    q = host.find('@');                        // 去掉 user:pass@
+    if (q != std::string::npos) host = host.substr(q + 1);
+    q = host.find(':');                        // 去掉端口
+    if (q != std::string::npos) host = host.substr(0, q);
+    for (auto& c : host) c = (char)tolower((unsigned char)c);
+    if (host.rfind("www.", 0) == 0) host = host.substr(4);   // 归一化，便于后缀比对
+    if (host.empty()) return "generic";
+
+    const char* bestId = nullptr;
+    size_t bestLen = 0;
+    for (auto& d : kPlatformDefs) {
+        std::string dom = d.domain;
+        bool hit = (host == dom) ||
+                   (host.size() > dom.size() &&
+                    host.compare(host.size() - dom.size() - 1, dom.size() + 1, "." + dom) == 0);
+        if (hit && dom.size() > bestLen) { bestLen = dom.size(); bestId = d.id; }
+    }
+    return bestId ? std::string(bestId) : "generic";
+}
+
+// 收藏导入用：URL → 平台 id（未知返回空串，保持"无归属"语义）
+std::string PlatGuess(const std::string& url) {
+    std::string p = PlatformFromUrl(url);
+    return (p == "generic") ? std::string() : p;
+}
+
+// 历史数据规范化：platform 为空 / 存的是裸域名 → 按 url 重算（custom* 保留）
+int AppCore::normalizePlatforms() { return m ? NormalizePlatformsDb(m->db) : 0; }
+static int NormalizePlatformsDb(sqlite3* db) {
+    if (!db) return 0;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(db, "SELECT id,COALESCE(platform,''),COALESCE(url,'') FROM posts",
+                           -1, &st, nullptr) != SQLITE_OK)
+        return 0;
+    std::vector<std::pair<long long, std::string>> fix;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        long long id = sqlite3_column_int64(st, 0);
+        const unsigned char* pt = sqlite3_column_text(st, 1);
+        const unsigned char* ut = sqlite3_column_text(st, 2);
+        std::string plat = pt ? (const char*)pt : "";
+        std::string url  = ut ? (const char*)ut : "";
+        if (plat.rfind("custom", 0) == 0) continue;          // 自定义站点保留
+        // 无 url 的历史记录：平台值是裸域名时也收敛为「通用」
+        if (url.empty()) {
+            if (plat.find('.') != std::string::npos || plat.find(':') != std::string::npos)
+                fix.emplace_back(id, std::string("generic"));
+            continue;
+        }
+        std::string want = PlatformFromUrl(url);
+        if (want == "generic") {
+            // 平台值本身就是裸域名（历史逻辑把 host 当地平台名）→ 统一收敛为「通用」；
+            // 正式平台 id 一律不含 '.' 或 ':'，所以这个判据不会误伤。
+            bool looksLikeHost = plat.find('.') != std::string::npos || plat.find(':') != std::string::npos;
+            if (!plat.empty() && !looksLikeHost) continue;    // 已有正式平台名就留着
+        }
+        if (want != plat) fix.emplace_back(id, want);
+    }
+    sqlite3_finalize(st);
+    if (fix.empty()) return 0;
+    sqlite3_exec(db, "BEGIN", nullptr, nullptr, nullptr);
+    sqlite3_stmt* up = nullptr;
+    if (sqlite3_prepare_v2(db, "UPDATE posts SET platform=?1 WHERE id=?2", -1, &up, nullptr) == SQLITE_OK) {
+        for (auto& kv : fix) {
+            sqlite3_bind_text(up, 1, kv.second.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_int64(up, 2, kv.first);
+            sqlite3_step(up);
+            sqlite3_reset(up);
+        }
+        sqlite3_finalize(up);
+    }
+    sqlite3_exec(db, "COMMIT", nullptr, nullptr, nullptr);
+    return (int)fix.size();
+}
+
+std::vector<std::pair<std::string, int>> AppCore::platformDist() {
+    std::vector<std::pair<std::string, int>> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT platform, COUNT(*) FROM posts GROUP BY platform ORDER BY 2 DESC", -1, &st, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(st) == SQLITE_ROW) {
+            out.emplace_back((const char*)sqlite3_column_text(st, 0), sqlite3_column_int(st, 1));
+        }
+        sqlite3_finalize(st);
+    }
+    return out;
+}
+
+int AppCore::countSentiment(const std::string& s) {
+    if (!m) return 0;
+    sqlite3_stmt* st = nullptr;
+    int n = 0;
+    std::string sql = "SELECT COUNT(*) FROM posts WHERE sentiment='" + s + "'";
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) == SQLITE_OK) {
+        if (sqlite3_step(st) == SQLITE_ROW) n = sqlite3_column_int(st, 0);
+        sqlite3_finalize(st);
+    }
+    return n;
+}
+
+// ---- 账号 ----
+std::vector<Account> AppCore::listAccounts() {
+    std::vector<Account> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,platform,phone,nickname,status,cookie_exp,cookie_days FROM accounts ORDER BY id",
+                           -1, &st, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(st) == SQLITE_ROW) {
+            auto c = [&](int i) { const unsigned char* t = sqlite3_column_text(st, i); return t ? (const char*)t : ""; };
+            Account a{sqlite3_column_int(st, 0), c(1), c(2), c(3), c(4), c(5), sqlite3_column_int(st, 6)};
+            out.push_back(a);
+        }
+        sqlite3_finalize(st);
+    }
+    return out;
+}
+
+bool AppCore::addAccount(const std::string& platform, const std::string& phone, const std::string& nickname, const std::string& cookie) {
+    if (!m) return false;
+    // 查重：同平台已存在账号（无论手动/自动）→ 不再重复添加
+    {
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT 1 FROM accounts WHERE platform=?1 LIMIT 1", -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, platform.c_str(), -1, nullptr);
+            if (sqlite3_step(q) == SQLITE_ROW) { sqlite3_finalize(q); return false; }
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    const char* sql = "INSERT INTO accounts(platform,phone,nickname,cookie) VALUES(?,?,?,?)";
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, platform.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 2, phone.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 3, nickname.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 4, cookie.c_str(), -1, nullptr);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::delAccount(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM accounts WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::setAccountCookieInfo(const std::string& platform, const std::string& exp, int days) {
+    if (!m || platform.empty()) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE accounts SET cookie_exp=?1, cookie_days=?2 WHERE platform=?3",
+                           -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, exp.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 2, days);
+    sqlite3_bind_text(st, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::setAccountStatusByPlatform(const std::string& platform, const std::string& status) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE accounts SET status=?1, checked_at=datetime('now','localtime') WHERE platform=?2",
+                           -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, status.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 2, platform.c_str(), -1, nullptr);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+std::string AppCore::syncChromeCookies() {
+    // 复制本机 Chrome 登录态（Local State + Cookies + Login Data）到应用目录 chrome_profile/
+    wchar_t exe[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    std::wstring dir(exe);
+    size_t sl = dir.find_last_of(L"\\/");
+    dir = (sl != std::wstring::npos) ? dir.substr(0, sl + 1) : L"";
+    std::wstring src = L"";
+    wchar_t la[MAX_PATH] = {};
+    if (SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, la) == S_OK) {
+        src = std::wstring(la) + L"\\Google\\Chrome\\User Data";
+    }
+    std::wstring srcDef = src + L"\\Default";
+    if (GetFileAttributesW((srcDef + L"\\Network\\Cookies").c_str()) == INVALID_FILE_ATTRIBUTES &&
+        GetFileAttributesW((src + L"\\Local State").c_str()) == INVALID_FILE_ATTRIBUTES) {
+        return "未找到 Chrome 配置（LocalAppData\\Google\\Chrome\\User Data），请确认已安装 Chrome 并至少登录过一次";
+    }
+    std::wstring dst = dir + L"chrome_profile";
+    CreateDirectoryW(dst.c_str(), nullptr);
+    CreateDirectoryW((dst + L"\\Default").c_str(), nullptr);
+    CreateDirectoryW((dst + L"\\Default\\Network").c_str(), nullptr);
+    auto copyIf = [](const std::wstring& s, const std::wstring& d) {
+        if (GetFileAttributesW(s.c_str()) == INVALID_FILE_ATTRIBUTES) return -1;   // 源不存在
+        return CopyFileW(s.c_str(), d.c_str(), FALSE) ? 1 : 0;                     // 0=被占用/失败（Chrome 未关）
+    };
+    int ok = 0, miss = 0, fail = 0;
+    auto one = [&](const std::wstring& s, const std::wstring& d) {
+        int r = copyIf(s, d);
+        if (r == 1) ok++;
+        else if (r == -1) miss++;
+        else fail++;
+    };
+    one(src + L"\\Local State", dst + L"\\Local State");
+    one(srcDef + L"\\Network\\Cookies", dst + L"\\Default\\Network\\Cookies");
+    one(srcDef + L"\\Login Data", dst + L"\\Default\\Login Data");
+    std::string msg = "Chrome 登录态同步完成：已复制 " + std::to_string(ok) + " 个文件";
+    if (fail) msg += "，" + std::to_string(fail) + " 个被占用（请关闭 Chrome 后重试）";
+    if (miss) msg += "，" + std::to_string(miss) + " 个不存在";
+    msg += " → chrome_profile\\。说明：受浏览器安全限制，Chrome 的登录态无法直接在本应用生效，各平台请在本浏览器内登录一次（会自动检测记录到账号中心）";
+    return msg;
+}
+
+// ---- 任务 ----
+std::vector<Task> AppCore::listTasks() {
+    std::vector<Task> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,name,platform,mode,keyword,interval_s,enabled,count FROM tasks ORDER BY id", -1, &st, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(st) == SQLITE_ROW) {
+            auto c = [&](int i) { const unsigned char* t = sqlite3_column_text(st, i); return t ? (const char*)t : ""; };
+            out.push_back({sqlite3_column_int(st, 0), c(1), c(2), c(3), c(4), sqlite3_column_int(st, 5), sqlite3_column_int(st, 6) == 1, sqlite3_column_int(st, 7)});
+        }
+        sqlite3_finalize(st);
+    }
+    return out;
+}
+
+int AppCore::createTask(const std::string& name, const std::string& platform, const std::string& mode,
+                        const std::string& keyword, int interval) {
+    if (!m) return 0;
+    sqlite3_stmt* st = nullptr;
+    const char* sql = "INSERT INTO tasks(name,platform,mode,keyword,interval_s) VALUES(?,?,?,?,?)";
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 2, platform.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 3, mode.c_str(), -1, nullptr);
+    sqlite3_bind_text(st, 4, keyword.c_str(), -1, nullptr);
+    sqlite3_bind_int(st, 5, interval);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+bool AppCore::delTask(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM tasks WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::toggleTask(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE tasks SET enabled = 1 - enabled WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+// ================= 收藏夹 =================
+std::vector<Bookmark> AppCore::listBookmarks() {
+    std::vector<Bookmark> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,name,url,platform,sort,parent_id,is_folder FROM bookmarks ORDER BY sort,id", -1, &st, nullptr) != SQLITE_OK) return out;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        Bookmark b;
+        b.id = sqlite3_column_int(st, 0);
+        b.name = ColStr(st, 1);
+        b.url = ColStr(st, 2);
+        b.platform = ColStr(st, 3);
+        b.sort = sqlite3_column_int(st, 4);
+        b.parentId = sqlite3_column_int(st, 5);
+        b.isFolder = sqlite3_column_int(st, 6) != 0;
+        out.push_back(b);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+int AppCore::addBookmark(const std::string& name, const std::string& url, const std::string& platform, int parentId) {
+    if (!m) return 0;
+    // 幂等：同网址已收藏（非文件夹）→ 更新名称与所属文件夹，不再插入重复项（同 Chrome 行为）
+    if (!url.empty()) {
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT id FROM bookmarks WHERE is_folder=0 AND url=? LIMIT 1",
+                               -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, url.c_str(), -1, SQLITE_TRANSIENT);
+            int existId = (sqlite3_step(q) == SQLITE_ROW) ? sqlite3_column_int(q, 0) : 0;
+            sqlite3_finalize(q);
+            if (existId > 0) {
+                sqlite3_stmt* u = nullptr;
+                if (sqlite3_prepare_v2(m->db, "UPDATE bookmarks SET name=?, parent_id=? WHERE id=?",
+                                       -1, &u, nullptr) == SQLITE_OK) {
+                    sqlite3_bind_text(u, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_int(u, 2, parentId);
+                    sqlite3_bind_int(u, 3, existId);
+                    sqlite3_step(u);
+                    sqlite3_finalize(u);
+                }
+                return existId;   // 返回既有 id：调用方仍可刷新图标/收藏栏
+            }
+        }
+    }
+    // 同父级下排序 = 末尾
+    int maxSort = 0;
+    {
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT COALESCE(MAX(sort),-1)+1 FROM bookmarks WHERE parent_id=? AND is_folder=0", -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(q, 1, parentId);
+            if (sqlite3_step(q) == SQLITE_ROW) maxSort = sqlite3_column_int(q, 0);
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "INSERT INTO bookmarks(name,url,platform,sort,parent_id,is_folder) VALUES(?,?,?,?,?,0)", -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 4, maxSort);
+    sqlite3_bind_int(st, 5, parentId);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+int AppCore::addFolder(const std::string& name, int parentId) {
+    if (!m) return 0;
+    // 新文件夹排最前（MIN(sort)-1），确保收藏栏立即可见
+    int newSort = 0;
+    {
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT COALESCE(MIN(sort),0)-1 FROM bookmarks WHERE parent_id=?", -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(q, 1, parentId);
+            if (sqlite3_step(q) == SQLITE_ROW) newSort = sqlite3_column_int(q, 0);
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "INSERT INTO bookmarks(name,url,platform,sort,parent_id,is_folder) VALUES(?,?,?,?,?,1)", -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, "", -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, "", -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 4, newSort);
+    sqlite3_bind_int(st, 5, parentId);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+bool AppCore::renameBookmark(int id, const std::string& name) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE bookmarks SET name=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 2, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::moveBookmark(int id, int newSort, int newParentId) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (newParentId >= 0) {
+        if (sqlite3_prepare_v2(m->db, "UPDATE bookmarks SET sort=?, parent_id=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+        sqlite3_bind_int(st, 1, newSort);
+        sqlite3_bind_int(st, 2, newParentId);
+        sqlite3_bind_int(st, 3, id);
+    } else {
+        if (sqlite3_prepare_v2(m->db, "UPDATE bookmarks SET sort=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+        sqlite3_bind_int(st, 1, newSort);
+        sqlite3_bind_int(st, 2, id);
+    }
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::updateBookmark(int id, const std::string& name, const std::string& url, const std::string& platform) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE bookmarks SET name=?,url=?,platform=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 4, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::delBookmark(int id) {
+    if (!m) return false;
+    // 递归删除：若为文件夹则级联删子项
+    std::function<void(int)> rec = [&](int pid) {
+        std::vector<int> kids;
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT id FROM bookmarks WHERE parent_id=?", -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(q, 1, pid);
+            while (sqlite3_step(q) == SQLITE_ROW) kids.push_back(sqlite3_column_int(q, 0));
+            sqlite3_finalize(q);
+        }
+        for (int k : kids) rec(k);
+        sqlite3_stmt* d = nullptr;
+        if (sqlite3_prepare_v2(m->db, "DELETE FROM bookmarks WHERE id=?", -1, &d, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int(d, 1, pid);
+            sqlite3_step(d);
+            sqlite3_finalize(d);
+        }
+    };
+    rec(id);
+    return true;
+}
+
+int AppCore::copyBookmark(int id) {
+    if (!m) return 0;
+    std::vector<Bookmark> all = listBookmarks();
+    for (auto& b : all) {
+        if (b.id == id) {
+            return addBookmark(b.name + " 副本", b.url, b.platform);
+        }
+    }
+    return 0;
+}
+
+// ================= 预警信息 =================
+static std::string nowTimeStr() {
+    char buf[32] = {};
+    time_t t = time(nullptr);
+    tm lt;
+    localtime_s(&lt, &t);
+    strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &lt);
+    return buf;
+}
+
+std::vector<Alert> AppCore::listAlerts() {
+    std::vector<Alert> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,platform,title,author,sentiment,note,time,url,severity,COALESCE(content,'') FROM alerts ORDER BY id DESC", -1, &st, nullptr) != SQLITE_OK) return out;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        Alert a;
+        a.id = sqlite3_column_int(st, 0);
+        a.platform = ColStr(st, 1);
+        a.title = ColStr(st, 2);
+        a.author = ColStr(st, 3);
+        a.sentiment = ColStr(st, 4);
+        a.note = ColStr(st, 5);
+        a.time = ColStr(st, 6);
+        const char* u = (const char*)sqlite3_column_text(st, 7);
+        if (u) a.url = u;
+        a.severity = sqlite3_column_int(st, 8);
+        if (a.severity < 1 || a.severity > 5) a.severity = 3;
+        out.push_back(a);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+int AppCore::addAlert(const std::string& platform, const std::string& title, const std::string& author,
+                      const std::string& sentiment, const std::string& note, const std::string& url, int severity) {
+    if (!m) return 0;
+    if (severity < 1 || severity > 5) severity = 3;
+    // 排重：同标题且同链接（或同标题无链接）不再重复入库
+    {
+        sqlite3_stmt* q = nullptr;
+        const char* sql = url.empty()
+            ? "SELECT 1 FROM alerts WHERE title=?1 AND (url IS NULL OR url='') LIMIT 1"
+            : "SELECT 1 FROM alerts WHERE title=?1 AND url=?2 LIMIT 1";
+        if (sqlite3_prepare_v2(m->db, sql, -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+            if (!url.empty()) sqlite3_bind_text(q, 2, url.c_str(), -1, SQLITE_TRANSIENT);
+            if (sqlite3_step(q) == SQLITE_ROW) { sqlite3_finalize(q); return 0; }  // 已存在
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "INSERT INTO alerts(platform,title,author,sentiment,note,time,url,severity) VALUES(?,?,?,?,?,?,?,?)", -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, author.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, sentiment.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 5, note.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 6, nowTimeStr().c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 7, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 8, severity);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+bool AppCore::updateAlertJudge(int id, const std::string& sentiment, const std::string& note, int severity) {
+    if (!m) return false;
+    if (severity < 1 || severity > 5) severity = 3;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE alerts SET sentiment=?,note=?,severity=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, sentiment.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, note.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 3, severity);
+    sqlite3_bind_int(st, 4, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::updateAlert(int id, const std::string& title, const std::string& note) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE alerts SET title=?,note=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, note.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 3, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::updateAlertUrl(int id, const std::string& url) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE alerts SET url=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 2, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::delAlert(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM alerts WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+void AppCore::clearAlerts() {
+    if (!m) return;
+    sqlite3_exec(m->db, "DELETE FROM alerts", nullptr, nullptr, nullptr);
+}
+
+// ---- AI 研判历史（judge_log） ----
+std::vector<JudgeLog> AppCore::listJudgeLogs(int limit) {
+    std::vector<JudgeLog> out;
+    if (!m) return out;
+    if (limit <= 0) limit = 100;
+    sqlite3_stmt* st = nullptr;
+    std::string sql = "SELECT id,alert_id,platform,title,sentiment,severity,note,model,created_at FROM judge_log ORDER BY id DESC LIMIT " + std::to_string(limit);
+    if (sqlite3_prepare_v2(m->db, sql.c_str(), -1, &st, nullptr) != SQLITE_OK) return out;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        JudgeLog j;
+        j.id = sqlite3_column_int(st, 0);
+        j.alertId = sqlite3_column_int(st, 1);
+        auto cc = [&](int i) { const unsigned char* t = sqlite3_column_text(st, i); return t ? (const char*)t : ""; };
+        j.platform = cc(2); j.title = cc(3); j.sentiment = cc(4);
+        j.severity = sqlite3_column_int(st, 5);
+        j.note = cc(6); j.model = cc(7); j.time = cc(8);
+        out.push_back(j);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+int AppCore::addJudgeLog(int alertId, const std::string& platform, const std::string& title,
+                         const std::string& sentiment, int severity, const std::string& note,
+                         const std::string& model) {
+    if (!m) return 0;
+    if (severity < 0 || severity > 5) severity = 0;
+    sqlite3_stmt* st = nullptr;
+    const char* sql = "INSERT INTO judge_log(alert_id,platform,title,sentiment,severity,note,model,created_at) VALUES(?,?,?,?,?,?,?,?)";
+    if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_int(st, 1, alertId);
+    sqlite3_bind_text(st, 2, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, sentiment.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 5, severity);
+    sqlite3_bind_text(st, 6, note.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 7, model.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 8, nowTimeStr().c_str(), -1, SQLITE_TRANSIENT);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+bool AppCore::delJudgeLog(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM judge_log WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+void AppCore::clearJudgeLogs() {
+    if (!m) return;
+    sqlite3_exec(m->db, "DELETE FROM judge_log", nullptr, nullptr, nullptr);
+}
+
+// ---- 浏览历史 ----
+std::vector<HistoryItem> AppCore::listHistory(int limit) {
+    std::vector<HistoryItem> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,url,title,platform,time FROM history ORDER BY id DESC LIMIT ?", -1, &st, nullptr) != SQLITE_OK) return out;
+    sqlite3_bind_int(st, 1, limit);
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        HistoryItem h;
+        h.id = sqlite3_column_int(st, 0);
+        h.url = ColStr(st, 1);
+        h.title = ColStr(st, 2);
+        h.platform = ColStr(st, 3);
+        h.time = ColStr(st, 4);
+        out.push_back(h);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+int AppCore::addHistory(const std::string& url, const std::string& title, const std::string& platform) {
+    if (!m) return 0;
+    if (url.empty()) return 0;
+    time_t t = time(nullptr);
+    struct tm tmv;
+    localtime_s(&tmv, &t);
+    char buf[32];
+    strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &tmv);
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "INSERT INTO history(url,title,platform,time) VALUES(?,?,?,?)", -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, url.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, title.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, buf, -1, SQLITE_TRANSIENT);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok ? (int)sqlite3_last_insert_rowid(m->db) : 0;
+}
+
+bool AppCore::delHistory(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM history WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+void AppCore::clearHistory() {
+    if (!m) return;
+    sqlite3_exec(m->db, "DELETE FROM history", nullptr, nullptr, nullptr);
+}
+
+std::vector<Kw> AppCore::listKeywords() {
+    std::vector<Kw> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT id,word,type,COALESCE(platform,''),sev,enabled FROM keywords ORDER BY id", -1, &st, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(st) == SQLITE_ROW) {
+            Kw k;
+            k.id = sqlite3_column_int(st, 0);
+            k.word = ColStr(st, 1);
+            k.type = ColStr(st, 2);
+            k.platform = ColStr(st, 3);
+            k.sev = sqlite3_column_int(st, 4);
+            k.enabled = sqlite3_column_int(st, 5) != 0;
+            if (k.sev < 1 || k.sev > 5) k.sev = 3;
+            out.push_back(k);
+        }
+        sqlite3_finalize(st);
+    }
+    return out;
+}
+
+bool AppCore::addKeyword(const std::string& word, const std::string& type,
+                        const std::string& platform, int sev) {
+    if (!m || word.empty()) return false;
+    if (sev < 1 || sev > 5) sev = 3;
+    // 同词+同类型+同平台 判重（不同平台允许并存 → 敏感词分平台策略）
+    {
+        sqlite3_stmt* q = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT 1 FROM keywords WHERE word=?1 AND type=?2 AND COALESCE(platform,'')=?3 LIMIT 1", -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, word.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(q, 2, type.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(q, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+            if (sqlite3_step(q) == SQLITE_ROW) { sqlite3_finalize(q); return false; }
+            sqlite3_finalize(q);
+        }
+    }
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "INSERT INTO keywords(word,type,platform,sev,enabled,ctime) VALUES(?,?,?,?,1,?)", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, word.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, type.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 4, sev);
+    sqlite3_bind_text(st, 5, nowStr().c_str(), -1, SQLITE_TRANSIENT);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::kwSetPlatform(int id, const std::string& platform) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE keywords SET platform=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, platform.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(st, 2, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::kwSetSev(int id, int sev) {
+    if (!m) return false;
+    if (sev < 1 || sev > 5) sev = 3;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE keywords SET sev=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, sev);
+    sqlite3_bind_int(st, 2, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::kwSetEnabled(int id, bool on) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE keywords SET enabled=? WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, on ? 1 : 0);
+    sqlite3_bind_int(st, 2, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::delKeyword(int id) {
+    if (!m) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM keywords WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+bool AppCore::kwHit(const std::string& text, const std::string& type) {
+    if (!m || text.empty()) return false;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT word FROM keywords WHERE type=? AND enabled=1 AND COALESCE(platform,'')=''", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_text(st, 1, type.c_str(), -1, nullptr);
+    bool hit = false;
+    while (!hit && sqlite3_step(st) == SQLITE_ROW) {
+        const char* w = (const char*)sqlite3_column_text(st, 0);
+        if (w && text.find(w) != std::string::npos) hit = true;
+    }
+    sqlite3_finalize(st);
+    return hit;
+}
+
+void AppCore::runTask(int id) {
+    // 由外部（main）通过浏览引擎执行；此处仅计数
+    noteRun(true, 0);
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE tasks SET count=count+1, last_run=? WHERE id=?", -1, &st, nullptr) == SQLITE_OK) {
+        sqlite3_bind_int64(st, 1, (long long)time(nullptr));
+        sqlite3_bind_int(st, 2, id);
+        sqlite3_step(st);
+        sqlite3_finalize(st);
+    }
+}
+
+void AppCore::taskTick() {
+    if (!m) return;
+    long long now = (long long)time(nullptr);
+    // 程序启动后首次巡检：不执行任何任务，只把启用中的任务 last_run 重置为当前时刻
+    // （否则上次关闭期间已到期的任务会在启动后立刻自动运行 —— 用户要求：启动时不自动跑任务）
+    if (!schedArmed) {
+        schedArmed = true;
+        std::string sql = "UPDATE tasks SET last_run = " + std::to_string(now) + " WHERE enabled = 1";
+        sqlite3_exec(m->db, sql.c_str(), nullptr, nullptr, nullptr);
+        return;
+    }
+    sqlite3_stmt* st = nullptr;
+    // 收集到期任务 id 列表（简单遍历）
+    if (sqlite3_prepare_v2(m->db, "SELECT id, interval_s, last_run FROM tasks WHERE enabled=1", -1, &st, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(st) == SQLITE_ROW) {
+            int id = sqlite3_column_int(st, 0);
+            int iv = sqlite3_column_int(st, 1);
+            long long lr = sqlite3_column_int64(st, 2);
+            if (now - lr >= iv) {
+                // 到期：标记执行（main 层通过窗口消息触发采集）
+                dueTaskId = id;
+            }
+        }
+        sqlite3_finalize(st);
+    }
+}
+
+// ---- 指标 ----
+void AppCore::clearPosts() {
+    if (!m) return;
+    sqlite3_exec(m->db, "DELETE FROM posts", nullptr, nullptr, nullptr);
+    streamBuf.clear();
+}
+
+void AppCore::noteRun(bool ok, int items) {
+    m_runs++;
+    if (ok) m_runOk++;
+    if (m) {
+        sqlite3_stmt* st = nullptr;
+        if (sqlite3_prepare_v2(m->db, "INSERT INTO metrics(ts,ok,items) VALUES(?,?,?)", -1, &st, nullptr) == SQLITE_OK) {
+            sqlite3_bind_int64(st, 1, (long long)time(nullptr));
+            sqlite3_bind_int(st, 2, ok ? 1 : 0);
+            sqlite3_bind_int(st, 3, items);
+            sqlite3_step(st);
+            sqlite3_finalize(st);
+        }
+    }
+}
+
+// ---- 分析（中文情感词典 + 否定翻转 + 程度） ----
+std::string AppCore::analyzeSentiment(const std::string& text) {
+    static const char* POS[] = {"好", "棒", "赞", "优秀", "成功", "增长", "突破", "创新", "繁荣", "满意", "喜欢", "利好",
+                                "回升", "复苏", "振奋", "夺冠", "领先", "进步", "改善", "高效", "稳定", "安全", "健康", "顺畅",
+                                "强劲", "丰收", "亮点", "突破", "飞跃", "里程碑", "点赞", "看好", "机遇", "红利", "回升", "走强"};
+    static const char* NEG[] = {"差", "坏", "惨", "跌", "崩", "危机", "风险", "担忧", "恐慌", "暴跌", "下跌", "亏损", "裁员",
+                                "事故", "故障", "违规", "处罚", "封禁", "造假", "曝光", "投诉", "不满", "愤怒", "谴责", "抵制",
+                                "失控", "恶化", "衰退", "萧条", "失业", "倒闭", "暴雷", "失效", "泄露", "入侵", "攻击", "伤亡"};
+    static const char* NEGATE[] = {"不", "没", "无", "未", "非", "并非", "毫无", "缺乏", "不算", "不太"};
+    static const char* INTENS[] = {"非常", "十分", "极其", "特别", "格外", "相当", "很", "太", "超级", "绝对"};
+    int score = 0;
+    bool negate = false;
+    int intens = 1;
+    size_t i = 0;
+    while (i < text.size()) {
+        bool matched = false;
+        for (const char* n : NEGATE) {
+            std::string t = n;
+            if (text.compare(i, t.size(), t) == 0) { negate = !negate; i += t.size(); matched = true; break; }
+        }
+        if (matched) continue;
+        for (const char* n : INTENS) {
+            std::string t = n;
+            if (text.compare(i, t.size(), t) == 0) { intens = 2; i += t.size(); matched = true; break; }
+        }
+        if (matched) continue;
+        for (const char* w : POS) {
+            std::string t = w;
+            if (text.compare(i, t.size(), t) == 0) {
+                score += (negate ? -1 : 1) * intens;
+                i += t.size(); matched = true; break;
+            }
+        }
+        if (matched) { negate = false; intens = 1; continue; }
+        for (const char* w : NEG) {
+            std::string t = w;
+            if (text.compare(i, t.size(), t) == 0) {
+                score -= (negate ? -1 : 1) * intens;
+                i += t.size(); matched = true; break;
+            }
+        }
+        if (matched) { negate = false; intens = 1; continue; }
+        // 感叹加强
+        if (text[i] == '!' || text[i] == '！') { if (score > 0) score += 1; if (score < 0) score -= 1; }
+        i++;
+    }
+    if (score > 0) return "正面";
+    if (score < 0) return "负面";
+    return "中性";
+}
+
+std::string AppCore::classify(const std::string& text) {
+    static const struct { const char* cat; const char* words; } RULES[] = {
+        {"军事", "军队 国防 导弹 战机 航母 演习 装备 部队 作战 边境 巡航 军演 军舰"},
+        {"科技", "人工智能 AI 芯片 机器人 卫星 航天 量子 5G 新能源 数字人 大模型"},
+        {"财经", "股市 金融 经济 投资 房价 利率 银行 保险 基金 财报 降息 通胀"},
+        {"社会", "民生 教育 医疗 就业 交通 城市 社区 基层 养老 保障"},
+        {"娱乐", "明星 电影 综艺 音乐 演唱会 热搜 网红 直播 电视剧"},
+        {"体育", "足球 篮球 比赛 冠军 奥运 联赛 决赛 进球"},
+        {"国际", "美国 俄罗斯 欧洲 中东 联合国 外交 制裁 峰会 冲突 战争"},
+        {"灾难", "地震 台风 洪水 暴雨 火灾 事故 伤亡 预警 救援"},
+    };
+    for (auto& r : RULES) {
+        std::istringstream ss(r.words);
+        std::string w;
+        while (ss >> w) {
+            if (text.find(w) != std::string::npos) return r.cat;
+        }
+    }
+    return "综合";
+}
+
+// ================= 全文累积 =================
+bool AppCore::appendContent(const std::string& platform, const std::string& title,
+                            const std::string& url, const std::string& block, int* outId) {
+    if (outId) *outId = 0;
+    if (!m || block.empty()) return false;
+    if (block.size() < 8 || block.size() > 4000) return false;
+
+    int id = 0;
+    std::string old, oldTitle;
+    {
+        // ① 链接优先：同一链接只保留一条记录（页面是 SPA 时标题会在渲染过程中变化，
+        //    把标题当主键会把一条视频拆成十几条）。
+        sqlite3_stmt* q = nullptr;
+        if (!url.empty() &&
+            sqlite3_prepare_v2(m->db, "SELECT id,COALESCE(content,''),COALESCE(title,'') FROM posts WHERE url=?1 LIMIT 1",
+                               -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, url.c_str(), -1, nullptr);
+            if (sqlite3_step(q) == SQLITE_ROW) {
+                id = sqlite3_column_int(q, 0);
+                old = ColStr(q, 1);
+                oldTitle = ColStr(q, 2);
+            }
+            sqlite3_finalize(q);
+        }
+        // ② 兜底：链接为空（或历史记录无链接）时按标题找
+        if (id == 0 &&
+            sqlite3_prepare_v2(m->db, "SELECT id,COALESCE(content,'') FROM posts WHERE title=?1 ORDER BY id DESC LIMIT 1",
+                               -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, title.c_str(), -1, nullptr);
+            if (sqlite3_step(q) == SQLITE_ROW) {
+                id = sqlite3_column_int(q, 0);
+                old = ColStr(q, 1);
+            }
+            sqlite3_finalize(q);
+        }
+    }
+    // 标题回写：碎片阶段抓到的短标题（如「00:03」「@作者」）会被后续完整描述覆盖
+    if (id > 0 && !title.empty() && title.size() > oldTitle.size() + 6) {
+        sqlite3_stmt* t = nullptr;
+        if (sqlite3_prepare_v2(m->db, "UPDATE posts SET title=?1 WHERE id=?2", -1, &t, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(t, 1, title.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_int(t, 2, id);
+            sqlite3_step(t);
+            sqlite3_finalize(t);
+        }
+    }
+    if (id == 0) {
+        // 还没有这条记录：中文正文以「标题 + 链接」开头，随后是页面文字/评论
+        std::string head = "标题：" + title + "\n链接：" + url + "\n\n";
+        if (!addPost(platform, title, "", url, head + block, "")) return false;
+        sqlite3_stmt* q2 = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT id FROM posts WHERE title=?1 AND url=?2 LIMIT 1",
+                               -1, &q2, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q2, 1, title.c_str(), -1, nullptr);
+            sqlite3_bind_text(q2, 2, url.c_str(), -1, nullptr);
+            if (sqlite3_step(q2) == SQLITE_ROW) id = sqlite3_column_int(q2, 0);
+            sqlite3_finalize(q2);
+        }
+        if (outId) *outId = id;
+        return true;
+    }
+    if (old.find(block) != std::string::npos) {   // 已有相同文本块 → 不重复追加
+        if (outId) *outId = id;
+        return false;
+    }
+    std::string merged = old.empty() ? block : (old + "\n" + block);
+    if (merged.size() > 400000) merged = merged.substr(merged.size() - 300000);   // 上限保护
+    sqlite3_stmt* u = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE posts SET content=?1 WHERE id=?2", -1, &u, nullptr) != SQLITE_OK)
+        return false;
+    sqlite3_bind_text(u, 1, merged.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(u, 2, id);
+    bool ok = sqlite3_step(u) == SQLITE_DONE;
+    sqlite3_finalize(u);
+    if (ok && outId) *outId = id;
+    return ok;
+}
+
+std::string AppCore::postContentByUrl(const std::string& url) {
+    if (!m || url.empty()) return "";
+    std::string out;
+    sqlite3_stmt* q = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT COALESCE(content,'') FROM posts WHERE url=?1 LIMIT 1", -1, &q, nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(q, 1, url.c_str(), -1, nullptr);
+        if (sqlite3_step(q) == SQLITE_ROW) out = ColStr(q, 0);
+        sqlite3_finalize(q);
+    }
+    return out;
+}
+
+std::string AppCore::postContentById(int id) {
+    if (!m || id <= 0) return "";
+    std::string out;
+    sqlite3_stmt* q = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT COALESCE(content,'') FROM posts WHERE id=?1", -1, &q, nullptr) == SQLITE_OK) {
+        sqlite3_bind_int(q, 1, id);
+        if (sqlite3_step(q) == SQLITE_ROW) out = ColStr(q, 0);
+        sqlite3_finalize(q);
+    }
+    return out;
+}

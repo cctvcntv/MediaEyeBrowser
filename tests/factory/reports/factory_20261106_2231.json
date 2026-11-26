@@ -1,0 +1,238 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-11-06 22:31:24",
+ "summary": {
+  "PASS": 15,
+  "FAIL": 1,
+  "WARN": 1,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "S",
+   "id": "S1",
+   "name": "编译零错误（build.bat）",
+   "status": "PASS",
+   "seconds": 25.92,
+   "evidence": {
+    "exit": 0,
+    "errors": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S2",
+   "name": "编译零警告",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "warnings": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S3",
+   "name": "DPI 缩放一致性（包装器内不得再出现 D()，历史头号缺陷类）",
+   "status": "PASS",
+   "seconds": 0.03,
+   "evidence": {
+    "double_scaled": 0,
+    "raw_physical_suspects": 0,
+    "top": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S4",
+   "name": "GDI 资源创建/释放配对",
+   "status": "PASS",
+   "seconds": 0.03,
+   "evidence": {
+    "create": 98,
+    "delete": 91,
+    "delete_object": 90,
+    "delta": 8,
+    "note": "Create 多于 Delete 属正常（缓存型刷子/字体常驻），差值需人工确认"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S5",
+   "name": "源码编码与行尾一致性（UTF-8 + LF）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "main.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 7668
+    },
+    "core.cpp": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 1764
+    },
+    "core.h": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 219
+    },
+    "panel/panel.html": {
+     "bom": false,
+     "utf8": true,
+     "crlf": 0,
+     "lines": 1826
+    }
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S6",
+   "name": "panel.html 内联 JS 语法校验",
+   "status": "PASS",
+   "seconds": 0.08,
+   "evidence": {
+    "scripts": 2,
+    "js_bytes": 54924
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S7",
+   "name": "危险 API 扫描（缓冲区/格式化/未判空）",
+   "status": "PASS",
+   "seconds": 0.08,
+   "evidence": {
+    "memcpy": 2,
+    "atoi": 4
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S8",
+   "name": "panel.html 资源引用与缓存键",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "refs": [
+     "logo.png"
+    ],
+    "cache_key_main": [
+     "20261106c"
+    ],
+    "cache_keys_html": []
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S9",
+   "name": "运行时资产完整性",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "MediaEyeBrowser.exe": 1896448,
+    "WebView2Loader.dll": 163680,
+    "app.ico": 106408,
+    "app.manifest": 1553,
+    "mediaeye.ini": 811,
+    "mediaeye.db": 4857856,
+    "panel/panel.html": 111911,
+    "panel/logo.png": 23410
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S10",
+   "name": "源码无调试残留（TODO/FIXME/printf 调试）",
+   "status": "PASS",
+   "seconds": 0.01,
+   "evidence": {
+    "todo": [],
+    "debug_calls": 0
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S11",
+   "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+   "status": "WARN",
+   "seconds": 20.4,
+   "evidence": {
+    "reason": "窗口无法前置抓帧（foreground=False, 被其它窗口遮挡）；请在前台空桌面时重跑 S11，或直接以 F12 用例核对图标几何"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S12",
+   "name": "预警气泡不画系统大图标（dwInfoFlags = NIIF_NONE）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "dwInfoFlags": "NIIF_NONE",
+    "title_keeps_warn_char": true,
+    "manual_probe": "tests/factory/_probe_balloon.py（NIIF_WARNING vs NIIF_NONE 对照截图）"
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S13",
+   "name": "移动 UA 追加手机视口模拟（480 宽 / mobile=true / 触摸），非移动 UA 清除",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "hook": "NavigationCompleted",
+    "viewport": "480 x window-h",
+    "touch": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S14",
+   "name": "更多收藏面板双缓冲绘制（消除重绘闪烁）",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "double_buffered": true,
+    "erase_on_invalidate": false
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S15",
+   "name": "收藏栏 hover 不闪：收藏项自绘铺底 + 抑制擦背景 + 提示窗去白闪",
+   "status": "PASS",
+   "seconds": 0.0,
+   "evidence": {
+    "chip_fill": true,
+    "erase_suppressed": true,
+    "tip_no_erase": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S16",
+   "name": "自动浏览 / 浏览方案 / 录制回放 已彻底下线（源码守卫 + 任务引擎仍在）",
+   "status": "PASS",
+   "seconds": 0.01,
+   "evidence": {
+    "dead_symbols": 27,
+    "navs": 10,
+    "task_engine": true
+   }
+  },
+  {
+   "dim": "S",
+   "id": "S17",
+   "name": "平台识别：知名站点专名 + 未知回落通用 + 最长后缀优先",
+   "status": "FAIL",
+   "seconds": 0.0,
+   "evidence": {
+    "error": "AssertionError: PlatZh 未回落通用",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 403, in s17\n    assert 'if (p.empty() || p == \"generic\") return L\"通用\";' in core, 'PlatZh 未回落通用'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: PlatZh 未回落通用\n"
+   }
+  }
+ ]
+}

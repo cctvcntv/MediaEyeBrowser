@@ -1,0 +1,59 @@
+{
+ "case": "P5",
+ "name": "重复保存相同收藏的行为一致性",
+ "dim": "P",
+ "error": "NameError: name 'WM_SETTEXT' is not defined",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t5_perf.py\", line 95, in p5\n    Q.u32.SendMessageW(eds[0]['hwnd'], WM_SETTEXT, 0, Q.ctypes.c_wchar_p('QA幂等书签'))\n                                       ^^^^^^^^^^\nNameError: name 'WM_SETTEXT' is not defined\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_P5.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 51,
+  "gdi": 80,
+  "user": 135,
+  "mem_mb": 55.8,
+  "tops": [
+   [
+    "MEBmDlgClass",
+    "添加收藏",
+    [
+     1412,
+     837,
+     2427,
+     1462
+    ]
+   ],
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ],
+   [
+    "QQPinyinStatusWndTSF",
+    "",
+    [
+     51,
+     2070,
+     323,
+     2278
+    ]
+   ]
+  ]
+ }
+}

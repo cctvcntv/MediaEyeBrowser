@@ -1,0 +1,7 @@
+{
+ "case": "S11",
+ "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+ "dim": "S",
+ "error": "AssertionError: 宽度不是自顶向下增长 → 不是三角形（剖面 [4, 8, 8, 10, 10, 12, 10, 12, 12, 12, 12, 10, 12, 10, 12, 10, 12, 12, 12, 14, 14, 16, 12, 12, 10, 17, 17, 17, 17, 15, 17, 15, 17, 15, 17, 17, 17, 17, 10, 12, 10, 10, 10, 50, 50, 50, 46, 42]）",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 274, in s11\n    assert monotone, '宽度不是自顶向下增长 → 不是三角形（剖面 %s）' % prof\n           ^^^^^^^^\nAssertionError: 宽度不是自顶向下增长 → 不是三角形（剖面 [4, 8, 8, 10, 10, 12, 10, 12, 12, 12, 12, 10, 12, 10, 12, 10, 12, 12, 12, 14, 14, 16, 12, 12, 10, 17, 17, 17, 17, 15, 17, 15, 17, 15, 17, 17, 17, 17, 10, 12, 10, 10, 10, 50, 50, 50, 46, 42]）\n"
+}

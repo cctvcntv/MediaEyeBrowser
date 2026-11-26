@@ -1,0 +1,11 @@
+2010 控件数 = 1
+    Edit (405, 88, 3400, 138) vis True text=''
+主窗前台 = True | focus=9372706 active=9372706
+WM_APP_UAB 后 text=''
+WM_SETTEXT 后 text=''  （读回为空则说明控件收不到/被清）
+
+>>> 点收藏项 抖音 → 等 15s
+点击后 text=''
+再 WM_APP_UAB 后 text=''
+焦点: focus=14353832 active=9372706
+history 末 2 条: [('https://www.douyin.com', '抖音精选电脑版 - 抖音旗下优质视频平台', 'douyin'), ('https://www.bilibili.com', '哔哩哔哩 (゜-゜)つロ 干杯~-bilibili', 'bilibili')]

@@ -1,0 +1,7 @@
+{
+ "case": "S11",
+ "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+ "dim": "S",
+ "error": "KeyError: 5090",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 233, in s11\n    crop, rows = grab(5090, 's11_collapsed')       # 收起：空心三角\n                 ~~~~^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 216, in grab\n    r = rect(kids()[cid])\n             ~~~~~~^^^^^\nKeyError: 5090\n"
+}

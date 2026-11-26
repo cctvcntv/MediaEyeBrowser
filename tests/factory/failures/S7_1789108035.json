@@ -1,0 +1,7 @@
+{
+ "case": "S7",
+ "name": "危险 API 扫描（缓冲区/格式化/未判空）",
+ "dim": "S",
+ "error": "AssertionError: 存在危险 API: {'sprintf': 3}",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 142, in s7\n    assert not risky, '存在危险 API: %s' % risky\n           ^^^^^^^^^\nAssertionError: 存在危险 API: {'sprintf': 3}\n"
+}

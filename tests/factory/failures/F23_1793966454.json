@@ -1,0 +1,39 @@
+{
+ "case": "F23",
+ "name": "工作台实时信息命令链路（分页/单条删除/加入预警/一键清空）",
+ "dim": "F",
+ "error": "IntegrityError: UNIQUE constraint failed: posts.id",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 627, in f23\n    pid, ptitle = row\n           ^^^^^^^^^^\nAssertionError: post_del 未生效\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 645, in f23\n    time.sleep(2.5)\n    assert Q.db_count('posts') == 0, 'post_clear 未清空'\nsqlite3.IntegrityError: UNIQUE constraint failed: posts.id\n",
+ "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F23.png",
+ "dump": {
+  "title": "安全浏览器",
+  "rect": [
+   0,
+   0,
+   3840,
+   2300
+  ],
+  "client": [
+   3840,
+   2300
+  ],
+  "zoomed": true,
+  "iconic": false,
+  "controls": 71,
+  "gdi": 72,
+  "user": 111,
+  "mem_mb": 60.1,
+  "tops": [
+   [
+    "MediaEyeBrowserClass",
+    "安全浏览器",
+    [
+     0,
+     0,
+     3840,
+     2300
+    ]
+   ]
+  ]
+ }
+}

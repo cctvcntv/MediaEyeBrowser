@@ -1,0 +1,89 @@
+{
+ "title": "MediaEyeBrowser 出厂测试报告",
+ "time": "2026-09-11 18:56:14",
+ "summary": {
+  "PASS": 2,
+  "FAIL": 1,
+  "WARN": 0,
+  "SKIP": 0
+ },
+ "results": [
+  {
+   "dim": "F",
+   "id": "F3",
+   "name": "关键控件清单完整性",
+   "status": "PASS",
+   "seconds": 1.88,
+   "evidence": {
+    "present": 23,
+    "total_controls": 44
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F5",
+   "name": "点收藏栏站点 → 新建浏览标签并加载（history 落库）",
+   "status": "PASS",
+   "seconds": 12.34,
+   "evidence": {
+    "item": "抖音",
+    "history": [
+     273,
+     274
+    ],
+    "latest": [
+     "https://www.douyin.com/jingxuan",
+     "抖音精选电脑版 - 抖音旗下优质视频平台",
+     "douyin"
+    ],
+    "webviews": [
+     3,
+     3
+    ]
+   }
+  },
+  {
+   "dim": "F",
+   "id": "F20",
+   "name": "刷抖音 → 实时信息采集质量（标题须为视频文案，非作者昵称）",
+   "status": "FAIL",
+   "seconds": 42.13,
+   "evidence": {
+    "error": "NameError: name 're' is not defined",
+    "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ^^^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t2_func.py\", line 521, in f20\n    nick = re.compile(r'^[\\u4e00-\\u9fa5A-Za-z0-9_·\\-\\s]{1,12}$')\n           ^^\nNameError: name 're' is not defined\n",
+    "screenshot": "D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\shots\\fail_F20.png",
+    "dump": {
+     "title": "安全浏览器",
+     "rect": [
+      0,
+      0,
+      3840,
+      2300
+     ],
+     "client": [
+      3840,
+      2300
+     ],
+     "zoomed": true,
+     "iconic": false,
+     "controls": 61,
+     "gdi": 71,
+     "user": 131,
+     "mem_mb": 59.4,
+     "tops": [
+      [
+       "MediaEyeBrowserClass",
+       "安全浏览器",
+       [
+        0,
+        0,
+        3840,
+        2300
+       ]
+      ]
+     ]
+    }
+   }
+  }
+ ]
+}
