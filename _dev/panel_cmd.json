@@ -1,1 +1,1 @@
-{"cmd": "panel_eval", "params": {"js": "switchPage('work')"}}
+{"cmd": "open_url", "params": {"url": "https://www.toutiao.com/", "platform": "toutiao"}}

@@ -23,6 +23,7 @@
 .opbtn{background:none;border:0;padding:0 2px;color:inherit;opacity:.7;cursor:pointer;font:inherit;line-height:1}
 .opbtn:hover{opacity:1}
 .opbtn:focus-visible{outline:var(--focus-w) solid var(--focus-ring);outline-offset:var(--focus-off);border-radius:4px}
+.bmtree-item:focus-within .ops,.bm-row:focus-within .ops{opacity:1}
 .nav:focus-visible, .bmtree-item:focus-visible, .bmcrumb .up:focus-visible{
   outline:var(--focus-w) solid var(--focus-ring); outline-offset:var(--focus-off);
 }
@@ -1241,8 +1242,8 @@ function renderKw() {
       '<span style="background:' + pmc + '22;color:' + pmc + ';border-radius:7px;padding:0 6px;font-size:11px">' + esc(pm) + '</span>' +
       '<span style="background:' + sevCol(lv) + ';color:#fff;border-radius:7px;padding:0 6px;font-size:11px">Lv' + lv + '</span>' +
       '<button data-op="tg" class="sm ' + (on ? 'ghost' : '') + '" style="font-size:11px;padding:0 6px">' + (on ? '停用' : '启用') + '</button>' +
-      '<button type="button" data-op="ed" class="opbtn" aria-label="修改 ' + esc(it.word || '该词') + ' 的平台或等级">✎</button>' +
-      '<button type="button" data-op="dl" class="opbtn" aria-label="删除 ' + esc(it.word || '该词') + '">✕</button>';
+      '<button type="button" data-op="ed" class="opbtn" aria-label="修改 ' + esc(k.word) + ' 的平台或等级">✎</button>' +
+      '<button type="button" data-op="dl" class="opbtn" aria-label="删除 ' + esc(k.word) + '">✕</button>';
     el.querySelector('[data-op="tg"]').onclick = () => { call('kw_update', {id: k.id, enabled: on ? '0' : '1'}); setTimeout(() => call('kw_list'), 130); };
     el.querySelector('[data-op="ed"]').onclick = () => {
       const pl = prompt('生效平台（留空 = 全部平台；可填 douyin / xiaohongshu / weibo / bilibili / kuaishou / zhihu / toutiao / baidu / tieba / netease 或其它域名）', kp);
@@ -1998,12 +1999,23 @@ function renderLoginWall(d) {
       el.dataset.kb = '1';
       if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
       // 注意：不要给容器加 role="button" —— 该角色会把内部操作按钮从无障碍树里吞掉（AX 实测过）
-      if (!el.hasAttribute('role')) el.setAttribute('role', el.classList.contains('bmtree-item') ? 'treeitem' : 'link');
+      // 容器不设交互角色（treeitem 缺 role=tree 祖先会被浏览器丢弃成无名 generic）；
+      // nav 用 link 语义，书签夹/面包屑只保留 tabindex + aria-label
+      if (!el.hasAttribute('role')) {
+        if (el.classList.contains('nav')) el.setAttribute('role', 'link');
+        else if (!el.hasAttribute('aria-label')) {
+          const nm = (el.querySelector('span') && el.querySelector('span').textContent || '').trim();
+          if (nm) el.setAttribute('aria-label', nm);
+        }
+      }
     });
   }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
-    var el = e.target && e.target.closest ? e.target.closest('.nav[data-p],.bmtree-item,.bmcrumb .up') : null;
+    var t = e.target;
+    // 焦点在真正的按钮/操作符上时，交给它自己处理：容器不得劫持（否则「重命名」会变成「进入文件夹」）
+    if (t && t.closest && t.closest('button,[data-op],input,select,textarea')) return;
+    var el = t && t.closest ? t.closest('.nav[data-p],.bmtree-item,.bmcrumb .up') : null;
     if (!el) return;
     e.preventDefault();
     el.click();

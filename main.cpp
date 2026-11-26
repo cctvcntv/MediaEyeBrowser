@@ -14,6 +14,7 @@
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "winhttp.lib")
 #include <ws2tcpip.h>
+#include <windowsx.h>   // GET_X_LPARAM/GET_Y_LPARAM（标签条滚轮/双击定位）
 #include <cstdarg>   // XTrace 可变参数诊断
 #include <string>
 #include <vector>
@@ -1542,6 +1543,52 @@ static void UpdateAddressBar();
 static void DetectLogin(ICoreWebView2* wv, const std::string& platform, const std::string& url);
 static void EnableHover(HWND h);  // 按钮 hover 微动效（定义于文件后部）
 
+// Chrome 交互所需的前置声明与消息（定义见文件后部）
+#ifndef WM_APP_CLOSE_TAB
+#define WM_APP_CLOSE_TAB (WM_APP + 15)
+#endif
+static void FocusAddressBar(bool selectAll);
+static void AttachTabMouse(HWND btn);
+static BrowserTab* ActiveTab();
+static void CreateTab(const std::wstring& url, const std::string& platform, int bmId, bool hidden);
+// platformHomeUrl 已在 core.h 声明（外部链接），此处不再重复声明
+
+// ---- Chrome 风格网页内快捷键：Ctrl+L/T/W/R（WebView2 AcceleratorKeyPressed）----
+struct AccelKeyHandler : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
+                                             ICoreWebView2AcceleratorKeyPressedEventHandler> {
+    IFACEMETHODIMP Invoke(ICoreWebView2Controller* sender, ICoreWebView2AcceleratorKeyPressedEventArgs* args) override {
+        if (!args) return S_OK;
+        COREWEBVIEW2_KEY_EVENT_KIND kind;
+        if (FAILED(args->get_KeyEventKind(&kind)) || kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN) return S_OK;
+        UINT vk = 0;
+        if (FAILED(args->get_VirtualKey(&vk))) return S_OK;
+        const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+        if (!ctrl) return S_OK;
+        if (vk == 'L') {                                  // 聚焦地址栏（全选）
+            bool handled = g_addrEdit != nullptr;
+            if (handled) { FocusAddressBar(true); args->put_Handled(TRUE); }
+            return S_OK;
+        }
+        if (vk == 'T') {                                  // 新建标签页
+            CreateTab(u8to16(platformHomeUrl(AppCore::inst().activePlatform)), "", 0, false);
+            args->put_Handled(TRUE);
+            return S_OK;
+        }
+        if (vk == 'W') {                                  // 关闭当前标签页
+            if (g_activeTab >= 0 && g_activeTab < (int)g_tabs.size()) {
+                PostMessageW(g_hwnd, WM_APP_CLOSE_TAB, (WPARAM)g_tabs[g_activeTab].id, 0);
+                args->put_Handled(TRUE);
+            }
+            return S_OK;
+        }
+        if (vk == 'R') {                                  // 重新加载
+            if (BrowserTab* t = ActiveTab()) if (t->webview) { t->webview->Reload(); args->put_Handled(TRUE); }
+            return S_OK;
+        }
+        return S_OK;
+    }
+};
+
 // 按标签 id 找索引
 static int TabIndexById(int id) {
     for (size_t i = 0; i < g_tabs.size(); i++)
@@ -1557,7 +1604,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112k";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112l";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -1650,6 +1697,7 @@ static void CreateTab(const std::wstring& url, const std::string& platform = "",
                         if (hb) InvalidateRect(hb, nullptr, TRUE);
                     }).Get(), nullptr);
                 // 2.4) 数据接口嗅探（推荐流/搜索页「每条不漏」）：document-start 注入
+                t.controller->add_AcceleratorKeyPressed(Make<AccelKeyHandler>().Get(), nullptr);   // Ctrl+L/T/W/R
                 t.webview->AddScriptToExecuteOnDocumentCreated(FeedSniffJs().c_str(),
                     Make<DocScriptHandler>([](HRESULT, LPCWSTR) {}).Get());
                 HookNetworkSniffer(t.webview.Get(), tabId);      // 响应层嗅探：页面 JS 绕不过去
@@ -1877,6 +1925,7 @@ static void RefreshTabBar() {
                                  x, 0, w - 28, 30, g_hwnd, (HMENU)(INT_PTR)(3000 + i), nullptr, nullptr);
         SendMessageW(btn, WM_SETFONT, (WPARAM)UiFont(), TRUE);
         EnableHover(btn);
+        AttachTabMouse(btn);                    // Chrome 风格：中键关闭 / 右键菜单
         // 标签右侧关闭按钮（与标签同底色一体，自绘画 ✕）
         HWND cx = CW(L"BUTTON", L"",
                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
@@ -3087,6 +3136,7 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
 // ---------------- 收藏按钮右键（修改/删除/复制菜单） ----------------
 #define WM_APP_BM_MENU (WM_APP + 14)
 #define WM_APP_CLOSE_TAB (WM_APP + 15)  // 延迟关闭标签（避免点击中的按钮被销毁）
+#define WM_APP_TAB_MENU  (WM_APP + 35)  // 右键标签 → Chrome 风格标签菜单（wp=标签索引）
 // 收藏栏拖拽排序状态
 static int  g_dragBmId = 0;        // 被拖 bookmark id（0=无）
 static int  g_dragStartX = 0;      // 按下时按钮内 x
@@ -3144,6 +3194,29 @@ static void FinishBookmarkDrag() {
         AppCore::inst().moveBookmark(re[i].id, i);
     RefreshBookmarkBar();
     PushState();
+}
+
+// ---- Chrome 风格标签交互：中键关闭、右键菜单（标签按钮子类化）----
+static WNDPROC g_tabBtnOrigProc = nullptr;
+static void FocusAddressBar(bool selectAll);
+static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    int idx = GetDlgCtrlID(h) - 3000;            // 标签按钮 id = 3000 + index
+    if (m == WM_MBUTTONUP && idx >= 0 && idx < (int)g_tabs.size()) {
+        PostMessageW(g_hwnd, WM_APP_CLOSE_TAB, (WPARAM)g_tabs[idx].id, 0);   // 中键关闭
+        return 0;
+    }
+    if (m == WM_RBUTTONUP && idx >= 0 && idx < (int)g_tabs.size()) {
+        PostMessageW(g_hwnd, WM_APP_TAB_MENU, (WPARAM)idx, 0);               // 右键标签菜单
+        return 0;
+    }
+    return g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
+}
+static void AttachTabMouse(HWND btn) {
+    if (!btn) return;
+    WNDPROC cur = (WNDPROC)GetWindowLongPtrW(btn, GWLP_WNDPROC);
+    if (cur == TabBtnProc) return;
+    if (!g_tabBtnOrigProc) g_tabBtnOrigProc = cur;
+    SetWindowLongPtrW(btn, GWLP_WNDPROC, (LONG_PTR)TabBtnProc);
 }
 
 static LRESULT CALLBACK BmBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
@@ -4122,8 +4195,21 @@ static void BmPanelShowOverflow(RECT anchor) {
     BmPanelOpen(kids, anchor);
 }
 
+static LRESULT CALLBACK AddrEditProc(HWND h, UINT m, WPARAM w, LPARAM l);   // 定义见文件后部
+extern WNDPROC g_origEditProc;                                             // 原始 EDIT 窗口过程（定义见后部）
+
+// 保证地址栏子类化始终生效（控件若被重建、换主题后 WndProc 会丢，Esc/Alt+Enter 随之失效）
+static void EnsureAddrSubclass() {
+    if (!g_addrEdit) return;
+    WNDPROC cur = (WNDPROC)GetWindowLongPtrW(g_addrEdit, GWLP_WNDPROC);
+    if (cur == AddrEditProc) return;
+    if (cur) g_origEditProc = cur;
+    SetWindowLongPtrW(g_addrEdit, GWLP_WNDPROC, (LONG_PTR)AddrEditProc);
+}
+
 static void UpdateAddressBar() {
     if (!g_addrEdit) return;
+    EnsureAddrSubclass();
     if (BrowserTab* t = ActiveTab(); t && t->webview) {
         LPWSTR uri = nullptr;
         if (SUCCEEDED(t->webview->get_Source(&uri)) && uri) {
@@ -4136,7 +4222,8 @@ static void UpdateAddressBar() {
         }
     }
 }
-static void UpdateAddressBarForce() {  // 导航命令后强制刷新（无视焦点）
+static void UpdateAddressBarForce() {
+    EnsureAddrSubclass();  // 导航命令后强制刷新（无视焦点）
     if (!g_addrEdit) return;
     if (BrowserTab* t = ActiveTab(); t && t->webview) {
         LPWSTR uri = nullptr;
@@ -4150,13 +4237,51 @@ static void UpdateAddressBarForce() {  // 导航命令后强制刷新（无视�
 
 static WNDPROC g_origEditProc = nullptr;
 static LRESULT CALLBACK AddrEditProc(HWND h, UINT m, WPARAM w, LPARAM l) {
-    if (m == WM_KEYDOWN && w == VK_RETURN) { SendMessageW(g_hwnd, WM_COMMAND, ID_BTN_GO, 0); return 0; }
+    if (m == WM_KEYDOWN && w == VK_RETURN) {
+        // Chrome 行为：Alt+Enter = 在新标签页打开；Enter = 当前标签打开
+        if (GetKeyState(VK_MENU) & 0x8000) {
+            wchar_t buf[2048] = {};
+            GetWindowTextW(h, buf, 2048);
+            std::wstring u = buf;
+            if (!u.empty() && u.find(L"://") == std::wstring::npos && u.find(L'.') != std::wstring::npos)
+                u = L"https://" + u;
+            if (!u.empty()) { CreateTab(u, ""); SetConsoleMode(false); }
+            return 0;
+        }
+        SendMessageW(g_hwnd, WM_COMMAND, ID_BTN_GO, 0);
+        return 0;
+    }
+    if (m == WM_KEYDOWN && w == VK_ESCAPE) {
+        // Chrome 行为：Esc 放弃编辑，还原为当前页面地址并回到网页
+        // 注意：UpdateAddressBar() 在"地址栏正在编辑"时会主动跳过，所以这里必须直接回填
+        std::wstring cur;
+        if (BrowserTab* t = ActiveTab()) {
+            cur = t->url;
+            if (cur.empty() && t->webview) {           // tab.url 未回填时读页面真实 Source
+                LPWSTR src = nullptr;
+                if (SUCCEEDED(t->webview->get_Source(&src)) && src) { cur = src; CoTaskMemFree(src); }
+            }
+        }
+        SetWindowTextW(h, cur.c_str());
+        SendMessageW(h, EM_SETSEL, 0, 0);
+        if (BrowserTab* t2 = ActiveTab()) if (t2->controller) t2->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+        return 0;
+    }
     if (m == WM_KILLFOCUS) UpdateAddressBar();  // 离开地址栏时刷新为实际 URL
     LRESULT r = CallWindowProcW(g_origEditProc, h, m, w, l);
     // 不再使用窗口区域做圆角：区域只裁剪本窗口，父窗绘制被"子的矩形"裁剪 → 切换主题/重绘后
     // 角上会残留上一次的颜色（用户现象：启动是胶囊、随后变四边形）。改为父窗自绘胶囊底 + 本控件
     // 内缩绘制在同色胶囊之上（见 WM_PAINT 与 SetLayout）。
     return r;
+}
+
+// Chrome 行为：Ctrl+L / F6 → 聚焦地址栏并全选
+static void FocusAddressBar(bool selectAll) {
+    if (!g_addrEdit) return;
+    SetConsoleMode(false);
+    UpdateAddressBar();
+    SetFocus(g_addrEdit);
+    if (selectAll) SendMessageW(g_addrEdit, EM_SETSEL, 0, -1);
 }
 
 // ---------------- 布局（控制台/浏览互斥 + 右栏实时流） ----------------
@@ -8663,6 +8788,56 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
         }
         return 0;
+    }
+    case WM_APP_TAB_MENU: {          // 右键标签：重新加载 / 复制 / 关闭 / 关闭其他 / 关闭右侧
+        int idx = (int)wp;
+        if (idx < 0 || idx >= (int)g_tabs.size()) return 0;
+        POINT pt; GetCursorPos(&pt);
+        HMENU m = CreatePopupMenu();
+        AppendMenuW(m, MF_STRING, 1, L"重新加载");
+        AppendMenuW(m, MF_STRING, 2, L"复制标签页");
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(m, MF_STRING, 3, L"关闭标签页");
+        AppendMenuW(m, MF_STRING, 4, L"关闭其他标签页");
+        AppendMenuW(m, MF_STRING, 5, L"关闭右侧标签页");
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);
+        DestroyMenu(m);
+        if (r == 1) { if (g_tabs[idx].webview) g_tabs[idx].webview->Reload(); }
+        else if (r == 2) { CreateTab(g_tabs[idx].url, g_tabs[idx].platform, g_tabs[idx].bmId); SetConsoleMode(false); }
+        else if (r == 3) { PostMessageW(g_hwnd, WM_APP_CLOSE_TAB, (WPARAM)g_tabs[idx].id, 0); }
+        else if (r == 4) {
+            std::vector<int> ids;
+            for (size_t i = 0; i < g_tabs.size(); i++) if ((int)i != idx && !g_tabs[i].hidden) ids.push_back(g_tabs[i].id);
+            for (int id : ids) PostMessageW(g_hwnd, WM_APP_CLOSE_TAB, (WPARAM)id, 0);
+        } else if (r == 5) {
+            std::vector<int> ids;
+            for (size_t i = idx + 1; i < g_tabs.size(); i++) if (!g_tabs[i].hidden) ids.push_back(g_tabs[i].id);
+            for (int id : ids) PostMessageW(g_hwnd, WM_APP_CLOSE_TAB, (WPARAM)id, 0);
+        }
+        return 0;
+    }
+    case WM_MOUSEWHEEL: {            // 光标在标签条上：滚轮切换上一个/下一个标签（Chrome 行为）
+        POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        ScreenToClient(g_hwnd, &pt);
+        if (pt.y < D(30) && g_tabs.size() > 1) {
+            int dir = GET_WHEEL_DELTA_WPARAM(wp) > 0 ? -1 : 1;
+            int n = (int)g_tabs.size();
+            for (int step = 1; step <= n; step++) {
+                int nx = ((g_activeTab + dir * step) % n + n) % n;
+                if (!g_tabs[nx].hidden) { g_activeTab = nx; break; }
+            }
+            if (g_activeTab >= 0 && g_activeTab < n) {
+                for (int i = 0; i < n; i++) if (g_tabs[i].controller) g_tabs[i].controller->put_IsVisible(i == g_activeTab ? TRUE : FALSE);
+                SetConsoleMode(false); RefreshTabBar(); SetLayout(); UpdateAddressBar();
+            }
+            return 0;
+        }
+        break;
+    }
+    case WM_LBUTTONDBLCLK: {         // 标签条空白处双击：新建标签页（Chrome 行为）
+        POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        if (pt.y < D(30)) { CreateTab(u8to16(platformHomeUrl(AppCore::inst().activePlatform))); SetConsoleMode(false); return 0; }
+        break;
     }
     case WM_APP_CLOSE_TAB:
         // 按标签 id 定位关闭（延迟执行：按钮消息已处理完，安全销毁重建）
