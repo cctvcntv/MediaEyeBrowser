@@ -1,1 +1,1 @@
-{"cmd": "md_play", "params": {"content": "[{\"type\": \"scroll\", \"dx\": 0, \"dy\": 950, \"time\": 0.3}]"}}
+{"cmd": "panel_eval", "params": {"js": "(()=>{const ids=['work','stream','alerts','analysis','accounts','tasks','monitor','autokb','settings','bookmarks','history'];return ids.filter(i=>document.getElementById('p-'+i)).length+'/'+ids.length})()"}}

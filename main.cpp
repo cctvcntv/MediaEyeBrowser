@@ -1557,7 +1557,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112g";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112i";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -5065,6 +5065,8 @@ static void PanelProbeOrHeal(const char* why) {
 
 static void PanelWatchdogTick() {
     if (!g_consoleMode) return;
+    // C3 空闲零成本：窗口最小化/不可见时不发心跳、不探活（可见时下一拍自然恢复）
+    if (IsIconic(g_hwnd) || !IsWindowVisible(g_hwnd)) return;
     if (!g_panelWebview) {
         if (g_panelInited) g_panelInited = false;
         PanelHeal("watchdog: no webview");

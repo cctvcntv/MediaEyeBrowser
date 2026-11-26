@@ -44,3 +44,5 @@ _dev/bak_*/
 _dev/*.png
 _dev/*.db
 tests/reports/*.png
+tests/factory/_panel_probe.html
+tests/factory/_panel_check.js

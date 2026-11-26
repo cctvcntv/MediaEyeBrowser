@@ -16,6 +16,29 @@
   --nv1:rgba(34,211,238,.16); --nv2:rgba(139,92,246,.10); --nv3:rgba(34,211,238,.35);
   --thinline:rgba(38,48,74,.55); --scroll:#2a3550;
   --sh:rgba(0,0,0,.5);
+  /* —— 交互状态令牌（P1 新增；颜色随主题自动继承 --acc，保证暗色/高对比可见）—— */
+  --focus-ring:var(--txt); --focus-w:2px; --focus-off:2px; --focus-halo-w:1px;
+  --dur-fast:120ms; --disabled-op:.55; --disabled-sat:.65; --dur-none:.01ms;
+}
+/* ===== P3 · 空闲零成本（C3）：文档不可见时暂停一切动画，避免后台重绘 ===== */
+body.doc-hidden *,body.doc-hidden *::before,body.doc-hidden *::after{animation-play-state:paused !important}
+/* ===== P1 · 交互状态完整性（C6/C7）：键盘焦点必须可见，且不依赖 hover ===== */
+:where(button,a,input,select,textarea,[tabindex]){transition:outline-color var(--dur-fast) ease,box-shadow var(--dur-fast) ease;}
+:where(button,a,input,select,textarea,[tabindex]):focus-visible{
+  outline:var(--focus-w) solid var(--focus-ring);
+  outline-offset:var(--focus-off);
+  border-radius:inherit;
+}
+/* 焦点环外再留一圈底色描边，保证在任何底色/渐变上轮廓清晰（宽度取自 --focus-halo-w） */
+:where(button,a):focus-visible{box-shadow:0 0 0 var(--focus-halo-w) var(--bg0);}
+/* disabled 必须与 default 可区分（C7/B3）：降透明度 + 去饱和度 + 禁用光标 */
+:where(button,input,select,textarea):disabled{
+  opacity:var(--disabled-op); filter:saturate(var(--disabled-sat)); cursor:not-allowed;
+}
+/* 尊重系统「减少动效」（C2/B5/D6） */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:var(--dur-none) !important;animation-iteration-count:1 !important;
+    transition-duration:var(--dur-none) !important;scroll-behavior:auto !important}
 }
 [data-theme="d1"]{
   --bg0:#0b1526; --bg1:#12203a; --bg2:#1a2c4c; --line:#2b4268;
@@ -1966,6 +1989,13 @@ function renderLoginWall(d) {
   showToast('⚠ ' + (d.name || d.platform) + ' 需要登录，已提示「打开登录页」');
 }
 
+/* P3：窗口最小化/切到后台时暂停动画（配合 CSS body.doc-hidden） */
+(function () {
+  function sync() { document.body.classList.toggle('doc-hidden', document.hidden); }
+  document.addEventListener('visibilitychange', sync);
+  sync();
+})();
+
 /* ---------- 各平台采集成功率（入库 ÷ 平台给出条数） ---------- */
 const ING_PLAT = { douyin:'抖音', kuaishou:'快手', bilibili:'B站', xiaohongshu:'小红书', weibo:'微博',
                    zhihu:'知乎', toutiao:'头条', tieba:'百度贴吧', baidu:'百度', generic:'通用' };
@@ -2437,10 +2467,10 @@ function mdStepRow(s, i) {
     <td><select data-i="${i}" data-k="type" style="width:100%">${opts}</select></td>
     <td>${xCell}</td><td>${yCell}</td><td>${pCell}</td><td>${eCell}</td><td>${tCell}</td><td>${durCell}</td>
     <td style="white-space:nowrap">
-      <button class="sm ghost" data-md="up" data-i="${i}" title="上移">↑</button>
-      <button class="sm ghost" data-md="down" data-i="${i}" title="下移">↓</button>
-      <button class="sm ghost" data-md="dup" data-i="${i}" title="复制">⧉</button>
-      <button class="sm danger" data-md="del" data-i="${i}" title="删除">✕</button>
+      <button class="sm ghost" data-md="up" data-i="${i}" title="上移" aria-label="上移该动作">↑</button>
+      <button class="sm ghost" data-md="down" data-i="${i}" title="下移" aria-label="下移该动作">↓</button>
+      <button class="sm ghost" data-md="dup" data-i="${i}" title="复制" aria-label="复制该动作">⧉</button>
+      <button class="sm danger" data-md="del" data-i="${i}" title="删除" aria-label="删除该动作">✕</button>
     </td></tr>`;
 }
 

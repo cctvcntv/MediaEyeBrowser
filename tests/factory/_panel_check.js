@@ -1053,6 +1053,13 @@ function renderLoginWall(d) {
   showToast('⚠ ' + (d.name || d.platform) + ' 需要登录，已提示「打开登录页」');
 }
 
+/* P3：窗口最小化/切到后台时暂停动画（配合 CSS body.doc-hidden） */
+(function () {
+  function sync() { document.body.classList.toggle('doc-hidden', document.hidden); }
+  document.addEventListener('visibilitychange', sync);
+  sync();
+})();
+
 /* ---------- 各平台采集成功率（入库 ÷ 平台给出条数） ---------- */
 const ING_PLAT = { douyin:'抖音', kuaishou:'快手', bilibili:'B站', xiaohongshu:'小红书', weibo:'微博',
                    zhihu:'知乎', toutiao:'头条', tieba:'百度贴吧', baidu:'百度', generic:'通用' };
@@ -1524,10 +1531,10 @@ function mdStepRow(s, i) {
     <td><select data-i="${i}" data-k="type" style="width:100%">${opts}</select></td>
     <td>${xCell}</td><td>${yCell}</td><td>${pCell}</td><td>${eCell}</td><td>${tCell}</td><td>${durCell}</td>
     <td style="white-space:nowrap">
-      <button class="sm ghost" data-md="up" data-i="${i}" title="上移">↑</button>
-      <button class="sm ghost" data-md="down" data-i="${i}" title="下移">↓</button>
-      <button class="sm ghost" data-md="dup" data-i="${i}" title="复制">⧉</button>
-      <button class="sm danger" data-md="del" data-i="${i}" title="删除">✕</button>
+      <button class="sm ghost" data-md="up" data-i="${i}" title="上移" aria-label="上移该动作">↑</button>
+      <button class="sm ghost" data-md="down" data-i="${i}" title="下移" aria-label="下移该动作">↓</button>
+      <button class="sm ghost" data-md="dup" data-i="${i}" title="复制" aria-label="复制该动作">⧉</button>
+      <button class="sm danger" data-md="del" data-i="${i}" title="删除" aria-label="删除该动作">✕</button>
     </td></tr>`;
 }
 
