@@ -18,8 +18,11 @@
   --sh:rgba(0,0,0,.5);
   /* —— 交互状态令牌（P1 新增；颜色随主题自动继承 --acc，保证暗色/高对比可见）—— */
   --focus-ring:var(--txt); --focus-w:2px; --focus-off:2px;
-  --dur-fast:120ms; --disabled-op:.55; --disabled-sat:.65;
+  --dur-fast:120ms; --dur-base:180ms; --dur-press:80ms; --disabled-op:.55; --disabled-sat:.65;
 }
+.opbtn{background:none;border:0;padding:0 2px;color:inherit;opacity:.7;cursor:pointer;font:inherit;line-height:1}
+.opbtn:hover{opacity:1}
+.opbtn:focus-visible{outline:var(--focus-w) solid var(--focus-ring);outline-offset:var(--focus-off);border-radius:4px}
 .nav:focus-visible, .bmtree-item:focus-visible, .bmcrumb .up:focus-visible{
   outline:var(--focus-w) solid var(--focus-ring); outline-offset:var(--focus-off);
 }
@@ -218,7 +221,7 @@ body{background:var(--bg0);color:var(--txt);font:14px/1.55 "Microsoft YaHei UI",
 .brand .logo img{width:100%;height:100%;display:block;object-fit:cover}
 .brand b{font-size:13px;letter-spacing:.2px;line-height:1.25}
 .brand small{display:block;color:var(--dim);font-size:11px;font-weight:400}
-.nav{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--dim);transition:.15s;font-size:13px}
+.nav{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--dim);transition:var(--dur-fast);font-size:13px}
 .nav:hover{background:var(--hover);color:var(--txt)}
 .nav.on{background:linear-gradient(90deg,var(--nv1),var(--nv2));color:var(--txt);border:1px solid var(--nv3)}
 .nav .ico{width:17px;text-align:center;font-size:15px}
@@ -302,7 +305,7 @@ form{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 input,select{background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:7px 11px;font-size:13px;outline:none;min-width:120px}
 input[type="checkbox"],input[type="radio"]{min-width:0;width:15px;height:15px;padding:0;margin:0;flex:0 0 auto;accent-color:var(--acc);cursor:pointer}
 input:focus,select:focus{border-color:var(--acc)}
-button{background:linear-gradient(135deg,rgba(34,211,238,.2),rgba(139,92,246,.2));border:1px solid rgba(34,211,238,.4);color:var(--txt);border-radius:8px;padding:7px 16px;font-size:13px;cursor:pointer;transition:.15s}
+button{background:linear-gradient(135deg,rgba(34,211,238,.2),rgba(139,92,246,.2));border:1px solid rgba(34,211,238,.4);color:var(--txt);border-radius:8px;padding:7px 16px;font-size:13px;cursor:pointer;transition:var(--dur-fast)}
 button:hover{border-color:var(--acc);box-shadow:0 0 12px rgba(34,211,238,.25)}
 button.ghost{background:rgba(255,255,255,.05);border-color:var(--line)}
 button.danger{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.4)}
@@ -327,29 +330,29 @@ canvas{width:100%;height:150px}
 ::-webkit-scrollbar-thumb{background:var(--scroll);border-radius:4px}
 ::-webkit-scrollbar-track{background:transparent}
 /* ============ 微动效（150-300ms 精致反馈） ============ */
-button,a,input,select,textarea{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease,filter .18s ease,outline-color var(--dur-fast) ease}
+button,a,input,select,textarea{transition:transform var(--dur-base) ease,box-shadow var(--dur-base) ease,border-color var(--dur-base) ease,background var(--dur-base) ease,filter var(--dur-base) ease,outline-color var(--dur-fast) ease}
 /* 色彩质感：悬停 → 主色明度层 + 主色边框 + 外发光；按下 → 亮度回落（明度层次而非换色相） */
 button:hover{transform:translateY(-2px);filter:brightness(1.12);
   border-color:var(--acc);
   box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 16%,transparent),0 6px 14px var(--sh);
   background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,transparent),color-mix(in srgb,var(--acc2) 16%,transparent))}
-button:active{transform:translateY(0) scale(.96);filter:brightness(.93);box-shadow:none;transition-duration:.08s}
+button:active{transform:translateY(0) scale(.96);filter:brightness(.93);box-shadow:none;transition-duration:var(--dur-press)}
 button.ghost:hover{background:color-mix(in srgb,var(--acc) 13%,transparent)}
 button.danger:hover{border-color:var(--err);box-shadow:0 0 0 3px color-mix(in srgb,var(--err) 16%,transparent),0 6px 14px var(--sh);background:rgba(248,113,113,.2)}
 /* 输入框：聚焦 → 主色边框 + 外发光（"此处可输入"暗示） */
-input,select{transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+input,select{transition:border-color var(--dur-base) ease,box-shadow var(--dur-base) ease,background var(--dur-base) ease}
 input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent),0 2px 10px var(--sh);background:var(--bg1)}
-.th-card{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease}
+.th-card{transition:transform var(--dur-base) ease,box-shadow var(--dur-base) ease,border-color var(--dur-base) ease,background var(--dur-base) ease}
 .th-card:hover{border-color:var(--nv3)}
-.card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background .22s ease}
+.card{transition:transform var(--dur-base) ease,box-shadow var(--dur-base) ease,border-color var(--dur-base) ease,background var(--dur-base) ease}
 .card:hover{border-color:var(--nv3)}
-.sitem{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.sitem{transition:transform var(--dur-base) ease,border-color var(--dur-base) ease,box-shadow var(--dur-base) ease}
 .sitem:hover{transform:translateX(3px);border-color:var(--nv3);box-shadow:0 4px 12px var(--sh)}
-.kwlist span{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.kwlist span{transition:transform var(--dur-fast) ease,box-shadow var(--dur-base) ease,border-color var(--dur-base) ease}
 .kwlist span:hover{border-color:var(--nv3)}
 tr button:hover{transform:translateY(-1px)}
 /* 导航：选中=渐变高亮卡片（无下划线） */
-.nav{transition:background .2s ease,color .2s ease}
+.nav{transition:background var(--dur-base) ease,color var(--dur-base) ease}
 .nav.on{background:linear-gradient(90deg,var(--nv1),var(--nv2))}
 /* 毛玻璃质感：头部/侧栏轻微磨砂 + 极浅纯色遮罩（滚动内容透过时模糊） */
 .head{backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15);
@@ -367,10 +370,10 @@ a.alink:hover{opacity:.85}
 .bmside{width:210px;flex:0 0 210px;background:var(--bg1);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column}
 .bmside-t{font-weight:700;font-size:13px;color:var(--dim);padding:2px 8px 8px;letter-spacing:.5px}
 .bmtree{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
-.bmtree-item{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--txt);transition:.15s;user-select:none}
+.bmtree-item{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--txt);transition:var(--dur-fast);user-select:none}
 .bmtree-item:hover{background:var(--bg2)}
 .bmtree-item.on{background:color-mix(in srgb,var(--acc) 15%,var(--bg2));color:var(--acc);font-weight:600}
-.bmtree-item .ops{margin-left:auto;opacity:0;transition:.15s;display:flex;gap:4px}
+.bmtree-item .ops{margin-left:auto;opacity:0;transition:var(--dur-fast);display:flex;gap:4px}
 .bmtree-item:hover .ops{opacity:1}
 .bmtree-item .ops b{cursor:pointer;font-weight:400;opacity:.55;font-size:12px}
 .bmtree-item .ops b:hover{opacity:1;color:var(--err)}
@@ -381,13 +384,13 @@ a.alink:hover{opacity:.85}
 .bmcrumb .up{cursor:pointer;color:var(--dim);font-size:12px;font-weight:400;margin-right:6px}
 .bmcrumb .up:hover{color:var(--acc)}
 .sp{flex:1}
-.bm-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;margin-bottom:7px;background:var(--bg2);transition:.15s}
+.bm-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;margin-bottom:7px;background:var(--bg2);transition:var(--dur-fast)}
 .bm-row:hover{border-color:var(--nv3);box-shadow:0 4px 12px var(--sh)}
 .bm-row .fav{width:20px;height:20px;border-radius:5px;flex:0 0 20px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;overflow:hidden}
 .bm-row .fav img{width:16px;height:16px}
 .bm-row .nm{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
 .bm-row .ur{font-size:12px;color:var(--dim);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bm-row .ops{display:flex;gap:3px;opacity:.35;transition:.15s}
+.bm-row .ops{display:flex;gap:3px;opacity:.35;transition:var(--dur-fast)}
 .bm-row:hover .ops{opacity:1}
 /* 浏览历史 */
 .hist-t{display:flex;flex-direction:column;gap:1px;max-width:460px}
@@ -396,7 +399,7 @@ a.alink:hover{opacity:.85}
 
 #gToast{position:fixed;right:24px;top:14px;z-index:9999;background:var(--card);color:var(--txt);border:1px solid var(--line);
   border-radius:10px;padding:10px 16px;font-size:13px;line-height:1.6;box-shadow:0 8px 26px rgba(0,0,0,.22);
-  opacity:0;transform:translateY(-8px);pointer-events:none;transition:all .25s ease;max-width:440px}
+  opacity:0;transform:translateY(-8px);pointer-events:none;transition:all var(--dur-base) ease;max-width:440px}
 #gToast.show{opacity:1;transform:none}
 #gToast.err{border-color:rgba(239,68,68,.55);color:var(--err)}
 /* ---------- 全文弹层（跟随主题） ---------- */
@@ -969,7 +972,7 @@ function renderThemes() {
   THEMES.forEach((t, i) => {
     const c = document.createElement('div');
     c.className = 'th-card';
-    c.style.cssText = 'cursor:pointer;border-radius:11px;padding:9px;border:1.5px solid var(--line);background:var(--bg1);transition:.15s;text-align:center';
+    c.style.cssText = 'cursor:pointer;border-radius:11px;padding:9px;border:1.5px solid var(--line);background:var(--bg1);transition:var(--dur-fast);text-align:center';
     const sw = t.sw.map(x => `<span style="display:inline-block;width:20px;height:20px;border-radius:6px;background:${x};border:1px solid rgba(128,128,128,.25)"></span>`).join('');
     c.innerHTML = `<div style="display:flex;gap:4px;justify-content:center;margin-bottom:7px">${sw}</div>
       <div style="font-size:13px">${t.dark ? '🌙 ' : '☀️ '}${t.n}</div>`;
@@ -1016,7 +1019,7 @@ window.addEventListener('error', function(e) {
 function call(cmd, params) {
   if (window.chrome && chrome.webview) chrome.webview.postMessage(JSON.stringify({cmd, params: params || {}}));
 }
-window.chrome && chrome.webview.addEventListener('message', e => {
+(window.chrome && chrome.webview && chrome.webview.addEventListener) && chrome.webview.addEventListener('message', e => {
   let d;
   // C++ 侧 PostWebMessageAsJson 发送时 e.data 已是解析后的对象；postMessage(字符串) 时是字符串
   if (typeof e.data === 'string') { try { d = JSON.parse(e.data); } catch { return; } }
@@ -1220,7 +1223,7 @@ function renderKw() {
   const mkF = k => {
     const el = document.createElement('span');
     el.style.cssText = 'background:rgba(148,163,184,.16);border:1px solid rgba(148,163,184,.34);border-radius:12px;padding:3px 10px;font-size:13px;display:inline-flex;align-items:center;gap:7px';
-    el.innerHTML = '<span>' + esc(k.word) + '</span><b data-op="dl" style="cursor:pointer;opacity:.6" title="删除该词">✕</b>';
+    el.innerHTML = '<span>' + esc(k.word) + '</span><button type="button" data-op="dl" class="opbtn" aria-label="删除关键词 ' + esc(k.word) + '">✕</button>';
     el.querySelector('[data-op="dl"]').onclick = () => { call('kw_del', {id: k.id}); setTimeout(() => call('kw_list'), 130); };
     $('#kwFList').appendChild(el);
   };
@@ -1238,8 +1241,8 @@ function renderKw() {
       '<span style="background:' + pmc + '22;color:' + pmc + ';border-radius:7px;padding:0 6px;font-size:11px">' + esc(pm) + '</span>' +
       '<span style="background:' + sevCol(lv) + ';color:#fff;border-radius:7px;padding:0 6px;font-size:11px">Lv' + lv + '</span>' +
       '<button data-op="tg" class="sm ' + (on ? 'ghost' : '') + '" style="font-size:11px;padding:0 6px">' + (on ? '停用' : '启用') + '</button>' +
-      '<b data-op="ed" style="cursor:pointer;opacity:.7" title="修改平台/等级">✎</b>' +
-      '<b data-op="dl" style="cursor:pointer;opacity:.7" title="删除该词">✕</b>';
+      '<button type="button" data-op="ed" class="opbtn" aria-label="修改 ' + esc(it.word || '该词') + ' 的平台或等级">✎</button>' +
+      '<button type="button" data-op="dl" class="opbtn" aria-label="删除 ' + esc(it.word || '该词') + '">✕</button>';
     el.querySelector('[data-op="tg"]').onclick = () => { call('kw_update', {id: k.id, enabled: on ? '0' : '1'}); setTimeout(() => call('kw_list'), 130); };
     el.querySelector('[data-op="ed"]').onclick = () => {
       const pl = prompt('生效平台（留空 = 全部平台；可填 douyin / xiaohongshu / weibo / bilibili / kuaishou / zhihu / toutiao / baidu / tieba / netease 或其它域名）', kp);
@@ -1431,7 +1434,9 @@ function renderBookmarks(){
       const it = document.createElement('div');
       it.className = 'bmtree-item' + (f.id===bmCurFolder?' on':'');
       it.style.paddingLeft = (10+depth*16)+'px';
-      it.innerHTML = '<span>📁 '+esc(f.name)+'</span><span class="ops"><b data-op="ren" title="重命名">✏️</b><b data-op="del" title="删除">✕</b></span>';
+      it.innerHTML = '<span>📁 '+esc(f.name)+'</span><span class="ops">'
+      + '<button type="button" data-op="ren" class="opbtn" aria-label="重命名 ' + esc(f.name) + '">✏️</button>'
+      + '<button type="button" data-op="del" class="opbtn" aria-label="删除 ' + esc(f.name) + '">✕</button></span>';
       it.onclick = e=>{
         const op = e.target.dataset && e.target.dataset.op;
         if(op==='ren'){ bmRenameFolder(f.id); return; }
@@ -1992,7 +1997,8 @@ function renderLoginWall(d) {
       if (el.dataset.kb === '1') return;
       el.dataset.kb = '1';
       if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-      if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+      // 注意：不要给容器加 role="button" —— 该角色会把内部操作按钮从无障碍树里吞掉（AX 实测过）
+      if (!el.hasAttribute('role')) el.setAttribute('role', el.classList.contains('bmtree-item') ? 'treeitem' : 'link');
     });
   }
   document.addEventListener('keydown', function (e) {

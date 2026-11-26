@@ -1,0 +1,7 @@
+{
+ "case": "S11",
+ "name": "信息流按钮图标为圆角三角形（非圆形）+ 标签 ⓘ 保持圆形",
+ "dim": "S",
+ "error": "ValueError: max() iterable argument is empty",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 276, in s11\n    raise Warn('图标剖面过窄(max=%d)，疑为截帧/裁剪失真，无法判定形状' % max(prof2))\n                                                                         ~~~^^^^^^^\nValueError: max() iterable argument is empty\n"
+}

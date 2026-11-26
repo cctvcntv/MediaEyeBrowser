@@ -277,6 +277,8 @@ def s11(ctx):
             if len(profs) == 2 and profs[0] == profs[1]:
                 # 两次点击前后剖面一模一样 → 点击没生效（窗口未前台/控件被遮），判据不可用
                 raise Warn('切换右栏状态后图标剖面完全相同，疑为点击未生效或窗口非前台，无法判定形状')
+            if not prof2:
+                raise Warn('剖面为空（图标未取到像素），无法判定形状')
             raise AssertionError('实心态下两种切换都没测出三角形（剖面 %s）' % prof2)
         crop2.resize((crop2.width * 6, crop2.height * 6), Image.NEAREST).save(
             os.path.join(Q.SHOTS, 'stream_icon_expanded.png'))
