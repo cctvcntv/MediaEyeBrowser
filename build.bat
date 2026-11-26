@@ -21,7 +21,8 @@ if errorlevel 1 exit /b 1
 echo [2/4] Compiling C++...
 cl /nologo /EHsc /std:c++17 /O2 /MD /utf-8 /DUNICODE /D_UNICODE ^
     /I "%SDKROOT%\include" /I "%SQLDIR%" /DSQLITE_THREADSAFE=1 ^
-    main.cpp core.cpp "%SQLDIR%\sqlite3.c" app.res ^
+    main.cpp core.cpp web\capture_js.cpp web\spoof_js.cpp net/alert_api.cpp ^
+    "%SQLDIR%\sqlite3.c" app.res ^
     /link "%SDKROOT%\x64\WebView2Loader.dll.lib" /SUBSYSTEM:WINDOWS ^
     /OUT:MediaEyeBrowser.exe
 if errorlevel 1 exit /b 1

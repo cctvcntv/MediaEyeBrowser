@@ -1,0 +1,7 @@
+{
+ "case": "S18",
+ "name": "自动刷屏：引擎/定时器/滚动脚本语法/按钮与脚本管理守卫",
+ "dim": "S",
+ "error": "AssertionError: 内容采集器缺少滚动轮询兜底",
+ "trace": "Traceback (most recent call last):\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\runner.py\", line 43, in run\n    ev = fn(ctx) or {}\n         ~~^^^^^\n  File \"D:\\AIbrower\\MediaEyeBrowser\\tests\\factory\\t1_static.py\", line 455, in s18\n    assert '__lastSig' in main, '内容采集器缺少滚动轮询兜底'\n           ^^^^^^^^^^^^^^^^^^^\nAssertionError: 内容采集器缺少滚动轮询兜底\n"
+}

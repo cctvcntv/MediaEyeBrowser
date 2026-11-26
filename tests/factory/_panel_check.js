@@ -1108,7 +1108,7 @@ function bindSync() {
   call('sync_get');
 }
 
-/* ---------- 采集概览自动刷新（每 5 秒拉一次状态，页面可见时才拉） ---------- */
+/* ---------- 采集概览（打开工作台首页时统计一次；不再后台轮询） ---------- */
 let ovTimer = null, ovLast = 0;
 function ovTick(force) {
   const page = document.querySelector('.body.on');
@@ -1122,8 +1122,7 @@ function ovTick(force) {
 function bindOverview() {
   const b = $('#btnOvRefresh');
   if (b && !b.dataset.b) { b.dataset.b = '1'; b.onclick = () => ovTick(true); }
-  if (ovTimer) clearInterval(ovTimer);
-  ovTimer = setInterval(() => ovTick(false), 5000);
+  if (ovTimer) { clearInterval(ovTimer); ovTimer = null; }   // 不再后台轮询：多次 COUNT 查询没必要
 }
 
 /* ---------- 刷新 ---------- */

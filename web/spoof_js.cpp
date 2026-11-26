@@ -1,0 +1,26 @@
+// 由 main.cpp 搬出（p192）：纯字面量，零依赖
+#include "spoof_js.h"
+
+const wchar_t* const kSpoofJs =
+    L"(()=>{const ua=navigator.userAgent||'';"
+    L"const isIphone=/iPhone|iPad|iPod/i.test(ua);const isAndroid=/Android/i.test(ua);"
+    L"const D=(o,p,v)=>{try{Object.defineProperty(o,p,{value:v,configurable:true,writable:true});}catch(e){}};"
+    L"if(isIphone){D(navigator,'platform','iPhone');D(navigator,'vendor','Apple Computer, Inc.');"
+    L"D(navigator,'maxTouchPoints',5);D(navigator,'hardwareConcurrency',8);D(navigator,'standalone',true);"
+    L"try{if(!('ontouchstart' in window)){window.ontouchstart=null;window.ontouchmove=null;window.ontouchend=null;}}catch(e){}"
+    L"try{window.ApplePaySession=window.ApplePaySession||{supportsVersion:function(){return true;},"
+    L"canMakePayments:function(){return Promise.resolve(true);},openPaymentSetup:function(){return Promise.resolve(true);}};}catch(e){}"
+    L"try{const R=WebGLRenderingContext?WebGLRenderingContext.prototype:null;"
+    L"if(R&&!R.__meS){R.__meS=1;const gp=R.getParameter;"
+    L"R.getParameter=function(p){if(p===37445){return 'Apple Inc.';}if(p===37446){return 'Apple GPU (Apple M2 Pro)';}"
+    L"return gp.apply(this,arguments);};"
+    L"const ge=R.getExtension;R.getExtension=function(n){const e=ge.apply(this,arguments);"
+    L"if(n==='WEBGL_debug_renderer_info'&&!e){return {UNMASKED_VENDOR_WEBGL:37445,UNMASKED_RENDERER_WEBGL:37446};}"
+    L"return e;};}}catch(e){}"
+    L"}else if(isAndroid){D(navigator,'platform','Linux armv8l');D(navigator,'vendor','Google Inc.');"
+    L"D(navigator,'maxTouchPoints',5);D(navigator,'hardwareConcurrency',8);D(navigator,'standalone',false);"
+    L"try{if(!('ontouchstart' in window)){window.ontouchstart=null;window.ontouchmove=null;window.ontouchend=null;}}catch(e){}"
+    L"}else{try{D(navigator,'platform','Win32');D(navigator,'maxTouchPoints',0);D(navigator,'standalone',false);"
+    L"try{delete window.ApplePaySession;}catch(e){}"
+    L"try{window.ontouchstart=undefined;window.ontouchmove=undefined;window.ontouchend=undefined;}catch(e){}}catch(e){}}"
+    L"return true;})();";

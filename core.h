@@ -215,4 +215,9 @@ std::wstring PlatZh(const std::string& platformId);
 std::wstring u8to16(const std::string& s);
 std::string u16to8(const std::wstring& s);
 
+// —— 通用设施（实现留在 main.cpp；声明在此以便其他编译单元复用）——
+std::string IniGetLine(const char* key);            // 读取 mediaeye.ini 的 key=value
+void        IniSetLine(const char* key, const std::string& val);
+void        MobileDebug(const char* s);             // 追加诊断日志（自动轮转）
+
 #endif

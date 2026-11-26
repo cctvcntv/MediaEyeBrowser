@@ -7,6 +7,9 @@
 [2/4] Compiling C++...
 main.cpp
 core.cpp
+capture_js.cpp
+spoof_js.cpp
+alert_api.cpp
 正在生成代码...
 正在编译...
 sqlite3.c

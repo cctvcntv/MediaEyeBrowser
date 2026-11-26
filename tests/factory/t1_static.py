@@ -451,8 +451,25 @@ def s18(ctx):
     assert '#define ID_AUTOSCROLL_TIMER' in main, '缺少自动刷屏定时器 id'
     # 采集触发双保险：CDP 滚轮滚的是页面内部容器，只监听 window 的 scroll 抓不到 →
     # 必须有「捕获阶段监听 + 轮询兜底」，否则刷屏时页面在滚但一条也采不到
-    assert 'capture:true' in main, '内容采集器缺少捕获阶段滚动监听（自动刷屏会采不到内容）'
-    assert '__lastSig' in main, '内容采集器缺少滚动轮询兜底'
+    # p192 起采集脚本在 web/capture_js.cpp（模块化），断言需覆盖全部源码而不是只看 main.cpp
+    import os as _os2
+    _mods = []
+    for _f in ('web/capture_js.cpp', 'web/spoof_js.cpp', 'net/alert_api.cpp'):
+        _p = _os2.path.join(Q.ROOT, _f)
+        if _os2.path.exists(_p):
+            _mods.append(open(_p, encoding='utf-8', errors='replace').read())
+    src_all = main + chr(10) + chr(10).join(_mods)
+    assert 'capture:true' in src_all, '内容采集器缺少捕获阶段滚动监听（自动刷屏会采不到内容）'
+    assert '__lastSig' in src_all, '内容采集器缺少滚动轮询兜底'
+    # S27 模块化布局（p192）：三块代码已搬出 main.cpp，且构建脚本包含新编译单元
+    _bat = open(_os2.path.join(Q.ROOT, 'build.bat'), encoding='utf-8', errors='replace').read()
+    _bat_n = _bat.replace(chr(92), '/')   # 反斜杠/正斜杠统一后再比对
+    for _f in ('web/capture_js.cpp', 'web/spoof_js.cpp', 'net/alert_api.cpp'):
+        assert _f in _bat_n, 'build.bat 未编译 %s' % _f
+    assert 'extern const wchar_t* const kContentWatchJs' in open(_os2.path.join(Q.ROOT, 'web/capture_js.h'), encoding='utf-8').read()
+    assert 'kContentWatchJs = ' not in main, 'kContentWatchJs 仍留在 main.cpp（模块化回退）'
+    assert 'void SyncStop()' in open(_os2.path.join(Q.ROOT, 'net/alert_api.cpp'), encoding='utf-8').read()
+    assert 'static void SyncStop()' not in main, 'SyncStop 仍是 main.cpp 的 static 函数'
     # S19 动作编辑器 + 试运行：面板必须有步骤表编辑器，主程序必须有回放引擎
     assert 'mdStepsBody' in panel, '面板缺少动作编辑器步骤表（mdStepsBody）'
     assert 'mdToSteps' in panel and 'mdFromSteps' in panel, '面板缺少录制格式↔步骤 转换函数'
@@ -491,11 +508,12 @@ def s18(ctx):
     assert 'xiaohongshu.com/explore/' in main and 'xsec_token=' in main, '小红书死链未处理'
     assert 'aweme_info' in open(os.path.join(Q.ROOT, 'panel', 'feed_sniff.js'), encoding='utf-8').read(), '搜索接口 aweme_info 形状未解析（搜索页会只有标题没链接）'
     # S25 同步预警 API（工作台-系统设置-存储右侧）：服务端 + 白黑名单 + 面板 UI
-    assert 'SyncStart' in main and 'SyncAcceptLoop' in main, '缺少预警同步 HTTP 服务'
-    assert 'SyncAclAllows' in main and 'SyncIpMatch' in main, '缺少 IP 白/黑名单判定'
+    _api = open(_os2.path.join(Q.ROOT, 'net/alert_api.cpp'), encoding='utf-8', errors='replace').read()
+    assert 'SyncStart' in _api and 'SyncAcceptLoop' in _api, '缺少预警同步 HTTP 服务'
+    assert 'SyncAclAllows' in _api and 'SyncIpMatch' in _api, '缺少 IP 白/黑名单判定'
     assert 'cmd == "sync_set"' in main and 'cmd == "sync_get"' in main, '缺少同步配置命令'
-    assert '/api/alerts' in main and '/api/stats' in main and '/api/health' in main, '缺少同步接口路由'
-    assert 'sync_enabled' in main and 'sync_acl_list' in main, '同步配置未落盘 ini'
+    assert '/api/alerts' in _api and '/api/stats' in _api and '/api/health' in _api, '缺少同步接口路由'
+    assert 'sync_enabled' in _api and 'sync_acl_list' in _api, '同步配置未落盘 ini'
     assert 'id="syncOn"' in panel and 'id="syncAclList"' in panel and 'btnSyncSave' in panel, '设置页缺少同步预警面板'
     assert 'renderSync' in panel and "d.type === 'sync_state'" in panel, '面板未接同步状态'
     # S26 预警自动备份（只备份预警，不含实时信息；复用导出 CSV 格式便于导入还原）

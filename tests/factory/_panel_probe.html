@@ -434,7 +434,7 @@ a.alink:hover{opacity:.85}
         <p><b>账号中心 / 任务中心</b>：平台账号与 Chrome 登录态管理；任务到点自动打开平台首页（或按关键词搜索），逐屏下滑采集并实时入库。</p>
         <p><b>快捷刷短视频（自动刷屏）</b>：先打开抖音/快手/B站/小红书等目标页，点右栏「开始刷屏」（或「自动键鼠」栏目的「▶ 开始刷屏」）即按「间隔±抖动」自动向下滚屏并持续采集；再点一次停止。间隔/抖动/单次滚动/时长可在「自动键鼠」里设，时长填 0 = 不限时。</p>
         <p><b>自动键鼠 · 鼠标大师脚本</b>：脚本支持新建/重命名/删除；点「编辑」进入<b>动作编辑器</b>，逐步设置动作（移动/单击/双击/右键/滚轮/按键/输入文本/等待/打开网址）及坐标、延时、时长，可上下移、复制、删除；「▶ 在当前标签试运行」用真实输入事件在当前页面回放，随时停止。脚本与 tools/MouseDash 共用同一份文件。</p>
-        <p><b>采集概览</b>：累计/今日采集、负面内容、覆盖平台数由数据库实时统计；本页每 5 秒自动同步，也可点「🔄 立即刷新」。</p>
+        <p><b>采集概览</b>：累计/今日采集、负面内容、覆盖平台数在**打开本页时**统计一次，也可点「🔄 立即刷新」；不在其他栏目后台轮询，减少数据库压力。</p>
         <p><b>主题皮肤</b>：深色 6 套 + 浅色 14 套，在「系统设置」一键切换，重启记忆。</p>
       </div>
     </div>
@@ -446,7 +446,7 @@ a.alink:hover{opacity:.85}
         <div class="stat"><b id="stPlats">0</b><span>覆盖平台</span></div>
       </div>
       <div class="dim" style="font-size:12.5px;margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span id="ovSync">每 5 秒自动同步一次采集概览</span>
+        <span id="ovSync">打开本页时自动统计（不再后台轮询，避免反复查询数据库）</span>
         <button type="button" class="ghost sm" id="btnOvRefresh">🔄 立即刷新</button>
       </div>
       <div class="dim" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px">
@@ -2008,7 +2008,7 @@ function bindSync() {
   call('sync_get');
 }
 
-/* ---------- 采集概览自动刷新（每 5 秒拉一次状态，页面可见时才拉） ---------- */
+/* ---------- 采集概览（打开工作台首页时统计一次；不再后台轮询） ---------- */
 let ovTimer = null, ovLast = 0;
 function ovTick(force) {
   const page = document.querySelector('.body.on');
@@ -2022,8 +2022,7 @@ function ovTick(force) {
 function bindOverview() {
   const b = $('#btnOvRefresh');
   if (b && !b.dataset.b) { b.dataset.b = '1'; b.onclick = () => ovTick(true); }
-  if (ovTimer) clearInterval(ovTimer);
-  ovTimer = setInterval(() => ovTick(false), 5000);
+  if (ovTimer) { clearInterval(ovTimer); ovTimer = null; }   // 不再后台轮询：多次 COUNT 查询没必要
 }
 
 /* ---------- 刷新 ---------- */
