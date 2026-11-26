@@ -1121,9 +1121,9 @@ static void HookNetworkSniffer(ICoreWebView2* wv, int tabId) {
             CoTaskMemFree(uri);
             static int seenEv = 0, seenHit = 0;
             seenEv++;
-            if (seenEv <= 3) MobileDebug(("net-sniff: ev#" + std::to_string(seenEv) + " uri=" + u16to8(u).substr(0, 120)).c_str());
+            if (seenEv <= 20) MobileDebug(("net-sniff: ev#" + std::to_string(seenEv) + " uri=" + u16to8(u).substr(0, 120)).c_str());
             if (!IsApiJsonUrl(u)) return S_OK;
-            if (++seenHit <= 30) MobileDebug(("net-sniff: hit " + u16to8(u).substr(0, 120)).c_str());
+            if (++seenHit <= 200) MobileDebug(("net-sniff: hit " + u16to8(u).substr(0, 120)).c_str());
             ComPtr<ICoreWebView2WebResourceResponseView> view;
             if (FAILED(a->get_Response(&view)) || !view) return S_OK;
             std::wstring urlCopy = u;
@@ -7990,10 +7990,13 @@ static void RbOnContent(const std::string& raw, bool snap) {
         if (!t0.empty() && (pageTitle == url || pageTitle.empty() || genericSiteTitle ||
                             LooksLikeProgressTitle(pageTitle)))
             pageTitle = t0;
-        for (auto& b : blocks) {
-            C.bumpIngest(plat, "dom", "seen");
-            if (C.appendContent(plat, pageTitle, url, b, nullptr)) C.bumpIngest(plat, "dom", "stored");
-        }
+        // DOM 通道口径：按「页面」计一次 seen，入库任一区块即算 stored
+        // （旧实现按区块计，分母虚高，成功率不可比）
+        C.bumpIngest(plat, "dom", "seen");
+        bool domStored = false;
+        for (auto& b : blocks)
+            if (C.appendContent(plat, pageTitle, url, b, nullptr)) domStored = true;
+        if (domStored) C.bumpIngest(plat, "dom", "stored");
     }
     {
         char dbg[300];

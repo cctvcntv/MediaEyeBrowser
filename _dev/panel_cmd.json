@@ -1,1 +1,1 @@
-{"cmd": "open_url", "params": {"url": "https://www.toutiao.com/article/7706919594279141928/", "platform": "toutiao"}}
+{"cmd": "md_play", "params": {"content": "[{\"type\": \"scroll\", \"dx\": 0, \"dy\": 950, \"time\": 0.35}]"}}

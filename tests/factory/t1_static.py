@@ -524,6 +524,17 @@ def s18(ctx):
     assert 'alerts_' in main and 'backup/' in main.replace(chr(92), '/'), '备份文件名/目录不符合约定'
     assert 'cmd == "backup_now"' in main and 'cmd == "backup_set"' in main, '缺少备份命令'
     assert 'id="bkOn"' in panel and 'btnBkNow' in panel and 'renderBackup' in panel, '设置页缺少预警备份面板'
+    # S28 采集成功率可度量（阶段二）：表 + 埋点三通道 + 面板表
+    core_src = open(_os2.path.join(Q.ROOT, 'core.cpp'), encoding='utf-8', errors='replace').read()
+    assert 'CREATE TABLE IF NOT EXISTS ingest_stats' in core_src, '缺少 ingest_stats 表（成功率无法度量）'
+    assert 'AppCore::bumpIngest' in core_src and 'AppCore::listIngestRates' in core_src, '缺少埋点/查询实现'
+    assert 'ingest-reject' in core_src and 'bumpIngest(platform, "store", "rejected")' in core_src, '质量闸门拒收未计入统计'
+    for _src, _tag in ((main, 'main.cpp'), (_sniff, 'panel/feed_sniff.js')):
+        pass
+    assert main.count('bumpIngest(') >= 6, 'main.cpp 埋点不足（sniff/net/dom 三通道各需 seen+stored）'
+    assert 'cmd == "ingest_rates"' in main and 'PushIngestRates' in main, '缺少成功率推送/命令'
+    assert 'id="ingestBody"' in panel and 'function renderIngest' in panel, '平台首页缺少成功率表'
+    assert "d.type === 'ingest_rates'" in panel, '面板未接成功率消息'
     # S21 面板（工作台）自愈：WebView2 掉了/失联时点「工作台」不能没反应
     assert 'PanelHeal' in main and 'PanelUrl()' in main, '缺少面板自愈入口'
     assert 'ID_PANEL_WD_TIMER' in main and 'PanelWatchdogTick' in main, '缺少面板看门狗'
