@@ -132,6 +132,7 @@ static HWND g_hwnd = nullptr;
 static HWND g_panelHost = nullptr;   // 控制台面板（WebView2）
 static HWND g_contentHost = nullptr; // 浏览器标签区
 static HWND g_addrEdit = nullptr;
+static int  g_winBtnHover = -1;   // 窗口控制按钮 hover（0=最小化 1=最大化 2=关闭，-1=无）
 static HWND g_rightHost = nullptr;   // 右侧实时流栏
 static HWND g_streamList = nullptr;  // 实时流 ListView
 static HWND g_alertList = nullptr;   // 预警信息 ListView
@@ -2864,17 +2865,21 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         return true;
     }
     if (id >= ID_WIN_MIN && id <= ID_WIN_CLOSE) {
-        // 窗口按钮：最小化 — / 最大化 □ / 关闭 ✕（背景与标签栏条同色）
+        // 窗口按钮：最小化 — / 最大化 □ / 关闭 ✕（Chrome：hover 灰底，关闭键红底白叉）
         bool close = (id == ID_WIN_CLOSE);
+        int hovIdx = close ? 2 : (id == ID_WIN_MIN ? 0 : 1);
+        bool hov = (g_winBtnHover == hovIdx);
+        COLORREF glyph = (hov && close) ? RGB(255, 255, 255) : RGB(80, 82, 88);
+        COLORREF winBg = hov ? (close ? RGB(232, 17, 35) : BlendCol(g_chromeBar, g_chromeIcon, 14)) : g_chromeBar;
         int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-        HBRUSH brb = CreateSolidBrush(g_chromeBar);
+        HBRUSH brb = CreateSolidBrush(winBg);
         FillRect(dc, &r, brb);
         DeleteObject(brb);
-        HPEN p = CreatePen(PS_SOLID, max(1, D(1)), RGB(80, 82, 88));
+        HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
         HPEN op = (HPEN)SelectObject(dc, p);
         HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
         if (close) {
-DrawX(dc, cx, cy, 5, g_chromeIcon);
+DrawX(dc, cx, cy, 5, glyph);
         } else if (id == ID_WIN_MIN) {
             MoveToEx(dc, cx - D(6), cy, nullptr); LineTo(dc, cx + D(6), cy);
         } else {
@@ -3137,6 +3142,8 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
 #define WM_APP_BM_MENU (WM_APP + 14)
 #define WM_APP_CLOSE_TAB (WM_APP + 15)  // 延迟关闭标签（避免点击中的按钮被销毁）
 #define WM_APP_TAB_MENU  (WM_APP + 35)  // 右键标签 → Chrome 风格标签菜单（wp=标签索引）
+#define WM_APP_BM_OPEN_NEW (WM_APP + 37) // 收藏中键 → 新标签页打开（wp=控件 id）
+#define WM_APP_BM_FOLDER_DROP (WM_APP + 38) // 文件夹单击 → Chrome 风格下拉（wp=收藏 id）
 // 收藏栏拖拽排序状态
 static int  g_dragBmId = 0;        // 被拖 bookmark id（0=无）
 static int  g_dragStartX = 0;      // 按下时按钮内 x
@@ -3223,6 +3230,21 @@ static LRESULT CALLBACK BmBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_RBUTTONUP) {
         PostMessageW(g_hwnd, WM_APP_BM_MENU, GetDlgCtrlID(h), 0);
         return 0;
+    }
+    if (m == WM_MBUTTONUP) {                 // Chrome：中键 → 后台新标签打开
+        PostMessageW(g_hwnd, WM_APP_BM_OPEN_NEW, GetDlgCtrlID(h), 0);
+        return 0;
+    }
+    if (m == WM_LBUTTONUP) {                 // Chrome：单击文件夹 → 直接下拉列出子项
+        int idx = GetDlgCtrlID(h) - ID_BM_BASE;
+        auto all = AppCore::inst().listBookmarks();
+        std::vector<Bookmark> bms;
+        for (auto& b : all) if (b.parentId == 0) bms.push_back(b);
+        if (!g_dragActive && idx >= 0 && idx < (int)bms.size() && bms[idx].isFolder) {
+            g_dragBmId = 0; g_dragActive = false;
+            PostMessageW(g_hwnd, WM_APP_BM_FOLDER_DROP, (WPARAM)bms[idx].id, 0);
+            return 0;                        // 吞掉，避免再触发默认"打开"
+        }
     }
     if (m == WM_LBUTTONDOWN) {
         int idx = GetDlgCtrlID(h) - ID_BM_BASE;
@@ -4198,13 +4220,44 @@ static void BmPanelShowOverflow(RECT anchor) {
 static LRESULT CALLBACK AddrEditProc(HWND h, UINT m, WPARAM w, LPARAM l);   // 定义见文件后部
 extern WNDPROC g_origEditProc;                                             // 原始 EDIT 窗口过程（定义见后部）
 
-// 保证地址栏子类化始终生效（控件若被重建、换主题后 WndProc 会丢，Esc/Alt+Enter 随之失效）
+// 地址栏键盘处理（SetWindowSubclass 版：比 SetWindowLongPtr 稳，可重复挂、可被他人覆盖后仍在链上）
+#define ADDR_SUBCLASS_ID 0xADD1
+static LRESULT CALLBACK AddrSubclassProc(HWND h, UINT m, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR) {
+    if (m == WM_KEYDOWN && w == VK_RETURN) {
+        if (GetKeyState(VK_MENU) & 0x8000) {              // Alt+Enter：新标签页打开
+            wchar_t buf[2048] = {};
+            GetWindowTextW(h, buf, 2048);
+            std::wstring u = buf;
+            if (!u.empty() && u.find(L"://") == std::wstring::npos && u.find(L'.') != std::wstring::npos)
+                u = L"https://" + u;
+            if (!u.empty()) { CreateTab(u, "", 0, false); SetConsoleMode(false); }
+            return 0;
+        }
+        SendMessageW(g_hwnd, WM_COMMAND, ID_BTN_GO, 0);    // Enter：当前标签打开
+        return 0;
+    }
+    if (m == WM_KEYDOWN && w == VK_ESCAPE) {              // Esc：放弃编辑，还原当前地址
+        std::wstring cur;
+        if (BrowserTab* t = ActiveTab()) {
+            cur = t->url;
+            if (cur.empty() && t->webview) {
+                LPWSTR src = nullptr;
+                if (SUCCEEDED(t->webview->get_Source(&src)) && src) { cur = src; CoTaskMemFree(src); }
+            }
+        }
+        SetWindowTextW(h, cur.c_str());
+        SendMessageW(h, EM_SETSEL, 0, 0);
+        if (BrowserTab* t2 = ActiveTab()) if (t2->controller)
+            t2->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+        return 0;
+    }
+    return DefSubclassProc(h, m, w, l);
+}
+
+// 保证地址栏键盘处理始终生效（控件重建/换主题后子类仍在链上）
 static void EnsureAddrSubclass() {
     if (!g_addrEdit) return;
-    WNDPROC cur = (WNDPROC)GetWindowLongPtrW(g_addrEdit, GWLP_WNDPROC);
-    if (cur == AddrEditProc) return;
-    if (cur) g_origEditProc = cur;
-    SetWindowLongPtrW(g_addrEdit, GWLP_WNDPROC, (LONG_PTR)AddrEditProc);
+    SetWindowSubclass(g_addrEdit, AddrSubclassProc, ADDR_SUBCLASS_ID, 0);
 }
 
 static void UpdateAddressBar() {
@@ -4307,6 +4360,7 @@ static int ChkPillWidth(const wchar_t* label) {
 static void SetLayout() {
     RECT rc = DesignClientRect(g_hwnd);
     // 右上角窗口按钮：贴右、与标签栏同高
+    EnsureAddrSubclass();          // 地址栏键盘处理（Enter/Esc/Alt+Enter）常驻挂接
     HWND wmin = GetDlgItem(g_hwnd, ID_WIN_MIN);
     if (wmin) {
         MW(wmin, rc.right - 138, 0, 46, 30, TRUE);
@@ -8415,19 +8469,22 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             for (int i = 0; i < 3; i++) {
                 RECT br = { bx0 + i * bw, 0, bx0 + (i + 1) * bw, bh };
                 if (pp.rcPaint.right <= br.left || pp.rcPaint.left >= br.right) continue;
-                HBRUSH bg = CreateSolidBrush(g_chromeBar);
+                const bool hov = (g_winBtnHover == i);
+                COLORREF btnBg = hov ? (i == 2 ? RGB(232, 17, 35) : BlendCol(g_chromeBar, g_chromeIcon, 14)) : g_chromeBar;
+                HBRUSH bg = CreateSolidBrush(btnBg);
                 FillRect(dc, &br, bg);
                 DeleteObject(bg);
+                COLORREF glyph = (hov && i == 2) ? RGB(255, 255, 255) : RGB(80, 82, 88);
                 int cx = (br.left + br.right) / 2, cy = (br.top + br.bottom) / 2;
                 if (i == 0) {  // 最小化 —
-                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), RGB(80, 82, 88));
+                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
                     MoveToEx(dc, cx - D(6), cy, nullptr);
                     LineTo(dc, cx + D(6), cy);
                     SelectObject(dc, op);
                     DeleteObject(p);
                 } else if (i == 1) {  // 最大化 □（最大化时画还原双框）
-                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), RGB(80, 82, 88));
+                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
                     HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
                     if (IsZoomed(hwnd)) {
@@ -8702,6 +8759,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         const Bookmark& b = bms[idx];
         HMENU m = CreatePopupMenu();
         if (b.isFolder) {
+            AppendMenuW(m, MF_STRING, 7, L"打开全部书签（新标签页）");
+            AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendMenuW(m, MF_STRING, 1, L"打开文件夹");
             AppendMenuW(m, MF_STRING, 5, L"重命名…");
             AppendMenuW(m, MF_STRING, 4, L"删除文件夹");
@@ -8759,6 +8818,11 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 RefreshBookmarkBar();
                 PushState();
             }
+        } else if (r == 7) {          // 打开全部书签（新标签页）
+            auto all3 = AppCore::inst().listBookmarks();
+            for (auto& x : all3) if (x.parentId == b.id && !x.isFolder)
+                CreateTab(u8to16(x.url), x.platform, x.id, true);
+            SetConsoleMode(false);
         } else if (r == 5) {
             // 重命名文件夹（保持所在文件夹）
             BmDlgCtx rr = ShowBmDlg(hwnd, L"重命名文件夹", u8to16(b.name), L"", b.parentId);
@@ -8786,6 +8850,47 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 RefreshBookmarkBar();
                 PushState();
             }
+        }
+        return 0;
+    }
+    case WM_APP_BM_OPEN_NEW: {        // 收藏中键：新标签页打开（文件夹=打开全部）
+        int ctrl = (int)wp;
+        int idx = ctrl - ID_BM_BASE;
+        auto all = AppCore::inst().listBookmarks();
+        std::vector<Bookmark> bms;
+        for (auto& b : all) if (b.parentId == 0) bms.push_back(b);
+        if (idx >= 0 && idx < (int)bms.size()) {
+            if (bms[idx].isFolder) {
+                for (auto& x : all) if (x.parentId == bms[idx].id && !x.isFolder)
+                    CreateTab(u8to16(x.url), x.platform, x.id, true);   // 后台标签
+            } else {
+                CreateTab(u8to16(bms[idx].url), bms[idx].platform, bms[idx].id);
+            }
+            SetConsoleMode(false);
+        }
+        return 0;
+    }
+    case WM_APP_BM_FOLDER_DROP: {     // 文件夹单击：Chrome 风格下拉
+        int folderId = (int)wp;
+        auto all = AppCore::inst().listBookmarks();
+        Bookmark self{};
+        bool found = false;
+        for (auto& b : all) if (b.id == folderId) { self = b; found = true; break; }
+        if (!found) return 0;
+        POINT pt; GetCursorPos(&pt);
+        HMENU m = CreatePopupMenu();
+        AppendMenuW(m, MF_STRING, 7, L"打开全部书签（新标签页）");
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+        BuildBmMenu(m, folderId);
+        if (GetMenuItemCount(m) <= 2) AppendMenuW(m, MF_STRING | MF_GRAYED, 0, L"（空文件夹）");
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);
+        DestroyMenu(m);
+        if (r == 7) {
+            for (auto& x : all) if (x.parentId == folderId && !x.isFolder)
+                CreateTab(u8to16(x.url), x.platform, x.id, true);
+            SetConsoleMode(false);
+        } else if (r >= BM_MENU_ID) {
+            OpenBmById(r - BM_MENU_ID);
         }
         return 0;
     }
@@ -8837,6 +8942,30 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_LBUTTONDBLCLK: {         // 标签条空白处双击：新建标签页（Chrome 行为）
         POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
         if (pt.y < D(30)) { CreateTab(u8to16(platformHomeUrl(AppCore::inst().activePlatform))); SetConsoleMode(false); return 0; }
+        break;
+    }
+    case WM_MOUSEMOVE: {             // 窗口控制按钮 hover 高亮（Chrome：关闭键红底白叉）
+        int old = g_winBtnHover;
+        RECT cr; GetClientRect(hwnd, &cr);
+        int bw = D(46), bx0 = cr.right - 3 * bw;
+        POINT mp = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        g_winBtnHover = (mp.y >= 0 && mp.y < D(30) && mp.x >= bx0) ? (mp.x - bx0) / bw : -1;
+        if (g_winBtnHover > 2) g_winBtnHover = -1;
+        if (g_winBtnHover != old) {
+            RECT inv = { bx0, 0, cr.right, D(30) };
+            InvalidateRect(hwnd, &inv, FALSE);
+            TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, hwnd, 0 };
+            TrackMouseEvent(&tme);
+        }
+        break;
+    }
+    case WM_MOUSELEAVE: {
+        if (g_winBtnHover != -1) {
+            RECT cr; GetClientRect(hwnd, &cr);
+            g_winBtnHover = -1;
+            RECT inv = { cr.right - D(138), 0, cr.right, D(30) };
+            InvalidateRect(hwnd, &inv, FALSE);
+        }
         break;
     }
     case WM_APP_CLOSE_TAB:
@@ -9403,6 +9532,37 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0)) {
+        // 地址栏键盘：在消息循环层拦截（不依赖子类化，Chrome 行为：Enter 打开 / Esc 还原 / Alt+Enter 新标签）
+        if (msg.message == WM_KEYDOWN && g_addrEdit && msg.hwnd == g_addrEdit) {
+            if (msg.wParam == VK_RETURN) {
+                if (GetKeyState(VK_MENU) & 0x8000) {
+                    wchar_t buf[2048] = {};
+                    GetWindowTextW(g_addrEdit, buf, 2048);
+                    std::wstring u = buf;
+                    if (!u.empty() && u.find(L"://") == std::wstring::npos && u.find(L'.') != std::wstring::npos)
+                        u = L"https://" + u;
+                    if (!u.empty()) { CreateTab(u, "", 0, false); SetConsoleMode(false); }
+                } else {
+                    SendMessageW(g_hwnd, WM_COMMAND, ID_BTN_GO, 0);
+                }
+                continue;
+            }
+            if (msg.wParam == VK_ESCAPE) {
+                std::wstring cur;
+                if (BrowserTab* t = ActiveTab()) {
+                    cur = t->url;
+                    if (cur.empty() && t->webview) {
+                        LPWSTR src = nullptr;
+                        if (SUCCEEDED(t->webview->get_Source(&src)) && src) { cur = src; CoTaskMemFree(src); }
+                    }
+                }
+                SetWindowTextW(g_addrEdit, cur.c_str());
+                SendMessageW(g_addrEdit, EM_SETSEL, 0, 0);
+                if (BrowserTab* t2 = ActiveTab()) if (t2->controller)
+                    t2->controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+                continue;
+            }
+        }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
