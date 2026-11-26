@@ -2583,7 +2583,10 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             FillRect(dc, &bt, br2);
             DeleteObject(br2);
         }
-        DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);
+        // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现（不用动画残留值判断）
+        bool reallyHot = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
+        if (active || reallyHot)
+            DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, D(4), g_chromeIcon);
         return true;
     }
     if (id >= 3000 && id < 4000) {
@@ -2890,23 +2893,23 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         bool close = (id == ID_WIN_CLOSE);
         int hovIdx = close ? 2 : (id == ID_WIN_MIN ? 0 : 1);
         bool hov = (g_winBtnHover == hovIdx);
-        COLORREF glyph = (hov && close) ? RGB(255, 255, 255) : RGB(95, 99, 104);
+        COLORREF glyph = (hov && close) ? RGB(255, 255, 255) : RGB(32, 33, 36);   // Chrome #3C4043
         COLORREF winBg = hov ? (close ? RGB(232, 17, 35) : BlendCol(g_chromeBar, g_chromeIcon, 14)) : g_chromeBar;
         int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
         HBRUSH brb = CreateSolidBrush(winBg);
         FillRect(dc, &r, brb);
         DeleteObject(brb);
-        HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
+        HPEN p = CreatePen(PS_SOLID, max(2, D(2)), glyph);      // Chrome 笔画约 2px
         HPEN op = (HPEN)SelectObject(dc, p);
         HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
         if (close) {
-DrawX(dc, cx, cy, 5, glyph);
+DrawX(dc, cx, cy, D(6), glyph);
         } else if (id == ID_WIN_MIN) {
-            MoveToEx(dc, cx - D(6), cy, nullptr); LineTo(dc, cx + D(6), cy);
+            MoveToEx(dc, cx - D(6), cy, nullptr); LineTo(dc, cx + D(6) + 1, cy);
         } else {
-            // 最大化/还原（最大化时画双框）
-            RECT mr = { cx - D(6), cy - D(5), cx + D(6), cy + D(5) };
-            if (IsZoomed(g_hwnd)) { RECT mr2 = { cx - D(4), cy - D(3), cx + D(8), cy + D(7) }; Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom); }
+            // 最大化/还原（最大化时画双框，Chrome 同款错位）
+            RECT mr = { cx - D(5), cy - D(5), cx + D(5), cy + D(5) };
+            if (IsZoomed(g_hwnd)) { RECT mr2 = { cx - D(2), cy - D(2), cx + D(9), cy + D(8) }; Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom); }
             Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
         }
         SelectObject(dc, ob);
@@ -2949,11 +2952,34 @@ DrawX(dc, cx, cy, 5, glyph);
             MoveToEx(dc, cx + AR, cy, nullptr); LineTo(dc, cx + AR - AH, cy - AH);
             MoveToEx(dc, cx + AR, cy, nullptr); LineTo(dc, cx + AR - AH, cy + AH);
         } else {
-            int r2 = D(7);
-            Arc(dc, cx - r2, cy - r2, cx + r2, cy + r2, cx + r2, cy - r2, cx + r2, cy + r2);
-            int ax = cx + r2, ay = cy - r2;
-            MoveToEx(dc, ax - D(1), ay - D(4), nullptr); LineTo(dc, ax, ay);
-            LineTo(dc, ax + D(4), ay - D(1));
+            // 刷新：Chrome = 顺时针约 300° 细圆弧，缺口在右上，箭头位于缺口上端、沿顺时针切向
+            const double PI2 = 3.14159265358979;
+            const int rr = D(6);
+            const int aStart = 15, aEnd = 315;                   // 顺时针扫过（缺口 315°~375°）
+            POINT pts[48]; int np = 0;
+            for (int deg = aStart; deg <= aEnd; deg += 8) {
+                double a = deg * PI2 / 180.0;
+                pts[np].x = cx + (int)(rr * cos(a));
+                pts[np].y = cy + (int)(rr * sin(a));
+                ++np;
+            }
+            Polyline(dc, pts, np);
+            {   // 实心小三角箭头：尖端沿切向前进，底部垂直弧线
+                double ae = aEnd * PI2 / 180.0;
+                double at = ae + PI2 / 2;                         // 切向（顺时针运动方向）
+                int tx = cx + (int)(rr * cos(ae)), ty = cy + (int)(rr * sin(ae));
+                int ux = (int)(cos(at) * D(5)), uy = (int)(sin(at) * D(5));
+                int nx = (int)(cos(ae) * D(3)), ny = (int)(sin(ae) * D(3));
+                POINT tri[3];
+                tri[0].x = tx + ux;         tri[0].y = ty + uy;                        // 尖端
+                tri[1].x = tx - nx - ux / 2; tri[1].y = ty - ny - uy / 2;
+                tri[2].x = tx + nx - ux / 2; tri[2].y = ty + ny - uy / 2;
+                HBRUSH ab = CreateSolidBrush(fg);
+                HGDIOBJ oa = SelectObject(dc, ab);
+                Polygon(dc, tri, 3);
+                SelectObject(dc, oa);
+                DeleteObject(ab);
+            }
         }
         SelectObject(dc, ob);
         SelectObject(dc, op);
@@ -2978,16 +3004,14 @@ DrawX(dc, cx, cy, 5, glyph);
         }
         COLORREF fg = pressed ? g_chromeAcc : ((hot || hoverProg > 40) ? g_chromeTextOn : g_chromeTextOff);
         int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-        int half = D(7);                     // 边长 14 设计像素（比原字形内方块略大）
-        int rad = D(2);                      // 圆角，避免生硬直角
-        HBRUSH fb = CreateSolidBrush(fg);
-        HPEN fp = CreatePen(PS_SOLID, 1, fg);
-        HGDIOBJ ob = SelectObject(dc, fb);
+        // Chrome：加载中显示细 ✕（2px 描边），不是实心方块
+        HPEN fp = CreatePen(PS_SOLID, max(2, D(2)), fg);
         HGDIOBJ op = SelectObject(dc, fp);
-        RoundRect(dc, cx - half, cy - half, cx + half + 1, cy + half + 1, rad, rad);
+        HGDIOBJ ob = SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
+        DrawX(dc, cx, cy, D(5), g_chromeTextOff);
         SelectObject(dc, ob);
         SelectObject(dc, op);
-        DeleteObject(fb);
+        DeleteObject(fp);
         DeleteObject(fp);
         return true;
     }
@@ -3273,6 +3297,43 @@ static void FinishBookmarkDrag() {
 // ---- Chrome 风格标签交互：中键关闭、右键菜单（标签按钮子类化）----
 static WNDPROC g_tabBtnOrigProc = nullptr;
 static void FocusAddressBar(bool selectAll);
+// ---- 标签拖拽换位（Chrome 行为）----
+static int   g_tabDragFrom = -1;      // 拖拽源索引
+static POINT g_tabDragStart{};        // 按下点
+static bool  g_tabDragging = false;   // 是否越过阈值
+
+static void RefreshTabBar();          // 前向声明（定义在后）
+
+// 按屏幕坐标命中标签索引（用于拖拽落点）
+static int TabIndexAtScreen(POINT pt) {
+    for (int i = 0; i < (int)g_tabs.size(); ++i) {
+        HWND b = GetDlgItem(g_hwnd, 3000 + i);
+        if (!b) continue;
+        RECT br; GetWindowRect(b, &br);
+        if (pt.x >= br.left && pt.x < br.right && pt.y >= br.top && pt.y <= br.bottom) return i;
+    }
+    // 落在最后一个标签右侧 → 追加到末尾
+    int n = (int)g_tabs.size();
+    if (n > 0) {
+        HWND lb = GetDlgItem(g_hwnd, 3000 + n - 1);
+        if (lb) { RECT br; GetWindowRect(lb, &br); if (pt.x >= br.right) return n - 1; }
+    }
+    return -1;
+}
+
+// 重排 g_tabs 并保持当前激活标签不变（按 id 重新定位）
+static void MoveTabOrder(int from, int to) {
+    int n = (int)g_tabs.size();
+    if (from < 0 || to < 0 || from >= n || to >= n || from == to) return;
+    int activeId = (g_activeTab >= 0 && g_activeTab < n) ? g_tabs[g_activeTab].id : -1;
+    BrowserTab moved = g_tabs[from];
+    g_tabs.erase(g_tabs.begin() + from);
+    g_tabs.insert(g_tabs.begin() + to, moved);
+    g_activeTab = 0;
+    for (int i = 0; i < (int)g_tabs.size(); ++i) if (g_tabs[i].id == activeId) { g_activeTab = i; break; }
+    RefreshTabBar();
+}
+
 static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     int idx = GetDlgCtrlID(h) - 3000;            // 标签按钮 id = 3000 + index
     if (m == WM_MBUTTONUP && idx >= 0 && idx < (int)g_tabs.size()) {
@@ -3282,6 +3343,36 @@ static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_RBUTTONUP && idx >= 0 && idx < (int)g_tabs.size()) {
         PostMessageW(g_hwnd, WM_APP_TAB_MENU, (WPARAM)idx, 0);               // 右键标签菜单
         return 0;
+    }
+    // ---- 左键拖拽换位 ----
+    if (m == WM_LBUTTONDOWN && idx >= 0 && idx < (int)g_tabs.size()) {
+        g_tabDragFrom = idx;
+        g_tabDragging = false;
+        GetCursorPos(&g_tabDragStart);
+        SetCapture(h);
+        LRESULT r = g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
+        return r;
+    }
+    if (m == WM_MOUSEMOVE && g_tabDragFrom >= 0 && GetCapture() == h) {
+        POINT pt; GetCursorPos(&pt);
+        if (!g_tabDragging && abs(pt.x - g_tabDragStart.x) > D(6)) {
+            g_tabDragging = true;
+            SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));      // 拖拽光标（Chrome 同款手感）
+        }
+        if (g_tabDragging) return 0;                          // 拖拽期间不触发按钮自身 hover 逻辑
+    }
+    if (m == WM_LBUTTONUP && g_tabDragFrom >= 0) {
+        int from = g_tabDragFrom;
+        bool dragged = g_tabDragging;
+        g_tabDragFrom = -1;
+        g_tabDragging = false;
+        if (GetCapture() == h) ReleaseCapture();
+        if (dragged) {
+            POINT pt; GetCursorPos(&pt);
+            int to = TabIndexAtScreen(pt);
+            if (to >= 0 && to != from) MoveTabOrder(from, to);
+            return 0;                                          // 吞掉点击，避免换位后又激活
+        }
     }
     return g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
 }
@@ -3902,7 +3993,7 @@ static void RefreshBookmarkBar() {
     for (auto& b : bms) {
         int w = bmW(b);
         if (tx + w > limitFull) { needMore = true; break; }
-        tx += w + 4;
+        tx += w + 6;
     }
     // 第二遍：需要 ">>" 时再让出 34px；不需要则不预留（收藏栏顶满前不显示更多图标）
     int rightLimit = needMore ? (rc.right - 32 - 4 - 34) : limitFull;
@@ -3913,14 +4004,14 @@ static void RefreshBookmarkBar() {
         if (x + w > rightLimit) { g_bmOverflow.push_back(b.id); continue; }  // 放不下 → 收入">>"菜单
         // Chrome 书签按钮：自绘（图标 + 名称），右键菜单
         HWND bm = CW(L"BUTTON", u8to16(b.name).c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
-                                x, 63, w, 24, g_hwnd, (HMENU)(INT_PTR)(ID_BM_BASE + shown), nullptr, nullptr);
+                                x, 62, w, 26, g_hwnd, (HMENU)(INT_PTR)(ID_BM_BASE + shown), nullptr, nullptr);
         SendMessageW(bm, WM_SETFONT, (WPARAM)GetFontBm(), TRUE);
         EnableHover(bm);
         // 子类化：捕获右键弹菜单（打开/修改/复制/删除/新建文件夹/重命名）
         SetWindowLongPtrW(bm, GWLP_USERDATA, (LONG_PTR)GetWindowLongPtrW(bm, GWLP_WNDPROC));
         SetWindowLongPtrW(bm, GWLP_WNDPROC, (LONG_PTR)BmBtnProc);
         if (!b.isFolder) EnsureIcon(b.id);  // 只加载已有缓存图标（不下载、不刷新）
-        x += w + 4;
+        x += w + 6;
         shown++;
     }
     // 溢出"更多"按钮（>>）：仅当有收藏放不下时才出现
@@ -4519,9 +4610,21 @@ static std::wstring AddrDisplay(const std::wstring& u) {
     return u;
 }
 
+// Chrome 行为：空闲 → 显示 ⟳（刷新）；加载中 → 同位置显示 ✕（停止），两者互斥
+static void SyncNavButtons() {
+    bool loading = false;
+    if (g_activeTab >= 0 && g_activeTab < (int)g_tabs.size()) loading = g_tabs[g_activeTab].loading;
+    HWND rf = GetDlgItem(g_hwnd, ID_BTN_REFRESH), st = GetDlgItem(g_hwnd, ID_BTN_STOP);
+    if (rf && st) {
+        ShowWindow(rf, loading ? SW_HIDE : SW_SHOW);
+        ShowWindow(st, loading ? SW_SHOW : SW_HIDE);
+    }
+}
+
 static void UpdateAddressBar() {
     if (!g_addrEdit) return;
     EnsureAddrSubclass();
+    SyncNavButtons();
     if (BrowserTab* t = ActiveTab(); t && t->webview) {
         LPWSTR uri = nullptr;
         if (SUCCEEDED(t->webview->get_Source(&uri)) && uri) {
@@ -4639,6 +4742,7 @@ static void SetLayout() {
     RECT rc = DesignClientRect(g_hwnd);
     // 右上角窗口按钮：贴右、与标签栏同高
     EnsureAddrSubclass();          // 地址栏键盘处理（Enter/Esc/Alt+Enter）常驻挂接
+    SyncNavButtons();              // ⟳/✕ 按加载状态互斥显示
     HWND wmin = GetDlgItem(g_hwnd, ID_WIN_MIN);
     if (wmin) {
         MW(wmin, rc.right - 138, 0, 46, 30, TRUE);
@@ -8588,7 +8692,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         mkBtn(ID_BTN_BACK, L"◀", 4, 34);
         mkBtn(ID_BTN_FWD, L"▶", 40, 34);
         mkBtn(ID_BTN_REFRESH, L"⟳", 76, 34);
-        mkBtn(ID_BTN_STOP, L"⏹", 112, 34);
+            mkBtn(ID_BTN_STOP, L"⏹", 76, 34);      // Chrome：✕ 与 ⟳ 占同一格（互斥显示）
         g_addrEdit = CW(L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_AUTOHSCROLL,   // 无边框（自绘圆角胶囊底）
                                    162, 35, 606, 20, hwnd, (HMENU)(INT_PTR)ID_ADDR_EDIT, nullptr, nullptr);
         SendMessageW(g_addrEdit, WM_SETFONT, (WPARAM)GetFontAddr(), TRUE);  // 大号字体

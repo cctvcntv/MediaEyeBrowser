@@ -1,1 +1,1 @@
-{"cmd": "open_url", "params": {"url": "https://www.toutiao.com/", "platform": "toutiao"}}
+{"cmd": "theme_set", "params": {"id": 20}}
