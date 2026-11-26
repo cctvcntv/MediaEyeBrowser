@@ -1988,10 +1988,12 @@ function renderIngest(rows) {
   tb.innerHTML = Object.keys(agg).sort((x, y) => agg[y].seen - agg[x].seen).map(p => {
     const a = agg[p];
     const rate = a.seen ? (a.stored * 100 / a.seen) : 0;
+    const gap = Math.max(0, a.seen - a.stored - a.dupe - a.rejected);
     const color = rate >= 95 ? 'var(--ok)' : rate >= 80 ? '#eab308' : 'var(--err)';
     return '<tr><td>' + esc(ING_PLAT[p] || p) + '</td><td class="dim" style="font-size:12px">' + esc(a.src.join(' / ')) + '</td>'
       + '<td>' + a.seen + '</td><td>' + a.stored + '</td><td>' + (a.rejected || '') + '</td>'
-      + '<td style="color:' + color + ';font-weight:600">' + rate.toFixed(1) + '%</td></tr>';
+      + '<td style="color:' + color + ';font-weight:600">' + rate.toFixed(1) + '%'
+      + (gap > 0 ? '<span class="dim" style="font-weight:400;font-size:11px"> 缺口' + gap + '</span>' : '') + '</td></tr>';
   }).join('');
 }
 

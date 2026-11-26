@@ -921,6 +921,8 @@ static void RbOnSniffItems(const std::string& msg) {
         if (C.appendContent(plat, title, url, block, nullptr, &nw)) {
             if (nw) { stored++; C.bumpIngest(plat, "sniff", "stored"); }
             else C.bumpIngest(plat, "sniff", "dupe");
+        } else {
+            C.bumpIngest(plat, "sniff", "rejected");   // 入库校验/质量闸门拦下 → 归因，不留"无声缺口"
         }
     }
     if (stored) {
@@ -1150,7 +1152,7 @@ static void NetOnJsonBody(const std::string& body, const std::string& platHint) 
           if (C.appendContent(p4s, it.title, url, block, nullptr, &nw)) {
               if (nw) { stored++; C.bumpIngest(p4s, "net", "stored"); }
               else C.bumpIngest(p4s, "net", "dupe");
-          } }
+          } else C.bumpIngest(p4s, "net", "rejected"); }
     }
     if (stored) {
         MobileDebug(("net-sniff: plat=" + platHint + " items=" + std::to_string((int)items.size()) +
@@ -8060,11 +8062,16 @@ static void RbOnContent(const std::string& raw, bool snap) {
         // （旧实现按区块计，分母虚高，成功率不可比）
         C.bumpIngest(plat, "dom", "seen");
         bool domStored = false;
+        bool domDupe = false, domRej = false;
         for (auto& b : blocks) {
             bool nw = false;
             if (C.appendContent(plat, pageTitle, url, b, nullptr, &nw)) {
-                if (nw) domStored = true; else C.bumpIngest(plat, "dom", "dupe");
-            }
+                if (nw) domStored = true; else domDupe = true;
+            } else domRej = true;
+        }
+        if (!domStored) {                       // 页面级归因，与 seen 同粒度
+            if (domDupe) C.bumpIngest(plat, "dom", "dupe");
+            else if (domRej) C.bumpIngest(plat, "dom", "rejected");
         }
         if (domStored) C.bumpIngest(plat, "dom", "stored");
     }

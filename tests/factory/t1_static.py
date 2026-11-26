@@ -543,6 +543,11 @@ def s18(ctx):
     assert 'sniffAny(t, u)' in _sniff2 and 'sniffAny(self.responseText' in _sniff2, 'fetch/XHR 钩子未接通用嗅探'
     assert "it.get(\"u\")" in main and 'it.get("t")' in main, '主程序未读取 item 自带 URL/xsec_token'
     assert 'xsec_source=pc_feed' in main, '小红书 xsec_token 拼接丢失（笔记会打不开）'
+    # S30 缺口归因：success率和= seen 必须能闭合（stored+dupe+rejected），不允许"无声缺口"
+    assert 'C.bumpIngest(plat, "sniff", "rejected")' in main, 'sniff 入库失败未归因（成功率会永远对不上）'
+    assert 'C.bumpIngest(p4s, "net", "rejected")' in main, 'net 入库失败未归因'
+    assert 'C.bumpIngest(plat, "dom", "rejected")' in main, 'dom 入库失败未归因'
+    assert 'const gap = Math.max(0, a.seen - a.stored - a.dupe - a.rejected)' in panel, '面板未显示缺口（差额无法发现）'
     # S21 面板（工作台）自愈：WebView2 掉了/失联时点「工作台」不能没反应
     assert 'PanelHeal' in main and 'PanelUrl()' in main, '缺少面板自愈入口'
     assert 'ID_PANEL_WD_TIMER' in main and 'PanelWatchdogTick' in main, '缺少面板看门狗'

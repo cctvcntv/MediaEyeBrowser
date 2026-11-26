@@ -521,7 +521,10 @@ static std::string hashOf(const std::string& platform, const std::string& title,
 
 bool AppCore::addPost(const std::string& platform, const std::string& title, const std::string& author,
                       const std::string& url, const std::string& content, const std::string& timeStr) {
-    if (!m || title.empty()) return false;
+    if (!m || title.empty()) {
+        MobileDebug("ingest-skip: empty-title");
+        return false;
+    }
     std::string sent = analyzeSentiment(title + " " + content);
     std::string cat = classify(title + " " + content);
     std::string tm = timeStr.empty() ? nowStr() : timeStr;
@@ -545,7 +548,11 @@ bool AppCore::addPost(const std::string& platform, const std::string& title, con
         if (sqlite3_prepare_v2(m->db, sql, -1, &q, nullptr) == SQLITE_OK) {
             sqlite3_bind_text(q, 1, title.c_str(), -1, nullptr);
             if (!url.empty()) sqlite3_bind_text(q, 2, url.c_str(), -1, nullptr);
-            if (sqlite3_step(q) == SQLITE_ROW) { sqlite3_finalize(q); return false; }
+            if (sqlite3_step(q) == SQLITE_ROW) {
+                sqlite3_finalize(q);
+                MobileDebug(("ingest-skip: db-dupe plat=" + platform + " t=" + title.substr(0, 40)).c_str());
+                return false;
+            }
             sqlite3_finalize(q);
         }
     }
@@ -574,6 +581,8 @@ bool AppCore::addPost(const std::string& platform, const std::string& title, con
         }
         sqlite3_finalize(st);
     }
+    if (!inserted)   // INSERT OR IGNORE 未生效（hash 唯一键已存在）→ 也必须留痕
+        MobileDebug(("ingest-skip: hash-ignored plat=" + platform + " t=" + title.substr(0, 40)).c_str());
     return inserted;
 }
 
@@ -1797,8 +1806,18 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
                             const std::string& url, const std::string& block, int* outId, bool* wasNew) {
     if (outId) *outId = 0;
     if (wasNew) *wasNew = false;
-    if (!m || block.empty()) return false;
-    if (block.size() < 8 || block.size() > 4000) return false;
+    if (!m || block.empty()) {
+        MobileDebug(("ingest-skip: empty-block plat=" + platform + " t=" + title.substr(0, 40)).c_str());
+        return false;
+    }
+    // 注意：block.size() 是字节数，UTF-8 下一个汉字 3 字节 —— 旧阈值 8 字节等于「≥3 个汉字」，
+    // 会把「第5集」「手搓一台坦克」这类短标题/短正文误杀（实测抖音 24 条被吞）。
+    // 真正的垃圾内容由 quality gate（错误页/加载中）负责拦，这里只挡空壳。
+    if (block.size() < 4 || block.size() > 4000) {
+        MobileDebug(("ingest-skip: block-size=" + std::to_string((int)block.size()) +
+                     " plat=" + platform + " t=" + title.substr(0, 40)).c_str());
+        return false;
+    }
 
     // —— 入库质量闸门：错误页/跳转页/加载中文案一律拒收（舆情数据不掺垃圾）——
     {
