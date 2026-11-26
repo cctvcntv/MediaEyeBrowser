@@ -923,6 +923,9 @@ static void RbOnSniffItems(const std::string& msg) {
             else C.bumpIngest(plat, "sniff", "dupe");
         } else {
             C.bumpIngest(plat, "sniff", "rejected");   // 入库校验/质量闸门拦下 → 归因，不留"无声缺口"
+            MobileDebug(("sniff-reject: plat=" + plat + " blk=" + std::to_string((int)block.size()) +
+                         " t=" + title.substr(0, 40) + " u=" + url.substr(0, 90) +
+                         " why=" + C.lastIngestReason()).c_str());
         }
     }
     if (stored) {
@@ -1152,7 +1155,11 @@ static void NetOnJsonBody(const std::string& body, const std::string& platHint) 
           if (C.appendContent(p4s, it.title, url, block, nullptr, &nw)) {
               if (nw) { stored++; C.bumpIngest(p4s, "net", "stored"); }
               else C.bumpIngest(p4s, "net", "dupe");
-          } else C.bumpIngest(p4s, "net", "rejected"); }
+          } else {
+              C.bumpIngest(p4s, "net", "rejected");
+              MobileDebug(("net-reject: plat=" + p4s + " blk=" + std::to_string((int)block.size()) +
+                           " t=" + it.title.substr(0, 40) + " u=" + url.substr(0, 90)).c_str());
+          } }
     }
     if (stored) {
         MobileDebug(("net-sniff: plat=" + platHint + " items=" + std::to_string((int)items.size()) +
@@ -1550,7 +1557,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112f";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112g";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -8071,7 +8078,11 @@ static void RbOnContent(const std::string& raw, bool snap) {
         }
         if (!domStored) {                       // 页面级归因，与 seen 同粒度
             if (domDupe) C.bumpIngest(plat, "dom", "dupe");
-            else if (domRej) C.bumpIngest(plat, "dom", "rejected");
+            else if (domRej) {
+                C.bumpIngest(plat, "dom", "rejected");
+                MobileDebug(("dom-reject: plat=" + plat + " t=" + pageTitle.substr(0, 40) +
+                             " u=" + url.substr(0, 90)).c_str());
+            }
         }
         if (domStored) C.bumpIngest(plat, "dom", "stored");
     }

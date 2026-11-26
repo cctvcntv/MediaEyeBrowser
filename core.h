@@ -126,6 +126,7 @@ public:
     bool setAccountStatusByPlatform(const std::string& platform, const std::string& status);
     bool setAccountCookieInfo(const std::string& platform, const std::string& exp, int days);
     // 采集成功率埋点：kind = seen | stored | rejected
+    std::string lastIngestReason();   // 最近一次 appendContent 拒收原因（诊断用）
     void bumpIngest(const std::string& platform, const std::string& source, const char* kind);
     std::vector<IngestRate> listIngestRates(bool todayOnly = true);
 

@@ -439,9 +439,9 @@ a.alink:hover{opacity:.85}
       </div>
     </div>
     <div class="card"><h3><span class="dot"></span>各平台采集成功率（今日）
-      <span class="dim" style="font-weight:400;font-size:12px">— 入库 ÷ 平台给出条数（真实分母，非抽样）</span></h3>
+      <span class="dim" style="font-weight:400;font-size:12px">— 覆盖率 =（收到 − 拒收）÷ 收到；重复命中不算失败（真实分母，非抽样）</span></h3>
       <table class="tbl"><thead><tr><th style="width:110px">平台</th><th>通道成功率</th>
-        <th style="width:76px">收到</th><th style="width:76px">入库</th><th style="width:70px">拒收</th><th style="width:92px">成功率</th></tr></thead>
+        <th style="width:76px">收到</th><th style="width:76px">入库</th><th style="width:70px">拒收</th><th style="width:92px">覆盖率</th></tr></thead>
         <tbody id="ingestBody"><tr><td colspan="6" class="dim">打开本页时统计（滚一下视频或点「🔄 立即刷新」）</td></tr></tbody></table>
     </div>
     <div class="card"><h3><span class="dot"></span>采集概览</h3>
@@ -1987,7 +1987,7 @@ function renderIngest(rows) {
   });
   tb.innerHTML = Object.keys(agg).sort((x, y) => agg[y].seen - agg[x].seen).map(p => {
     const a = agg[p];
-    const rate = a.seen ? (a.stored * 100 / a.seen) : 0;
+    const rate = a.seen ? ((a.seen - a.rejected) * 100 / a.seen) : 0;   // 覆盖率：重复不算失败
     const gap = Math.max(0, a.seen - a.stored - a.dupe - a.rejected);
     const color = rate >= 95 ? 'var(--ok)' : rate >= 80 ? '#eab308' : 'var(--err)';
     return '<tr><td>' + esc(ING_PLAT[p] || p) + '</td><td class="dim" style="font-size:12px">' + esc(a.src.join(' / ')) + '</td>'

@@ -303,6 +303,11 @@ struct AppCore::Impl {
 
     bool init(const std::string& path) {
         if (sqlite3_open(path.c_str(), &db) != SQLITE_OK) return false;
+        // 并发安全：WAL 允许"多读 + 单写"并行；busy_timeout 避免瞬时锁竞争直接失败
+        // （实测：不加这两项时 UPDATE 会偶发失败 → 入库被判 rejected，属于隐性漏采）
+        sqlite3_exec(db, "PRAGMA journal_mode=WAL", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "PRAGMA synchronous=NORMAL", nullptr, nullptr, nullptr);
+        sqlite3_busy_timeout(db, 5000);
         const char* sql =
             "CREATE TABLE IF NOT EXISTS posts("
             "id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, title TEXT, author TEXT,"
@@ -510,6 +515,9 @@ static std::string nowStr() {
     return buf;
 }
 
+// 最近一次入库拒收原因（appendContent/addPost 的每个 false 出口都要设置）
+static std::string g_lastIngestReason;
+
 static std::string hashOf(const std::string& platform, const std::string& title, const std::string& url) {
     unsigned h = 2166136261u;
     std::string s = platform + "|" + title + "|" + url;
@@ -522,6 +530,7 @@ static std::string hashOf(const std::string& platform, const std::string& title,
 bool AppCore::addPost(const std::string& platform, const std::string& title, const std::string& author,
                       const std::string& url, const std::string& content, const std::string& timeStr) {
     if (!m || title.empty()) {
+        g_lastIngestReason = "empty-title";
         MobileDebug("ingest-skip: empty-title");
         return false;
     }
@@ -533,7 +542,7 @@ bool AppCore::addPost(const std::string& platform, const std::string& title, con
         bool dup = false;
         for (auto& ex : streamBuf)
             if (ex.title == title && ex.url == url) { dup = true; break; }
-        if (dup) return false;
+        if (dup) { g_lastIngestReason = "mem-dupe"; return false; }
         Post p{0, platform, title, author, url, content, sent, cat, tm};
         streamBuf.insert(streamBuf.begin(), p);
         if ((int)streamBuf.size() > streamMax) streamBuf.pop_back();
@@ -550,6 +559,7 @@ bool AppCore::addPost(const std::string& platform, const std::string& title, con
             if (!url.empty()) sqlite3_bind_text(q, 2, url.c_str(), -1, nullptr);
             if (sqlite3_step(q) == SQLITE_ROW) {
                 sqlite3_finalize(q);
+                g_lastIngestReason = "db-dupe";
                 MobileDebug(("ingest-skip: db-dupe plat=" + platform + " t=" + title.substr(0, 40)).c_str());
                 return false;
             }
@@ -582,6 +592,7 @@ bool AppCore::addPost(const std::string& platform, const std::string& title, con
         sqlite3_finalize(st);
     }
     if (!inserted)   // INSERT OR IGNORE 未生效（hash 唯一键已存在）→ 也必须留痕
+        g_lastIngestReason = "hash-ignored";
         MobileDebug(("ingest-skip: hash-ignored plat=" + platform + " t=" + title.substr(0, 40)).c_str());
     return inserted;
 }
@@ -949,6 +960,8 @@ std::vector<Account> AppCore::listAccounts() {
     }
     return out;
 }
+
+std::string AppCore::lastIngestReason() { return g_lastIngestReason; }
 
 // ==================== 采集成功率（可度量口径）====================
 // 成功率的真实分母 = 平台接口/页面给出的条数（seen），不是抽样。
@@ -1807,6 +1820,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
     if (outId) *outId = 0;
     if (wasNew) *wasNew = false;
     if (!m || block.empty()) {
+        g_lastIngestReason = "empty-block";
         MobileDebug(("ingest-skip: empty-block plat=" + platform + " t=" + title.substr(0, 40)).c_str());
         return false;
     }
@@ -1814,6 +1828,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
     // 会把「第5集」「手搓一台坦克」这类短标题/短正文误杀（实测抖音 24 条被吞）。
     // 真正的垃圾内容由 quality gate（错误页/加载中）负责拦，这里只挡空壳。
     if (block.size() < 4 || block.size() > 4000) {
+        g_lastIngestReason = "block-size";
         MobileDebug(("ingest-skip: block-size=" + std::to_string((int)block.size()) +
                      " plat=" + platform + " t=" + title.substr(0, 40)).c_str());
         return false;
@@ -1827,6 +1842,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
         if (lowUrl.rfind("chrome-error", 0) == 0 || lowUrl.rfind("about:", 0) == 0 ||
             lowUrl.rfind("data:", 0) == 0 || lowUrl.rfind("edge-error", 0) == 0 ||
             lowUrl.rfind("chrome://", 0) == 0) {
+            g_lastIngestReason = "bad-url";
             MobileDebug(("ingest-reject: bad-url " + url.substr(0, 80)).c_str());
             bumpIngest(platform, "store", "rejected");
             return false;
@@ -1836,6 +1852,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
         if (title.size() <= 30) {
             for (auto* kw : kBadTitle) {
                 if (lowTitle.find(kw) != std::string::npos) {
+                    g_lastIngestReason = "bad-title";
                     MobileDebug(("ingest-reject: bad-title " + title.substr(0, 60)).c_str());
                     bumpIngest(platform, "store", "rejected");
                     return false;
@@ -1899,19 +1916,31 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
         if (outId) *outId = id;
         return true;
     }
-    if (old.find(block) != std::string::npos) {   // 已有相同文本块 → 不重复追加
+    if (old.find(block) != std::string::npos) {
+        // 已有相同文本块 → 不重复追加。
+        // 注意：这不是"失败"，是同一条内容重复出现（滚动/刷新都会触发）。
+        // 旧实现 return false → 被上层计为 rejected，把成功率污名化为"漏采"（实测抖音 13 条/轮）。
+        g_lastIngestReason = "same-block";
         if (outId) *outId = id;
-        return false;
+        return true;      // 视为命中已有（wasNew 保持 false → 上层记 dupe）
     }
     std::string merged = old.empty() ? block : (old + "\n" + block);
     if (merged.size() > 400000) merged = merged.substr(merged.size() - 300000);   // 上限保护
     sqlite3_stmt* u = nullptr;
-    if (sqlite3_prepare_v2(m->db, "UPDATE posts SET content=?1 WHERE id=?2", -1, &u, nullptr) != SQLITE_OK)
+    if (sqlite3_prepare_v2(m->db, "UPDATE posts SET content=?1 WHERE id=?2", -1, &u, nullptr) != SQLITE_OK) {
+        g_lastIngestReason = "update-prepare";
+        MobileDebug(("ingest-skip: update-prepare-fail id=" + std::to_string(id) + " t=" + title.substr(0, 40)).c_str());
         return false;
+    }
     sqlite3_bind_text(u, 1, merged.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_int(u, 2, id);
     bool ok = sqlite3_step(u) == SQLITE_DONE;
+    int stepRc = ok ? SQLITE_DONE : sqlite3_errcode(m->db);
     sqlite3_finalize(u);
+    if (!ok)   // 更新失败（锁竞争/IO）→ 必须留痕，否则表现为"成功率莫名偏低"
+        g_lastIngestReason = "update-step";
+        MobileDebug(("ingest-skip: update-step-fail id=" + std::to_string(id) +
+                     " rc=" + std::to_string(stepRc) + " t=" + title.substr(0, 40)).c_str());
     if (ok && outId) *outId = id;
     return ok;
 }

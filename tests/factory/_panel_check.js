@@ -1074,7 +1074,7 @@ function renderIngest(rows) {
   });
   tb.innerHTML = Object.keys(agg).sort((x, y) => agg[y].seen - agg[x].seen).map(p => {
     const a = agg[p];
-    const rate = a.seen ? (a.stored * 100 / a.seen) : 0;
+    const rate = a.seen ? ((a.seen - a.rejected) * 100 / a.seen) : 0;   // 覆盖率：重复不算失败
     const gap = Math.max(0, a.seen - a.stored - a.dupe - a.rejected);
     const color = rate >= 95 ? 'var(--ok)' : rate >= 80 ? '#eab308' : 'var(--err)';
     return '<tr><td>' + esc(ING_PLAT[p] || p) + '</td><td class="dim" style="font-size:12px">' + esc(a.src.join(' / ')) + '</td>'

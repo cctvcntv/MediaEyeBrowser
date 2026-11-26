@@ -6,7 +6,8 @@
     python tests/factory/ingest_gate.py --days 3   # 看最近 N 天（默认仅今天）
 
 判定口径（与面板一致）：
-    成功率 = stored / seen        （seen = 平台接口/页面给出的条数，真实分母）
+    覆盖率 = (seen - rejected) / seen   （平台给出的条目里，有多少被我们拿到）
+        stored = 首次入库；dupe = 已在库（滚动/刷新重复命中，不算失败）；rejected = 真失败
     seen 必须闭合：seen == stored + dupe + rejected（不闭合=有"无声缺口"，直接判失败）
 
 退出码：0 = 全部达标；1 = 有平台低于门槛或有缺口。
@@ -53,13 +54,13 @@ def main():
         print('[FAIL] 自 %s 起没有任何采集统计（确认程序在跑、采集开关 stream_enabled=1）' % since)
         sys.exit(1)
 
-    print('===== 采集成功率门禁（门槛 %.1f%%，样本下限 seen≥%d，自 %s）=====' % (a.rate, a.min_seen, since))
-    print('%-10s %-6s %6s %7s %6s %6s %8s  %s' % ('平台', '通道', 'seen', 'stored', 'dupe', 'rej', '成功率', '判定'))
+    print('===== 采集覆盖率门禁（门槛 %.1f%%，样本 seen≥%d，自 %s）=====' % (a.rate, a.min_seen, since))
+    print('%-10s %-6s %6s %7s %6s %6s %8s  %s' % ('平台', '通道', 'seen', 'stored', 'dupe', 'rej', '覆盖率', '判定'))
     bad = 0
     checked = 0
     for plat, src, seen, stored, rej, dupe in rows:
         seen, stored, rej, dupe = seen or 0, stored or 0, rej or 0, dupe or 0
-        rate = (stored * 100.0 / seen) if seen else 0.0
+        rate = ((seen - rej) * 100.0 / seen) if seen else 0.0   # 覆盖率：dupe 不算失败
         gap = seen - stored - dupe - rej
         marks = []
         if gap != 0:
