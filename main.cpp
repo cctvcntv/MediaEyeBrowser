@@ -890,28 +890,37 @@ static void RbOnSniffItems(const std::string& msg) {
     if (j.type == Json::OBJ) arr = j.get("items");
     if (!arr || arr->type != Json::ARR) return;
     auto& C = AppCore::inst();
+    // 平台：默认抖音（老消息无 platform 字段）；小红书/快手走同一通道，item 自带 u=页面地址
+    std::string plat = "douyin";
+    if (const Json* pf = (j.type == Json::OBJ ? j.get("platform") : nullptr)) if (!pf->str.empty()) plat = pf->str;
     int stored = 0;
     for (auto& it : arr->arr) {
         const Json* id = it.get("id");
         const Json* d  = it.get("d");
         const Json* n  = it.get("n");
-        if (!id || id->str.size() < 6) continue;
+        const Json* pu = it.get("u");     // 小红书/快手：接口不给 id 或需要页面地址时直接带
+        const Json* tk = it.get("t");     // 小红书 xsec_token（没有它笔记打不开）
+        if ((!id || id->str.size() < 6) && !(pu && pu->str.size() > 12)) continue;
         std::string desc = d ? d->str : "";
         std::string nick = n ? n->str : "";
         std::string title = desc.empty()
-            ? (nick.empty() ? ("抖音视频 " + id->str) : (nick + " 的视频"))
+            ? ((nick.empty() ? ("视频 " + (id ? id->str : std::string(""))) : (nick + " 的视频")))
             : desc.substr(0, 120);
-        std::string url = "https://www.douyin.com/video/" + id->str;
+        std::string url = (pu && pu->str.size() > 12)
+            ? pu->str
+            : ("https://www.douyin.com/video/" + (id ? id->str : std::string("")));
+        if (tk && !tk->str.empty() && url.find("xsec_token=") == std::string::npos)
+            url += (url.find('?') == std::string::npos ? "?" : "&") + std::string("xsec_token=") + tk->str + "&xsec_source=pc_feed";
         std::string block = desc;
         if (!nick.empty()) block += std::string(block.empty() ? "" : "\n") + "[作者] " + nick;
         block += "\n[链接] " + url;
         if (const Json* dg = it.get("dg")) if (dg->num > 0) block += "\n[点赞] " + std::to_string((long long)dg->num);
         if (const Json* cm = it.get("cm")) if (cm->num > 0) block += "  [评论数] " + std::to_string((long long)cm->num);
-        C.bumpIngest("douyin", "sniff", "seen");
+        C.bumpIngest(plat, "sniff", "seen");
         bool nw = false;
-        if (C.appendContent("douyin", title, url, block, nullptr, &nw)) {
-            if (nw) { stored++; C.bumpIngest("douyin", "sniff", "stored"); }
-            else C.bumpIngest("douyin", "sniff", "dupe");
+        if (C.appendContent(plat, title, url, block, nullptr, &nw)) {
+            if (nw) { stored++; C.bumpIngest(plat, "sniff", "stored"); }
+            else C.bumpIngest(plat, "sniff", "dupe");
         }
     }
     if (stored) {

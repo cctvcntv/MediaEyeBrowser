@@ -535,6 +535,14 @@ def s18(ctx):
     assert 'cmd == "ingest_rates"' in main and 'PushIngestRates' in main, '缺少成功率推送/命令'
     assert 'id="ingestBody"' in panel and 'function renderIngest' in panel, '平台首页缺少成功率表'
     assert "d.type === 'ingest_rates'" in panel, '面板未接成功率消息'
+    # S29 通用嗅探（小红书/快手不走 WebView 响应层 → 必须在 doc-start 包裹 fetch/XHR 抓 JSON）
+    _sniff2 = open(_os2.path.join(Q.ROOT, 'panel', 'feed_sniff.js'), encoding='utf-8', errors='replace').read()
+    assert 'function sniffAny' in _sniff2, 'feed_sniff.js 缺少通用嗅探入口（小红书/快手采集不到）'
+    assert 'pushXhs' in _sniff2 and 'pushKs' in _sniff2, '缺少小红书/快手条目抽取'
+    assert "platform: (kind === 'xhs')" in _sniff2, '嗅探消息未带 platform（会全记成抖音）'
+    assert 'sniffAny(t, u)' in _sniff2 and 'sniffAny(self.responseText' in _sniff2, 'fetch/XHR 钩子未接通用嗅探'
+    assert "it.get(\"u\")" in main and 'it.get("t")' in main, '主程序未读取 item 自带 URL/xsec_token'
+    assert 'xsec_source=pc_feed' in main, '小红书 xsec_token 拼接丢失（笔记会打不开）'
     # S21 面板（工作台）自愈：WebView2 掉了/失联时点「工作台」不能没反应
     assert 'PanelHeal' in main and 'PanelUrl()' in main, '缺少面板自愈入口'
     assert 'ID_PANEL_WD_TIMER' in main and 'PanelWatchdogTick' in main, '缺少面板看门狗'
