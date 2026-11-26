@@ -816,6 +816,46 @@ static std::wstring FeedSniffJs() {
 }
 
 // 采集成功率 → 面板（采集有新增时延迟 600ms 推一次，3s 防抖，避免每条都查库）
+static const wchar_t* kLoginWallJs =
+    L"(()=>{try{"
+    L"const b=document.body?document.body.innerText:'';const t=b.slice(0,4000);"
+    L"const hint=(/扫码登录|请先登录|登录后查看|立即登录|登录\\/注册|登录后即可/.test(t))?1:0;"
+    L"let overlay=0;"
+    L"const els=document.querySelectorAll('[class*=login],[id*=login],[class*=Login]');"
+    L"for(const e of els){const r=e.getBoundingClientRect();"
+    L"if(r.width>innerWidth*0.3&&r.height>innerHeight*0.25&&r.width>200){overlay=1;break;}}"
+    L"const shortPage=t.replace(/\\s/g,'').length<600?1:0;"
+    L"const wall=(hint&&(overlay||shortPage))?1:0;"
+    L"return JSON.stringify({wall:wall,hint:hint,overlay:overlay,short:shortPage});"
+    L"}catch(e){return JSON.stringify({wall:0,hint:0,overlay:0,short:0});}})()";
+
+// 登录墙检测：识别「扫码登录/请先登录 + 大面积浮层」→ 记日志 + 统计 login 通道 + 通知面板
+static void ProbeLoginWall(ICoreWebView2* wv, const std::string& platform) {
+    if (!wv || platform.empty()) return;
+    wv->ExecuteScript(kLoginWallJs, Make<ScriptHandler>([platform](HRESULT hr, const std::wstring& res) {
+        if (FAILED(hr) || res.empty()) return;
+        std::string raw = u16to8(res);
+        if (raw.size() > 1 && raw.front() == '"' && raw.back() == '"') {   // ExecuteScript 返回带引号的 JSON 字符串
+            std::string unq;
+            for (size_t i = 1; i + 1 < raw.size(); i++) {
+                if (raw[i] == '\\' && i + 2 < raw.size()) { i++; unq += raw[i]; } else unq += raw[i];
+            }
+            raw = unq;
+        }
+        Json j = Json::parse(raw);
+        const Json* wall = j.get("wall");
+        if (!wall || wall->num == 0) return;
+        const Json* ov = j.get("overlay");
+        MobileDebug(("login-wall: plat=" + platform + " overlay=" + std::to_string((int)(ov ? ov->num : 0))).c_str());
+        AppCore::inst().bumpIngest(platform, "login", "seen");
+        AppCore::inst().bumpIngest(platform, "login", "rejected");
+        Json m = Json::makeObj();
+        m.set("platform", Json::makeStr(platform));
+        m.set("name", Json::makeStr(u16to8(PlatZh(platform))));
+        SendPanel("login_wall", m);
+    }).Get());
+}
+
 static void PushIngestRates() {
     Json arr = Json::makeArr();
     for (auto& r : AppCore::inst().listIngestRates(true)) {
@@ -825,6 +865,7 @@ static void PushIngestRates() {
         o.set("seen", Json::makeNum(r.seen));
         o.set("stored", Json::makeNum(r.stored));
         o.set("rejected", Json::makeNum(r.rejected));
+        o.set("dupe", Json::makeNum(r.dupe));
         o.set("rate", Json::makeNum(r.seen > 0 ? (r.stored * 100.0 / r.seen) : 0.0));
         arr.push(o);
     }
@@ -867,7 +908,11 @@ static void RbOnSniffItems(const std::string& msg) {
         if (const Json* dg = it.get("dg")) if (dg->num > 0) block += "\n[点赞] " + std::to_string((long long)dg->num);
         if (const Json* cm = it.get("cm")) if (cm->num > 0) block += "  [评论数] " + std::to_string((long long)cm->num);
         C.bumpIngest("douyin", "sniff", "seen");
-        if (C.appendContent("douyin", title, url, block)) { stored++; C.bumpIngest("douyin", "sniff", "stored"); }
+        bool nw = false;
+        if (C.appendContent("douyin", title, url, block, nullptr, &nw)) {
+            if (nw) { stored++; C.bumpIngest("douyin", "sniff", "stored"); }
+            else C.bumpIngest("douyin", "sniff", "dupe");
+        }
     }
     if (stored) {
         MobileDebug(("sniff: items=" + std::to_string((int)arr->arr.size()) +
@@ -1092,7 +1137,11 @@ static void NetOnJsonBody(const std::string& body, const std::string& platHint) 
         if (!url.empty()) block += "\n[链接] " + url;
         { std::string p4s = platHint.empty() ? "generic" : platHint;
           C.bumpIngest(p4s, "net", "seen");
-          if (C.appendContent(p4s, it.title, url, block)) { stored++; C.bumpIngest(p4s, "net", "stored"); } }
+          bool nw = false;
+          if (C.appendContent(p4s, it.title, url, block, nullptr, &nw)) {
+              if (nw) { stored++; C.bumpIngest(p4s, "net", "stored"); }
+              else C.bumpIngest(p4s, "net", "dupe");
+          } }
     }
     if (stored) {
         MobileDebug(("net-sniff: plat=" + platHint + " items=" + std::to_string((int)items.size()) +
@@ -1490,7 +1539,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261112e";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261112f";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -1632,6 +1681,7 @@ static void CreateTab(const std::wstring& url, const std::string& platform = "",
                             ApplyMobileView(w);
                             // 登录态自动检测：平台登录后 → 加入账号中心
                             DetectLogin(w, g_extractPlatform, u16to8(curUrl));
+                            ProbeLoginWall(w, g_extractPlatform);   // 登录墙检测（快手/小红书类静默失败）
                             g_acctRecheckTab = tabId;                                  // 2.6s 后再判一次：登录弹层常晚于 load
                             SetTimer(g_hwnd, ID_ACCT_RECHECK_TIMER, 2600, nullptr);
                             // 加载动画结束
@@ -6786,6 +6836,13 @@ void HandlePanelMessage(const std::string& msg) {
         g_panelFail = 0;
     } else if (cmd == "panel_heal") {          // 面板自身诊断/手动恢复
         PanelHeal("panel request");
+    } else if (cmd == "login_open") {
+        std::string p = P("platform");
+        if (!p.empty()) {
+            CreateTab(u8to16(platformHomeUrl(p)), p);
+            C.activePlatform = p;
+            SetConsoleMode(false);       // 切回浏览模式让用户看到登录页
+        }
     } else if (cmd == "ingest_rates") {
         PushIngestRates();
     } else if (cmd == "backup_get") {
@@ -7994,8 +8051,12 @@ static void RbOnContent(const std::string& raw, bool snap) {
         // （旧实现按区块计，分母虚高，成功率不可比）
         C.bumpIngest(plat, "dom", "seen");
         bool domStored = false;
-        for (auto& b : blocks)
-            if (C.appendContent(plat, pageTitle, url, b, nullptr)) domStored = true;
+        for (auto& b : blocks) {
+            bool nw = false;
+            if (C.appendContent(plat, pageTitle, url, b, nullptr, &nw)) {
+                if (nw) domStored = true; else C.bumpIngest(plat, "dom", "dupe");
+            }
+        }
         if (domStored) C.bumpIngest(plat, "dom", "stored");
     }
     {

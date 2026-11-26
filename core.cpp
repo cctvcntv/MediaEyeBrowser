@@ -314,7 +314,8 @@ struct AppCore::Impl {
             "id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, platform TEXT, mode TEXT, keyword TEXT,"
             "interval_s INTEGER DEFAULT 900, enabled INTEGER DEFAULT 1, count INTEGER DEFAULT 0, last_run INTEGER DEFAULT 0);"
             "CREATE TABLE IF NOT EXISTS metrics(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, ok INTEGER, items INTEGER);"
-            "CREATE TABLE IF NOT EXISTS ingest_stats(day TEXT, platform TEXT, source TEXT," " seen INTEGER DEFAULT 0, stored INTEGER DEFAULT 0, rejected INTEGER DEFAULT 0," " PRIMARY KEY(day, platform, source));"
+            "CREATE TABLE IF NOT EXISTS ingest_stats(day TEXT, platform TEXT, source TEXT,"
+            " dupe INTEGER DEFAULT 0," " seen INTEGER DEFAULT 0, stored INTEGER DEFAULT 0, rejected INTEGER DEFAULT 0," " PRIMARY KEY(day, platform, source));"
             "CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, url TEXT, platform TEXT, sort INTEGER DEFAULT 0, parent_id INTEGER DEFAULT 0, is_folder INTEGER DEFAULT 0);"
             "CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, title TEXT, author TEXT,"
             "sentiment TEXT, note TEXT, time TEXT, url TEXT, severity INTEGER DEFAULT 3);"
@@ -329,6 +330,8 @@ struct AppCore::Impl {
                   OutputDebugStringA(msg.c_str());
                   if (FILE* f = fopen("mobile_debug.log", "a")) { fputs(msg.c_str(), f); fclose(f); } } }
 sqlite3_exec(db, "ALTER TABLE alerts ADD COLUMN content TEXT", nullptr, nullptr, nullptr);
+    // 旧库兼容：ingest_stats 缺 dupe 列则补（采集去重口径，重复与失败分开统计）
+    sqlite3_exec(db, "ALTER TABLE ingest_stats ADD COLUMN dupe INTEGER DEFAULT 0", nullptr, nullptr, nullptr);
     // 旧库兼容：alerts 表缺 url 列则补（ALTER）
         {
             bool hasUrl = false;
@@ -943,7 +946,8 @@ std::vector<Account> AppCore::listAccounts() {
 void AppCore::bumpIngest(const std::string& platform, const std::string& source, const char* kind) {
     if (!m || !kind) return;
     std::string k = kind;
-    std::string col = (k == "seen") ? "seen" : (k == "stored") ? "stored" : "rejected";
+    std::string col = (k == "seen") ? "seen" : (k == "stored") ? "stored"
+                    : (k == "dupe") ? "dupe" : "rejected";
     std::string plat = platform.empty() ? "generic" : platform;
     std::string src  = source.empty() ? "unknown" : source;
     time_t t = time(nullptr);
@@ -979,9 +983,9 @@ std::vector<IngestRate> AppCore::listIngestRates(bool todayOnly) {
     char day[16] = {};
     strftime(day, sizeof(day), "%Y-%m-%d", &lt);
     const char* sql = todayOnly
-        ? "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected) FROM ingest_stats"
+        ? "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected),SUM(dupe) FROM ingest_stats"
           " WHERE day=?1 GROUP BY platform,source ORDER BY 3 DESC"
-        : "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected) FROM ingest_stats"
+        : "SELECT platform,source,SUM(seen),SUM(stored),SUM(rejected),SUM(dupe) FROM ingest_stats"
           " GROUP BY platform,source ORDER BY 3 DESC";
     sqlite3_stmt* st = nullptr;
     if (sqlite3_prepare_v2(m->db, sql, -1, &st, nullptr) != SQLITE_OK) return out;
@@ -993,6 +997,7 @@ std::vector<IngestRate> AppCore::listIngestRates(bool todayOnly) {
         r.seen     = sqlite3_column_int(st, 2);
         r.stored   = sqlite3_column_int(st, 3);
         r.rejected = sqlite3_column_int(st, 4);
+        r.dupe     = sqlite3_column_int(st, 5);
         out.push_back(r);
     }
     sqlite3_finalize(st);
@@ -1789,8 +1794,9 @@ std::string AppCore::classify(const std::string& text) {
 
 // ================= 全文累积 =================
 bool AppCore::appendContent(const std::string& platform, const std::string& title,
-                            const std::string& url, const std::string& block, int* outId) {
+                            const std::string& url, const std::string& block, int* outId, bool* wasNew) {
     if (outId) *outId = 0;
+    if (wasNew) *wasNew = false;
     if (!m || block.empty()) return false;
     if (block.size() < 8 || block.size() > 4000) return false;
 
@@ -1862,6 +1868,7 @@ bool AppCore::appendContent(const std::string& platform, const std::string& titl
         // 还没有这条记录：中文正文以「标题 + 链接」开头，随后是页面文字/评论
         std::string head = "标题：" + title + "\n链接：" + url + "\n\n";
         if (!addPost(platform, title, "", url, head + block, "")) return false;
+        if (wasNew) *wasNew = true;      // 真新增（未命中已有记录）
         sqlite3_stmt* q2 = nullptr;
         if (sqlite3_prepare_v2(m->db, "SELECT id FROM posts WHERE title=?1 AND url=?2 LIMIT 1",
                                -1, &q2, nullptr) == SQLITE_OK) {

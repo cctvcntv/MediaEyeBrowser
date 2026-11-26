@@ -40,7 +40,7 @@ struct Bookmark {
 // 采集成功率（平台 × 通道 × 当日；seen=平台给出条数，stored=实际入库，rejected=质量闸门拒收）
 struct IngestRate {
     std::string platform, source;
-    int seen = 0, stored = 0, rejected = 0;
+    int seen = 0, stored = 0, rejected = 0, dupe = 0;
 };
 
 struct Alert {
@@ -104,7 +104,7 @@ public:
     // ---- 存储 ----
     // 全文累积：同标题+链接只保留一条，新文本追加到 content（块级去重）
     bool appendContent(const std::string& platform, const std::string& title,
-                       const std::string& url, const std::string& block, int* outId = nullptr);
+                       const std::string& url, const std::string& block, int* outId = nullptr, bool* wasNew = nullptr);   // wasNew: true=真新增，false=命中已有记录（去重）
     std::string postContentById(int id);
     std::string postContentByUrl(const std::string& url);
     bool addPost(const std::string& platform, const std::string& title, const std::string& author,
