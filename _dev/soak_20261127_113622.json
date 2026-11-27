@@ -1,0 +1,21 @@
+{
+  "ts": "20261127_113622",
+  "samples": 120,
+  "responsive_samples": 120,
+  "ws_first": 59.6,
+  "ws_last": 59.6,
+  "ws_max": 59.6,
+  "ws_growth_mb": 0.0,
+  "gdi_first": null,
+  "gdi_last": null,
+  "gdi_growth": 0,
+  "handles_first": 636,
+  "handles_last": 636,
+  "handles_growth": 0,
+  "ui_latency_max_ms": 0,
+  "ui_latency_avg_ms": 0.0,
+  "errors_total": 13,
+  "posts_gain": 0,
+  "alerts_gain": 0,
+  "csv": "D:\\AIbrower\\MediaEyeBrowser\\_dev\\soak_20261127_113622.csv"
+}

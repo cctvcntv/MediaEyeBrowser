@@ -31,7 +31,7 @@
     <script>
       window.__scmBuildVersion__ = '1.0.0.480';
       
-      const globalVarsData = {"abUuid":"7712479841299254530","abVersionID":"","env":"online","loginStatus":false,"time":1795701645};
+      const globalVarsData = {"abUuid":"7712479841299254530","abVersionID":"","env":"online","loginStatus":false,"time":1795750313};
       window.__globalVars__ = typeof globalVarsData === 'object' ? globalVarsData : {};
     </script>
 

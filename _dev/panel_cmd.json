@@ -1,1 +1,1 @@
-{"cmd": "theme_set", "params": {"id": 20}}
+{"cmd": "open_url", "params": {"url": "https://www.baidu.com"}}

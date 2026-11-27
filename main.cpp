@@ -524,6 +524,7 @@ static void TabSleepTick() {
     const ULONGLONG limit = (ULONGLONG)g_tabSleepMin * 60ULL * 1000ULL;
     for (auto& t : g_tabs) {
         if (t.id == curId || !t.webview || t.suspended) continue;
+        if (g_asRun && t.id == g_asTabId) continue;   // 刷屏目标标签绝不休眠（否则渲染进程挂起，采集断流）
         auto it = lastSeen.find(t.id);
         if (it == lastSeen.end()) { lastSeen[t.id] = now; continue; }
         if (now - it->second < limit) continue;
@@ -948,6 +949,7 @@ static void ScheduleIngestPush() {
 }
 
 static void NotifyStreamUpdate();   // 定义见 RefreshStreamList 上方
+static std::string Utf8TruncBytes(const std::string& s, size_t cap);   // UTF-8 安全截断（定义在后）
 
 // 接口条目 → 逐条入库
 static void RbOnSniffItems(const std::string& msg) {
@@ -973,7 +975,7 @@ static void RbOnSniffItems(const std::string& msg) {
         std::string nick = n ? n->str : "";
         std::string title = desc.empty()
             ? ((nick.empty() ? ("视频 " + (id ? id->str : std::string(""))) : (nick + " 的视频")))
-            : desc.substr(0, 120);
+            : Utf8TruncBytes(desc, 120);   // 按字符边界截断（原来 substr 会切半个汉字）
         std::string url = (pu && pu->str.size() > 12)
             ? pu->str
             : ("https://www.douyin.com/video/" + (id ? id->str : std::string("")));
@@ -1187,7 +1189,7 @@ static void NetWalkItems(const Json& v, const std::string& plat, std::vector<Net
     { std::string t2 = sval("xsec_token"); if (!t2.empty()) tok = t2; else { t2 = sval("xsecToken"); if (!t2.empty()) tok = t2; } }
     if (!title.empty() && !id.empty()) {
         for (auto& c : title) if ((unsigned char)c < 0x20) c = ' ';
-        out.push_back({ id, title.substr(0, 160), author, directUrl, tok });
+        out.push_back({ id, Utf8TruncBytes(title, 160), author, directUrl, tok });   // 字符边界截断，避免半个汉字入库存
     }
     // 继续往子节点找（列表常嵌在 data/items/list 里）
     for (auto& kv : v.obj) NetWalkItems(kv.second, plat, out, depth + 1, ctx);
@@ -3959,6 +3961,13 @@ static std::string ExtractUrlInText(const std::string& t) {
     }
     return "";
 }
+// UTF-8 安全截断：不切断多字节字符（否则库里会出现非法 UTF-8，前端/分析全乱）
+static std::string Utf8TruncBytes(const std::string& s, size_t cap) {
+    if (s.size() <= cap) return s;
+    size_t n = cap;
+    while (n > 0 && ((unsigned char)s[n] & 0xC0) == 0x80) --n;   // 回退到字符首字节
+    return s.substr(0, n);
+}
 static std::string CollapseText(const std::string& in, size_t cap) {
     std::string o;
     bool sp = false;
@@ -3969,7 +3978,7 @@ static std::string CollapseText(const std::string& in, size_t cap) {
         o += c;
         if (o.size() >= cap) break;
     }
-    return o;
+    return Utf8TruncBytes(o, cap);   // 截断点可能落在汉字中间，回退到字符边界
 }
 static std::string ActivePageTitle() {
     if (g_activeTab >= 0 && g_activeTab < (int)g_tabs.size()) return u16to8(g_tabs[g_activeTab].title);
@@ -6064,6 +6073,18 @@ static void AutoScrollStart() {
 
 static void AutoScrollTick() {
     if (!g_asRun) { KillTimer(g_hwnd, ID_AUTOSCROLL_TIMER); return; }
+    // 目标标签若被休眠（历史版本或其它路径触发），先唤醒再滚动，否则 CDP 输入全部失败
+    for (auto& tt : g_tabs) {
+        if (tt.id != g_asTabId || !tt.webview || !tt.suspended) continue;
+        ComPtr<ICoreWebView2_3> wv3;
+        if (SUCCEEDED(tt.webview->QueryInterface(IID_PPV_ARGS(&wv3))) && SUCCEEDED(wv3->Resume())) {
+            tt.suspended = false;
+            g_asPosProbe = -1;
+            g_asStuck = 0;
+            MobileDebug(("autoscroll: resume-suspended tab=" + std::to_string(tt.id)).c_str());
+        }
+        break;
+    }
     DWORD now = GetTickCount();
     if (g_asDurMin > 0 && (now - g_asStartTick) >= (DWORD)g_asDurMin * 60000u) {
         AutoScrollStop("duration");
@@ -6094,9 +6115,14 @@ static void AutoScrollTick() {
                      g_asStep);
         RunCdp(t->webview.Get(), L"Input.dispatchMouseEvent", p,
                [seq](HRESULT hr, const std::wstring&) {
-                   if (seq == 1 || seq % 20 == 0)
-                       MobileDebug(("autoscroll: wheel #" + std::to_string(seq) +
-                                    " hr=" + std::to_string((int)hr)).c_str());
+                   if (FAILED(hr)) {                      // CDP 输入失败：按卡住处理，交给 JS 兜底
+                       g_asStuck += 2;
+                       if (seq % 20 == 1 || g_asStuck <= 2)
+                           MobileDebug(("autoscroll: wheel-fail #" + std::to_string(seq) +
+                                        " hr=" + std::to_string((int)hr)).c_str());
+                   } else if (seq == 1 || seq % 20 == 0) {
+                       MobileDebug(("autoscroll: wheel #" + std::to_string(seq) + " ok").c_str());
+                   }
                });
     }
     // ② 自愈探测：连续两拍没位移 → 用 JS 找可滚容器兜底（部分站点不吃合成滚轮）
