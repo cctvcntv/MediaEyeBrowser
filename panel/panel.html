@@ -202,6 +202,16 @@ body.doc-hidden *,body.doc-hidden *::before,body.doc-hidden *::after{animation-p
   --thinline:rgba(185,130,145,.3); --scroll:#ddbcc7;
   --sh:rgba(120,30,55,.14);
 }
+[data-theme="chrome"]{
+  /* 跟随浏览器：与应用侧主题 20「Chrome 浅色」同一套中性灰阶 */
+  --bg0:#dee1e6; --bg1:#ffffff; --bg2:#f1f3f4; --line:#dadce0;
+  --txt:#202124; --dim:#5f6368; --acc:#0d94b4; --acc2:#11505f;
+  --ok:#0c9d6b; --warn:#b26a00; --err:#d93025;
+  --side0:#e8eaed; --side1:#f8f9fa; --hover:rgba(32,33,36,.06); --hover2:rgba(32,33,36,.03);
+  --nv1:rgba(13,148,180,.14); --nv2:rgba(13,148,180,.08); --nv3:rgba(13,148,180,.45);
+  --thinline:rgba(32,33,36,.18); --scroll:#bdc1c6;
+  --sh:rgba(32,33,36,.14);
+}
 [data-theme="l13"]{  /* 靛光 */
   --bg0:#e7ebf6; --bg1:#fdfeff; --bg2:#e3e8f5; --line:#ccd4ea;
   --txt:#212c54; --dim:#68729c; --acc:#4c62e0; --acc2:#7a54c8;
@@ -237,6 +247,14 @@ body{background:var(--bg0);color:var(--txt);font:14px/1.55 "Microsoft YaHei UI",
 .body.on{display:block}
 /* ========== 组件 ========== */
 .card{background:var(--bg1);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.help-fold>summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;
+  padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);
+  color:var(--acc);font-size:13px;transition:background .15s ease}
+.help-fold>summary::-webkit-details-marker{display:none}
+.help-fold>summary::before{content:"▸";font-size:11px;color:var(--dim);transition:transform .15s ease}
+.help-fold[open]>summary::before{content:"▾"}
+.help-fold>summary:hover{background:var(--hover)}
+.help-fold[open]>summary{margin-bottom:8px}
 .num{font-variant-numeric:tabular-nums;text-align:right}
 .card h3{font-size:14px;margin-bottom:10px;color:var(--txt);display:flex;align-items:center;gap:8px}
 .card h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:inline-block}
@@ -448,7 +466,10 @@ a.alink:hover{opacity:.85}
 
   <!-- 平台首页 -->
   <div class="body on" id="p-work">
-    <div class="card"><h3><span class="dot"></span>使用说明</h3>
+    <div class="card"><h3><span class="dot"></span>使用说明
+      <span class="dim" style="font-weight:400;font-size:12px">— 10 条要点，点下方展开/收起</span></h3>
+      <details class="help-fold">
+      <summary>展开使用说明</summary>
       <div class="help help-c">
         <p><b>打开网站</b>：点顶部收藏栏网站按钮，或「＋」新建空白标签输入网址后回车。</p>
         <p><b>我的收藏</b>：收藏栏「☆ 管理」或「我的收藏」栏目新增/修改/删除/复制网站。</p>
@@ -459,8 +480,9 @@ a.alink:hover{opacity:.85}
         <p><b>快捷刷短视频（自动刷屏）</b>：先打开抖音/快手/B站/小红书等目标页，点右栏「开始刷屏」（或「自动键鼠」栏目的「▶ 开始刷屏」）即按「间隔±抖动」自动向下滚屏并持续采集；再点一次停止。间隔/抖动/单次滚动/时长可在「自动键鼠」里设，时长填 0 = 不限时。</p>
         <p><b>自动键鼠 · 鼠标大师脚本</b>：脚本支持新建/重命名/删除；点「编辑」进入<b>动作编辑器</b>，逐步设置动作（移动/单击/双击/右键/滚轮/按键/输入文本/等待/打开网址）及坐标、延时、时长，可上下移、复制、删除；「▶ 在当前标签试运行」用真实输入事件在当前页面回放，随时停止。脚本与 tools/MouseDash 共用同一份文件。</p>
         <p><b>采集概览</b>：累计/今日采集、负面内容、覆盖平台数在**打开本页时**统计一次，也可点「🔄 立即刷新」；不在其他栏目后台轮询，减少数据库压力。</p>
-        <p><b>主题皮肤</b>：深色 6 套 + 浅色 14 套，在「系统设置」一键切换，重启记忆。</p>
+        <p><b>主题皮肤</b>：深色 6 套 + 浅色 15 套（含「跟随浏览器·中性灰」），在「系统设置」一键切换，重启记忆。</p>
       </div>
+      </details>
     </div>
     <div class="card"><h3><span class="dot"></span>各平台采集成功率（今日）
       <span class="dim" style="font-weight:400;font-size:12px">— 覆盖率 =（收到 − 拒收）÷ 收到；重复命中不算失败（真实分母，非抽样）</span></h3>
@@ -959,6 +981,7 @@ const THEMES = [
   {id:'l11', n:'金盏', dark:0, sw:['#faf3e1','#fffef9','#96783e']},
   {id:'l12', n:'红梅', dark:0, sw:['#f8ecef','#fffdfe','#97707e']},
   {id:'l13', n:'靛光', dark:0, sw:['#e7ebf6','#fdfeff','#68729c']},
+  {id:'chrome', n:'跟随浏览器（中性灰）', dark:0, sw:['#dee1e6','#ffffff','#5f6368']},
 ];
 // 按应用侧下发的索引应用主题（不回调 theme_set，避免双向覆盖）
 function applyThemeIndex(i) {
