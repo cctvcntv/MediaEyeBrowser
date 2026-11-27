@@ -8964,7 +8964,8 @@ struct BmmRow {
     HBITMAP icon = nullptr;
 };
 static std::vector<BmmRow> g_bmmRows;
-static int  g_bmmSel = -1;
+static int  g_bmmSel = -1;                        // 焦点行（锚点）
+static std::set<int> g_bmmSelSet;                 // 多选集合（Ctrl/Shift）
 static int  g_bmmHoverRow = -1;
 static int  g_bmmScroll = 0;
 static bool g_bmmDragOn = false;
@@ -9115,7 +9116,7 @@ static void BmmOpenRow(int row) {
 // 绘制
 static void BmmDrawRow(HDC dc, HWND h, int row, const RECT& rcRow) {
     const BmmRow& r = g_bmmRows[row];
-    const bool sel = (row == g_bmmSel);
+    const bool sel = (!g_bmmSelSet.empty() ? (g_bmmSelSet.count(row) > 0) : (row == g_bmmSel));
     const bool hot = (row == g_bmmHoverRow);
     if (sel || hot) {
         COLORREF bg = sel ? RGB(232, 240, 254) : BlendCol(g_chromeActive, g_chromeTextOn, 6);
@@ -9147,9 +9148,18 @@ static void BmmDrawRow(HDC dc, HWND h, int row, const RECT& rcRow) {
     DrawTextW(dc, r.url.c_str(), -1, &ur, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     SelectObject(dc, of);
     if (hot) {
-        SetTextColor(dc, g_chromeTextOff);
+        int ccx = rc.right - D(38), ccy = cy, rad = D(14);
+        COLORREF hc = BlendCol(sel ? RGB(232, 240, 254) : BlendCol(g_chromeActive, g_chromeTextOn, 6),
+                               g_chromeTextOn, 12);
+        HBRUSH hb = CreateSolidBrush(hc);
+        HPEN hp = CreatePen(PS_SOLID, 1, hc);
+        HGDIOBJ o1 = SelectObject(dc, hb), o2 = (HGDIOBJ)SelectObject(dc, hp);
+        Ellipse(dc, ccx - rad, ccy - rad, ccx + rad + 1, ccy + rad + 1);
+        SelectObject(dc, o1); SelectObject(dc, o2);
+        DeleteObject(hb); DeleteObject(hp);
+        SetTextColor(dc, g_chromeTextOn);
         HFONT of2 = (HFONT)SelectObject(dc, GetFontAddr());
-        RECT mr = { rc.right - D(56), rcRow.top, rc.right - D(20), rcRow.bottom };
+        RECT mr = { ccx - D(16), rcRow.top, ccx + D(16), rcRow.bottom };
         DrawTextW(dc, L"⋮", -1, &mr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         SelectObject(dc, of2);
     }
@@ -9230,7 +9240,21 @@ static LRESULT CALLBACK BmmListProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         if (row >= 0) {
-            g_bmmSel = row;
+            const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+            const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+            if (ctrl) {                                  // Ctrl：切换单行
+                if (g_bmmSelSet.count(row)) g_bmmSelSet.erase(row); else g_bmmSelSet.insert(row);
+                g_bmmSel = row;
+            } else if (shift && g_bmmSel >= 0) {         // Shift：范围选择
+                int a = g_bmmSel < row ? g_bmmSel : row;
+                int b = g_bmmSel < row ? row : g_bmmSel;
+                g_bmmSelSet.clear();
+                for (int i = a; i <= b; ++i) g_bmmSelSet.insert(i);
+            } else {                                     // 普通：单选
+                g_bmmSelSet.clear();
+                g_bmmSelSet.insert(row);
+                g_bmmSel = row;
+            }
             g_bmmDragFrom = row; g_bmmDragY0 = y; g_bmmDragOn = false;
             InvalidateRect(h, nullptr, FALSE);
         }
@@ -9272,11 +9296,16 @@ static LRESULT CALLBACK BmmListProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (w == VK_DOWN && g_bmmSel + 1 < n) { ++g_bmmSel; InvalidateRect(h, nullptr, FALSE); }
         else if (w == VK_UP && g_bmmSel > 0) { --g_bmmSel; InvalidateRect(h, nullptr, FALSE); }
         else if (w == VK_RETURN && g_bmmSel >= 0) { BmmOpenRow(g_bmmSel); }
-        else if (w == VK_DELETE && g_bmmSel >= 0) {
-            Bookmark b;
-            if (BmmRowBookmark(g_bmmSel, b) &&
-                MessageBoxW(h, L"删除所选书签？", L"书签管理器", MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
-                AppCore::inst().delBookmark(b.id);
+        else if (w == VK_DELETE && (g_bmmSel >= 0 || !g_bmmSelSet.empty())) {
+            int nSel = g_bmmSelSet.empty() ? 1 : (int)g_bmmSelSet.size();
+            wchar_t q[128];
+            _snwprintf_s(q, 128, _TRUNCATE, L"删除所选 %d 项书签？", nSel);
+            if (MessageBoxW(h, q, L"书签管理器", MB_OKCANCEL | MB_ICONQUESTION) == IDOK) {
+                std::vector<int> ids;
+                if (g_bmmSelSet.empty()) { Bookmark b; if (BmmRowBookmark(g_bmmSel, b)) ids.push_back(b.id); }
+                else for (int row : g_bmmSelSet) { Bookmark b; if (BmmRowBookmark(row, b)) ids.push_back(b.id); }
+                for (int id : ids) AppCore::inst().delBookmark(id);
+                g_bmmSelSet.clear();
                 BmmFillTree(); BmmFillList(); RefreshBookmarkBar(); PushState();
             }
         }
@@ -9300,6 +9329,8 @@ static int  g_bmmTreeSel = 0;                  // 选中文件夹 id（0=书签�
 static int  g_bmmTreeHover = -1;               // 悬停行
 static int  g_bmmTreeScroll = 0;
 static bool g_bmmTreeReg = false;
+static int  g_bmmWinHot = -1;                      // 窗口按钮悬停（0=最小 1=最大 2=关闭）
+static int  BmmTitleH() { return D(40); }          // 自绘标题栏高度
 
 static int BmmTreeRowH() { return D(32); }
 
@@ -9611,12 +9642,120 @@ static LRESULT CALLBACK BmmProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     case WM_SIZE: {
         RECT rc; GetClientRect(h, &rc);
-        int top = D(56), sbW = D(240);
-        if (g_bmmCrumb) MoveWindow(g_bmmCrumb, D(16), D(18), D(560), D(26), TRUE);
-        if (g_bmmSearch) MoveWindow(g_bmmSearch, rc.right - D(400), D(14), D(340), D(28), TRUE);
-        if (g_bmmMore) MoveWindow(g_bmmMore, rc.right - D(52), D(12), D(36), D(30), TRUE);
+        int th = BmmTitleH();
+        int top = th + D(52), sbW = D(240);
+        if (g_bmmCrumb) MoveWindow(g_bmmCrumb, D(16), th + D(14), D(560), D(26), TRUE);
+        if (g_bmmSearch) MoveWindow(g_bmmSearch, rc.right - D(400), th + D(12), D(340), D(28), TRUE);
+        if (g_bmmMore) MoveWindow(g_bmmMore, rc.right - D(52), th + D(10), D(36), D(30), TRUE);
         if (g_bmmTree) MoveWindow(g_bmmTree, 0, top, sbW, rc.bottom - top, TRUE);
         if (g_bmmList) MoveWindow(g_bmmList, sbW + D(1), top, rc.right - sbW - D(1), rc.bottom - top, TRUE);
+        InvalidateRect(h, nullptr, FALSE);
+        return 0;
+    }
+    case WM_NCCALCSIZE:
+        if (w) return 0;                    // 去掉系统非客户区（保留 WS_THICKFRAME 缩放）
+        break;
+    case WM_NCHITTEST: {
+        POINT pt = { GET_X_LPARAM(l), GET_Y_LPARAM(l) };
+        ScreenToClient(h, &pt);
+        RECT rc; GetClientRect(h, &rc);
+        const int E = D(7), th = BmmTitleH();
+        bool l2 = pt.x < E, r2 = pt.x >= rc.right - E, t2 = pt.y < E, b2 = pt.y >= rc.bottom - E;
+        if (t2 && l2) return HTTOPLEFT;
+        if (t2 && r2) return HTTOPRIGHT;
+        if (b2 && l2) return HTBOTTOMLEFT;
+        if (b2 && r2) return HTBOTTOMRIGHT;
+        if (l2) return HTLEFT;
+        if (r2) return HTRIGHT;
+        if (t2) return HTTOP;
+        if (b2) return HTBOTTOM;
+        if (pt.y < th && pt.x < rc.right - 3 * D(46)) return HTCAPTION;
+        return HTCLIENT;
+    }
+    case WM_MOUSEMOVE: {
+        POINT pt = { GET_X_LPARAM(l), GET_Y_LPARAM(l) };
+        RECT rc; GetClientRect(h, &rc);
+        int old = g_bmmWinHot;
+        g_bmmWinHot = -1;
+        if (pt.y < BmmTitleH() && pt.x >= rc.right - 3 * D(46)) {
+            int i = (pt.x - (rc.right - 3 * D(46))) / D(46);
+            if (i >= 0 && i < 3) g_bmmWinHot = i;
+        }
+        if (old != g_bmmWinHot) {
+            RECT inv = { rc.right - 3 * D(46), 0, rc.right, BmmTitleH() };
+            InvalidateRect(h, &inv, FALSE);
+        }
+        break;
+    }
+    case WM_LBUTTONDOWN: {
+        POINT pt = { GET_X_LPARAM(l), GET_Y_LPARAM(l) };
+        RECT rc; GetClientRect(h, &rc);
+        if (pt.y < BmmTitleH() && pt.x >= rc.right - 3 * D(46)) {
+            int i = (pt.x - (rc.right - 3 * D(46))) / D(46);
+            if (i == 0) ShowWindow(h, SW_MINIMIZE);
+            else if (i == 1) ShowWindow(h, IsZoomed(h) ? SW_RESTORE : SW_MAXIMIZE);
+            else if (i == 2) PostMessageW(h, WM_CLOSE, 0, 0);
+            return 0;
+        }
+        break;
+    }
+    case WM_PAINT: {   // 自绘标题栏 + 树/列表分割线
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc; GetClientRect(h, &rc);
+        HBRUSH bg = CreateSolidBrush(g_chromeActive);
+        FillRect(dc, &rc, bg);
+        DeleteObject(bg);
+        int th = BmmTitleH();
+        COLORREF barCol = BlendCol(g_chromeActive, g_chromeTextOn, 3);
+        RECT trc = { 0, 0, rc.right, th };
+        HBRUSH tb = CreateSolidBrush(barCol);
+        FillRect(dc, &trc, tb);
+        DeleteObject(tb);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, g_chromeTextOn);
+        HFONT of = (HFONT)SelectObject(dc, GetFontAddr());
+        RECT tt = { D(16), 0, rc.right - 3 * D(46) - D(12), th };
+        DrawTextW(dc, L"书签管理器", -1, &tt, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        SelectObject(dc, of);
+        const int bw = D(46);
+        for (int i = 0; i < 3; i++) {
+            RECT br = { rc.right - 3 * bw + i * bw, 0, rc.right - 3 * bw + (i + 1) * bw, th };
+            bool hov = (g_bmmWinHot == i);
+            COLORREF btnBg = hov ? (i == 2 ? RGB(232, 17, 35) : BlendCol(barCol, g_chromeTextOn, 14)) : barCol;
+            HBRUSH bb = CreateSolidBrush(btnBg);
+            FillRect(dc, &br, bb);
+            DeleteObject(bb);
+            COLORREF glyph = (hov && i == 2) ? RGB(255, 255, 255) : RGB(32, 33, 36);
+            int cx = (br.left + br.right) / 2, cy = th / 2;
+            if (i == 0) {
+                HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
+                HPEN op = (HPEN)SelectObject(dc, p);
+                MoveToEx(dc, cx - D(5), cy, nullptr);
+                LineTo(dc, cx + D(5), cy);
+                SelectObject(dc, op);
+                DeleteObject(p);
+            } else if (i == 1) {
+                HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
+                HPEN op = (HPEN)SelectObject(dc, p);
+                HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
+                RECT mr = { cx - D(5), cy - D(5), cx + D(5), cy + D(5) };
+                Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
+                SelectObject(dc, ob);
+                SelectObject(dc, op);
+                DeleteObject(p);
+            } else {
+                DrawX(dc, cx, cy, 5, glyph);
+            }
+        }
+        int sbW = D(240);
+        if (rc.right > sbW + D(4)) {
+            HBRUSH sep = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeTextOn, 10));
+            RECT sr = { sbW, th + D(52), sbW + 1, rc.bottom };
+            FillRect(dc, &sr, sep);
+            DeleteObject(sep);
+        }
+        EndPaint(h, &ps);
         return 0;
     }
     case WM_NOTIFY: {
@@ -9711,7 +9850,8 @@ static void ShowBmManager() {
     RECT mr; GetWindowRect(g_hwnd, &mr);
     int x = mr.left + ((mr.right - mr.left) - w) / 2;
     int y = mr.top + ((mr.bottom - mr.top) - hh) / 2;
-    g_bmmWnd = CreateWindowExW(0, L"MEBBmManager", L"书签管理器", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+    g_bmmWnd = CreateWindowExW(0, L"MEBBmManager", L"书签管理器",
+                               WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN,
                                x, y, w, hh, g_hwnd, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (g_bmmWnd) { ShowWindow(g_bmmWnd, SW_SHOW); UpdateWindow(g_bmmWnd); }
 }
