@@ -1667,6 +1667,68 @@ bool AppCore::delKeyword(int id) {
     return ok;
 }
 
+// ---------------- 规则表达式（敏感词/过滤词通用） ----------------
+static void KwTrim(std::string& s) {
+    size_t a = s.find_first_not_of(" \t\r\n");
+    if (a == std::string::npos) { s.clear(); return; }
+    size_t b = s.find_last_not_of(" \t\r\n");
+    s = s.substr(a, b - a + 1);
+}
+static void KwReplaceAll(std::string& s, const char* from, const char* to) {
+    const size_t fl = strlen(from);
+    size_t p = 0;
+    while ((p = s.find(from, p)) != std::string::npos) { s.replace(p, fl, to); p += strlen(to); }
+}
+std::string KwRuleNormalize(const std::string& raw) {
+    std::string s = raw;
+    KwReplaceAll(s, "\xEF\xBC\x9B", ";");   // ；
+    KwReplaceAll(s, "\xEF\xBD\x9C", "|");   // ｜
+    KwReplaceAll(s, "\xEF\xBC\x81", "!");   // ！
+    KwReplaceAll(s, "\xEF\xBC\x8C", "|");   // ，（中文逗号也当"或"）
+    KwReplaceAll(s, "\xE3\x80\x81", "|");   // 、
+    return s;
+}
+// 规则求值（优先级：或(|) 结合更紧，与(;) 更松）：
+//   "A|B;C"  =  (A 或 B) 且 C          —— 与舆情从业者的直觉一致
+//   "A;!X"   =  A 且 不含 X
+//   组内 ! 取反；纯负项组 = 该词不得出现
+bool KwRuleMatch(const std::string& rule, const std::string& text) {
+    if (rule.empty() || text.empty()) return false;
+    std::string r = KwRuleNormalize(rule);
+    bool anyTerm = false;
+    size_t ts = 0;
+    while (ts <= r.size()) {
+        size_t te = r.find(';', ts);
+        std::string term = r.substr(ts, te == std::string::npos ? std::string::npos : te - ts);
+        if (!term.empty()) {
+            anyTerm = true;
+            bool anyPos = false, posHit = false, negBad = false;
+            size_t as = 0;
+            while (as <= term.size()) {
+                size_t ae = term.find('|', as);
+                std::string alt = term.substr(as, ae == std::string::npos ? std::string::npos : ae - as);
+                KwTrim(alt);
+                if (!alt.empty()) {
+                    bool neg = (alt[0] == '!');
+                    if (neg) { alt = alt.substr(1); KwTrim(alt); }
+                    if (!alt.empty()) {
+                        bool present = text.find(alt) != std::string::npos;
+                        if (neg) { if (present) negBad = true; }
+                        else { anyPos = true; if (present) posHit = true; }
+                    }
+                }
+                if (ae == std::string::npos) break;
+                as = ae + 1;
+            }
+            bool termOk = negBad ? false : (anyPos ? posHit : true);
+            if (!termOk) return false;     // 与：任一项不满足即整体不命中
+        }
+        if (te == std::string::npos) break;
+        ts = te + 1;
+    }
+    return anyTerm;
+}
+
 bool AppCore::kwHit(const std::string& text, const std::string& type) {
     if (!m || text.empty()) return false;
     sqlite3_stmt* st = nullptr;
@@ -1675,10 +1737,95 @@ bool AppCore::kwHit(const std::string& text, const std::string& type) {
     bool hit = false;
     while (!hit && sqlite3_step(st) == SQLITE_ROW) {
         const char* w = (const char*)sqlite3_column_text(st, 0);
-        if (w && text.find(w) != std::string::npos) hit = true;
+        if (w && KwRuleMatch(w, text)) hit = true;   // 支持 ; 与 | 或 ! 非 组合
     }
     sqlite3_finalize(st);
     return hit;
+}
+
+
+// ---------------- 预置涉军敏感词库（舆情专家整理：9 大类，含组合规则降噪） ----------------
+// 说明：sev = 命中预警等级 1-5；en=1 默认启用、0 预置但默认关闭（强泛化词，避免刷屏噪声）
+struct KwPreset { const char* w; int sev; int en; };
+static const KwPreset kMilPresets[] = {
+    // ── 1. 武装力量与编制
+    {"中国人民解放军",4,1},{"解放军",3,1},{"人民解放军",4,1},{"军队",3,1},{"部队",3,1},
+    {"陆军",3,1},{"海军",3,1},{"空军",3,1},{"火箭军",4,1},{"战略支援部队",4,1},{"武警",3,1},{"武警部队",3,1},
+    {"军区",3,1},{"战区",3,1},{"东部战区",4,1},{"南部战区",4,1},{"西部战区",4,1},{"北部战区",4,1},{"中部战区",4,1},
+    {"集团军",4,1},{"合成旅",4,1},{"空降兵",4,1},{"海军陆战队",4,1},{"特种兵",3,1},{"特战",3,1},
+    {"边防",3,1},{"海防",3,1},{"驻军",3,1},{"守备",3,1},{"卫戍",3,1},{"预备役",3,1},{"民兵",3,1},
+    {"军分区",3,1},{"人武部",3,1},{"武装部",3,1},{"军校",3,1},{"国防大学",3,1},{"国防科技大学",3,1},
+    {"中央军委",4,1},{"军委",4,1},{"国防部长",4,1},{"国防部",3,1},{"总参谋部",4,1},{"联合作战指挥中心",5,1},
+    // ── 2. 装备与武器型号
+    {"歼-20",4,1},{"歼20",4,1},{"歼-35",4,1},{"歼-16",4,1},{"歼-10",4,1},{"歼-15",4,1},{"歼-11",4,1},
+    {"运-20",4,1},{"运20",4,1},{"轰-6K",4,1},{"轰6K",4,1},{"轰-20",5,1},{"直-20",4,1},{"直-10",4,1},{"武直-10",4,1},
+    {"055型",4,1},{"052D",4,1},{"054A",4,1},{"075型",4,1},{"076型",4,1},
+    {"山东舰",4,1},{"福建舰",4,1},{"辽宁舰",4,1},{"航母",3,1},{"核潜艇",5,1},{"094型",5,1},{"096型",5,1},
+    {"潜艇",3,1},{"驱逐舰",3,1},{"护卫舰",3,1},{"两栖攻击舰",4,1},
+    {"东风-41",5,1},{"东风41",5,1},{"东风-17",5,1},{"巨浪-3",5,1},{"鹰击-21",4,1},
+    {"红旗-9",4,1},{"红旗-19",4,1},{"霹雳-15",4,1},{"无侦-8",4,1},{"翼龙无人机",4,1},{"彩虹-4",4,1},{"攻击-11",4,1},
+    {"高超声速",4,1},{"高超音速",4,1},{"隐身战机",4,1},{"五代机",3,1},{"六代机",4,1},{"激光武器",4,1},
+    {"无人机蜂群",4,1},{"电磁炮",4,1},{"导弹",3,1},{"巡航导弹",4,1},{"弹道导弹",5,1},{"洲际导弹",5,1},{"反舰导弹",4,1},
+    // ── 3. 演训与军事行动
+    {"军演",3,1},{"军事演习",4,1},{"联合演习",4,1},{"实兵演练",4,1},{"实弹射击",4,1},{"战备",3,1},
+    {"战备巡航",4,1},{"绕台",4,1},{"抵近侦察",5,1},{"战巡",4,1},{"增兵",3,1},{"调兵",3,1},{"兵力部署",4,1},
+    {"试射",4,1},{"拉练",3,1},{"军事行动",3,1},{"动武",4,1},{"开战",4,1},{"交火",4,1},{"停火",3,1},
+    {"撤军",3,1},{"增援",3,1},{"作战",3,1},{"空袭",4,1},{"轰炸",4,1},{"封锁",3,1},
+    {"夺岛",5,1},{"登陆作战",5,1},{"实兵实弹",4,1},{"战备值班",3,1},
+    // ── 4. 军事设施与地点
+    {"军事基地",4,1},{"军港",4,1},{"军工厂",5,1},{"军工企业",3,1},{"靶场",3,1},{"试验场",3,1},
+    {"导弹阵地",5,1},{"雷达站",3,1},{"洞库",4,1},{"军用机场",4,1},{"弹药库",5,1},{"军需仓库",4,1},
+    {"地下指挥所",5,1},{"舰艇基地",4,1},{"核潜艇基地",5,1},{"军管区",4,1},
+    // ── 5. 保密 · 情报 · 间谍
+    {"泄密",5,1},{"泄露军事",5,1},{"涉密",5,1},{"绝密",5,1},{"机密文件",5,1},{"军事秘密",5,1},
+    {"军事情报",5,1},{"间谍",5,1},{"策反",5,1},{"叛逃",5,1},{"出卖情报",5,1},{"侦察卫星",4,1},
+    {"情报",3,1},{"渗透",3,1},{"监听",3,1},{"内部资料",3,0},{"保密协议",2,0},
+    // ── 6. 涉军人员 · 权益 · 事件（组合规则降噪）
+    {"退役军人",3,1},{"退伍军人",3,1},{"老兵",2,1},{"军属",3,1},{"烈属",3,1},{"军嫂",2,1},
+    {"优抚",3,1},{"军转干部",3,1},{"征兵",3,1},{"应征入伍",3,1},{"退役军人事务部",2,1},
+    {"军饷",3,1},{"军费",3,1},{"国防预算",3,1},{"国防开支",3,1},{"军民融合",3,1},
+    {"军人维权",5,1},{"军人待遇",4,1},{"军属上访",5,1},{"军人上访",5,1},{"军转干部上访",5,1},
+    {"伤亡;军",5,1},{"阵亡",5,1},{"牺牲;战士|军人|飞行员|官兵",5,1},{"坠机;军|战机|飞行员",5,1},
+    {"演习;事故",5,1},{"军演|演习|演练;伤亡|事故",5,1},{"军演|演习;!招聘",4,1},{"训练;事故;军",5,1},{"弹药;爆炸",5,1},{"军车;事故",4,1},{"军机;坠毁",5,1},
+    {"舰艇;沉没",5,1},{"军人;自杀",5,1},{"部队;腐败",4,1},{"军官;落马",4,1},
+    // ── 7. 台海 · 南海 · 边境
+    {"台海",4,1},{"台湾海峡",4,1},{"海峡中线",4,1},{"军机绕台",5,1},{"解放军绕台",5,1},
+    {"南海诸岛",3,1},{"南沙",3,1},{"西沙",3,1},{"钓鱼岛",3,1},{"中印边境",4,1},{"加勒万河谷",4,1},
+    {"边境冲突",4,1},{"领土争端",3,1},{"争议海域",4,1},{"东海防空识别区",4,1},{"仁爱礁",4,1},
+    // ── 8. 国际军事
+    {"美军",3,1},{"俄军",3,1},{"日本自卫队",3,1},{"北约",3,1},{"雇佣兵",4,1},{"瓦格纳",4,1},
+    {"塔利班",3,1},{"军事援助",3,1},{"军售",3,1},{"军购",3,1},{"军事同盟",3,1},{"军贸",3,1},
+    {"核武器",5,1},{"核试验",5,1},{"生化武器",5,1},{"化学武器",5,1},{"导弹防御系统",4,1},
+    {"萨德",4,1},{"爱国者导弹",4,1},{"航母战斗群",4,1},
+    // ── 9. 强泛化词（预置但默认关闭：开启后噪声较大，按需启用）
+    {"军",1,0},{"军事",2,0},{"国防",2,0},{"军人",2,0},{"军工",2,0},{"军旅",1,0},
+    {"军迷",1,0},{"军考",1,0},{"军恋",1,0},{"军人优先",1,0},{"集结",2,0},{"前线",2,0},{"拦截",2,0},
+};
+
+int AppCore::seedMilitaryKeywords() {
+    if (!m) return 0;
+    int added = 0;
+    for (auto& p : kMilPresets) {
+        sqlite3_stmt* q = nullptr;
+        bool exists = false;
+        if (sqlite3_prepare_v2(m->db, "SELECT 1 FROM keywords WHERE word=?1 AND type='sensitive' AND COALESCE(platform,'')='' LIMIT 1",
+                               -1, &q, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(q, 1, p.w, -1, SQLITE_TRANSIENT);
+            exists = sqlite3_step(q) == SQLITE_ROW;
+            sqlite3_finalize(q);
+        }
+        if (exists) continue;
+        sqlite3_stmt* st = nullptr;
+        if (sqlite3_prepare_v2(m->db, "INSERT INTO keywords(word,type,platform,sev,enabled,ctime) VALUES(?1,'sensitive','',?2,?3,?4)",
+                               -1, &st, nullptr) != SQLITE_OK) continue;
+        sqlite3_bind_text(st, 1, p.w, -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int(st, 2, p.sev);
+        sqlite3_bind_int(st, 3, p.en);
+        sqlite3_bind_text(st, 4, nowStr().c_str(), -1, SQLITE_TRANSIENT);
+        if (sqlite3_step(st) == SQLITE_DONE) added++;
+        sqlite3_finalize(st);
+    }
+    return added;
 }
 
 void AppCore::runTask(int id) {

@@ -925,6 +925,22 @@ static void ProbeLoginWall(ICoreWebView2* wv, const std::string& platform) {
     }).Get());
 }
 
+static void PushKeywordList() {
+    auto& C = AppCore::inst();
+    Json all = Json::makeArr();
+    for (auto& k : C.listKeywords()) {
+        Json o = Json::makeObj();
+        o.set("id", Json::makeNum(k.id));
+        o.set("word", Json::makeStr(k.word));
+        o.set("type", Json::makeStr(k.type));
+        o.set("platform", Json::makeStr(k.platform));
+        o.set("sev", Json::makeNum(k.sev));
+        o.set("enabled", Json::makeBool(k.enabled));
+        all.push(o);
+    }
+    SendPanel("kw", all);
+}
+
 static void PushIngestRates() {
     Json arr = Json::makeArr();
     for (auto& r : AppCore::inst().listIngestRates(true)) {
@@ -1469,7 +1485,7 @@ static void OnExtractResult(const std::string& jsonResult) {
         for (auto& k : kws) {
             if (k.type != type || !k.enabled || k.word.empty()) continue;
             if (!k.platform.empty() && pl != k.platform) continue;  // 敏感词分平台策略
-            if (text.find(k.word) == std::string::npos) continue;
+            if (!KwRuleMatch(k.word, text)) continue;   // 支持 ; 与 | 或 ! 非 组合规则
             if (type == "sensitive" && k.sev >= 1 && k.sev <= 5) outSev = k.sev;
             return true;
         }
@@ -1673,7 +1689,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261127d";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261127g";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -7301,6 +7317,49 @@ static void StartTask(int id) {
 }
 
 // ---------------- 面板命令处理 ----------------
+// 预置「涉军搜索词」：点击工具栏 🖱 时轮流放进剪贴板，便于 Ctrl+V 填网页搜索框
+// 注意：这里只放「纯词」（不含 ; | ! 运算符），组合规则请到 监控设置·敏感词库 维护
+static const char* kSensPresets[] = {
+    "军队","解放军","退役军人","军演","军事演习","国防","军费","征兵","军属","武警",
+    "火箭军","航母","核潜艇","歼-20","运-20","东风-41","导弹","军工厂","军事基地","台海",
+    "南海","边境冲突","军售","美军","北约","瓦格纳","军事情报","泄密","间谍","军人维权",
+    "军转干部","优抚","军民融合","军工企业","特战","空降兵","海军陆战队","战区","集团军",
+    "实弹射击","战备巡航","绕台","军机坠毁","演习事故","军车事故","部队腐败","军官落马",
+};
+static const int kSensPresetN = (int)(sizeof(kSensPresets) / sizeof(kSensPresets[0]));
+
+// 统一分隔符解析：; ； | \n 都视为分隔（用户要求分号分隔，旧数据仍兼容）
+static void SplitSensWords(const std::string& raw, std::vector<std::string>& out) {
+    out.clear();
+    std::string cur;
+    for (size_t i = 0; i < raw.size();) {
+        unsigned char c = (unsigned char)raw[i];
+        bool sep = (c == '|' || c == '\n' || c == '\r' || c == ';');
+        int skip = 1;
+        if (!sep && c == 0xEF && i + 2 < raw.size()) {          // 全角；＝ E2 80 90 附近，实际 EF BC 9B
+            if ((unsigned char)raw[i + 1] == 0xBC && (unsigned char)raw[i + 2] == 0x9B) { sep = true; skip = 3; }
+            else if ((unsigned char)raw[i + 1] == 0xBD && (unsigned char)raw[i + 2] == 0x9C) { sep = true; skip = 3; }  // ｜
+        }
+        if (sep) {
+            while (!cur.empty() && (cur.back() == ' ' || cur.back() == '\t')) cur.pop_back();
+            size_t b = cur.find_first_not_of(" \t");
+            if (b == std::string::npos) cur.clear(); else cur = cur.substr(b);
+            if (!cur.empty()) out.push_back(cur);
+            cur.clear();
+            i += skip;
+        } else { cur += raw[i]; i++; }
+    }
+    while (!cur.empty() && (cur.back() == ' ' || cur.back() == '\t')) cur.pop_back();
+    if (!cur.empty()) out.push_back(cur);
+}
+
+static std::string JoinSensWords();   // 定义见 RbLoadSensWords 之后
+// 面板展示用：每行一个（只读展示；保存时按分号/换行都能解析）
+static std::string JoinSensWords() {
+    std::string s;
+    for (auto& w : g_sensWords) s += (s.empty() ? "" : "\n") + w;
+    return s;
+}
 void HandlePanelMessage(const std::string& msg) {
     auto& C = AppCore::inst();
     Json j = Json::parse(msg);
@@ -7601,23 +7660,38 @@ void HandlePanelMessage(const std::string& msg) {
         st.set("content", Json::makeStr(content));
         SendPanel("post_full", st);
     } else if (cmd == "sens_save") {
+        // 输入支持分号分隔（; ；）——换行与旧竖线格式仍兼容；内部统一存 竖线 分隔
         std::string txt = P("text");
+        std::vector<std::string> words;
+        SplitSensWords(txt, words);
         std::string packed;
-        size_t p2 = 0;
-        while (p2 <= txt.size()) {
-            size_t q2 = txt.find('\n', p2);
-            if (q2 == std::string::npos) q2 = txt.size();
-            std::string line = txt.substr(p2, q2 - p2);
-            while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
-            while (!line.empty() && line.front() == ' ') line.erase(line.begin());
-            if (!line.empty()) packed += (packed.empty() ? "" : "|") + line;
-            p2 = q2 + 1;
-        }
+        for (auto& w : words) packed += (packed.empty() ? "" : "|") + w;
         IniSetLine("sens_words", packed);
         RbLoadSensWords();
         Json st = Json::makeObj();
         st.set("msg", Json::makeStr("敏感词已保存（" + std::to_string(g_sensWords.size()) + " 个）"));
         SendPanel("settings", st);
+    } else if (cmd == "sens_seed") {
+        // 一键补全预置涉军搜索词（幂等：已存在的跳过，不覆盖用户自建词）
+        g_sensWords = std::vector<std::string>();
+        { std::vector<std::string> cur; SplitSensWords(IniGetLine("sens_words"), cur); g_sensWords = cur; }
+        int added = 0;
+        for (int i = 0; i < kSensPresetN; i++) {
+            std::string w = kSensPresets[i];
+            bool exists = false;
+            for (auto& x : g_sensWords) if (x == w) { exists = true; break; }
+            if (!exists) { g_sensWords.push_back(w); added++; }
+        }
+        std::string packed;
+        for (auto& w : g_sensWords) packed += (packed.empty() ? "" : "|") + w;
+        IniSetLine("sens_words", packed);
+        IniSetLine("sens_preset_v1", "1");
+        Json st = Json::makeObj();
+        st.set("msg", Json::makeStr(added > 0 ? ("已补全涉军搜索词 " + std::to_string(added) + " 个")
+                                             : std::string("预置涉军搜索词已齐全")));
+        st.set("sensWords", Json::makeStr(JoinSensWords()));
+        SendPanel("settings", st);
+        ToastMsg(added > 0 ? ("已补全涉军搜索词 " + std::to_string(added) + " 个") : "预置涉军搜索词已齐全");
     } else if (cmd == "alert_del") {
         C.delAlert(PN("id"));
         PostMessageW(g_hwnd, WM_APP_ALERT_UPDATE, 0, 0);
@@ -7800,19 +7874,17 @@ void HandlePanelMessage(const std::string& msg) {
             PushState();
         }
     } else if (cmd == "kw_list") {
-        // 词库全量 → 面板
-        Json all = Json::makeArr();
-        for (auto& k : C.listKeywords()) {
-            Json o = Json::makeObj();
-            o.set("id", Json::makeNum(k.id));
-            o.set("word", Json::makeStr(k.word));
-            o.set("type", Json::makeStr(k.type));
-            o.set("platform", Json::makeStr(k.platform));
-            o.set("sev", Json::makeNum(k.sev));
-            o.set("enabled", Json::makeBool(k.enabled));
-            all.push(o);
-        }
-        SendPanel("kw", all);
+        PushKeywordList();   // 词库全量 → 面板
+    } else if (cmd == "kw_seed") {
+        // 一键预置涉军敏感词库（幂等：已存在的词条不重复插入）
+        int n = C.seedMilitaryKeywords();
+        PushKeywordList();
+        Json st = Json::makeObj();
+        std::string msg = n > 0 ? ("已预置涉军敏感词 " + std::to_string(n) + " 条")
+                                : std::string("涉军敏感词库已是最新（无新增）");
+        st.set("msg", Json::makeStr(msg));
+        SendPanel("browse", st);
+        ToastMsg(msg);
     } else if (cmd == "kw_add") {
         std::string w = P("word"), ty = P("type");
         if (ty != "filter" && ty != "sensitive") ty = "filter";
@@ -8743,16 +8815,26 @@ static void RbDrawIcon(HDC dc, RECT rc) {
 static void RbLoadSensWords() {
     g_sensWords.clear();
     std::string raw = IniGetLine("sens_words");
-    if (raw.empty()) {                       // 首次运行：写入占位词，便于验证剪贴板链路
-        raw = "示例敏感词1|示例敏感词2|示例敏感词3";
+    if (raw.empty()) {                       // 首次运行：预置涉军搜索词（不再写「示例敏感词」占位）
+        for (int i = 0; i < kSensPresetN; i++) raw += (raw.empty() ? "" : "|") + std::string(kSensPresets[i]);
         IniSetLine("sens_words", raw);
+        IniSetLine("sens_preset_v1", "1");
     }
-    std::string cur;
-    for (char ch : raw) {
-        if (ch == '|') { if (!cur.empty()) g_sensWords.push_back(cur); cur.clear(); }
-        else cur += ch;
+    SplitSensWords(raw, g_sensWords);        // 兼容 ; ； | 换行 四种分隔
+    // 一次性补全预置涉军搜索词（保留用户已有词条；ini 标记避免反复追加）
+    if (atoi(IniGetLine("sens_preset_v1").c_str()) < 1) {
+        int added = 0;
+        for (int i = 0; i < kSensPresetN; i++) {
+            bool exists = false;
+            for (auto& x : g_sensWords) if (x == kSensPresets[i]) { exists = true; break; }
+            if (!exists) { g_sensWords.push_back(kSensPresets[i]); added++; }
+        }
+        std::string pk;
+        for (auto& w : g_sensWords) pk += (pk.empty() ? "" : "|") + w;
+        IniSetLine("sens_words", pk);
+        IniSetLine("sens_preset_v1", "1");
+        MobileDebug(("sens-seed: preset added=" + std::to_string(added)).c_str());
     }
-    if (!cur.empty()) g_sensWords.push_back(cur);
     g_sensIdx = atoi(IniGetLine("sens_idx").c_str());
 }
 static bool RbCopySensWord() {
@@ -11373,6 +11455,67 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR, int nCmdShow) {
         return 1;
     }
     AppCore::inst().loadRecentStream(200);   // 重启后右栏「实时信息」立即有内容（不用等新采集）
+
+    // 规则表达式自检入口（无界面，供自动化验证）：
+    //   MediaEyeBrowser.exe --kw-test  →  读 _dev\kw_test_in.txt（每行一条待测文本，UTF-8）
+    //                                  写 _dev\kw_test_out.txt（每条一行：HIT/MISS + 命中规则）
+    {
+        int argc2 = 0;
+        LPWSTR* argv2 = CommandLineToArgvW(GetCommandLineW(), &argc2);
+        bool wantKwTest = false;
+        for (int i = 1; i < argc2; i++) if (wcscmp(argv2[i], L"--kw-test") == 0) wantKwTest = true;
+        if (argv2) LocalFree(argv2);
+        if (wantKwTest) {
+            std::string inPath = u16to8(dir + L"_dev\\kw_test_in.txt");
+            std::string outPath = u16to8(dir + L"_dev\\kw_test_out.txt");
+            FILE* fin = nullptr; fopen_s(&fin, inPath.c_str(), "rb");
+            FILE* fout = nullptr; fopen_s(&fout, outPath.c_str(), "wb");
+            if (fin && fout) {
+                std::string all; char buf[8192]; size_t got = 0;
+                while ((got = fread(buf, 1, sizeof(buf), fin)) > 0) all.append(buf, got);
+                fclose(fin);
+                auto kws = AppCore::inst().listKeywords();
+                size_t ls = 0;
+                while (ls <= all.size()) {
+                    size_t le = all.find('\n', ls);
+                    std::string line = all.substr(ls, le == std::string::npos ? std::string::npos : le - ls);
+                    if (!line.empty() && line.back() == '\r') line.pop_back();
+                    if (!line.empty()) {
+                        std::string best; int bestSev = 0;
+                        for (auto& k : kws) {
+                            if (k.type != "sensitive" || !k.enabled || !k.platform.empty()) continue;
+                            if (!KwRuleMatch(k.word, line)) continue;
+                            if (k.sev > bestSev) { bestSev = k.sev; best = k.word; }
+                        }
+                        std::string out = (best.empty()
+                            ? std::string("MISS")
+                            : ("HIT sev=" + std::to_string(bestSev) + " rule=[" + best + "]")) + "  << " + line + "\n";
+                        fwrite(out.data(), 1, out.size(), fout);
+                    }
+                    if (le == std::string::npos) break;
+                    ls = le + 1;
+                }
+            } else { if (fin) fclose(fin); }
+            if (fout) fclose(fout);
+            return 0;
+        }
+    }
+
+    // 首次启动预置涉军敏感词库（ini 标记 kw_preset_v2；用户删掉的词条不会被反复塞回来）
+    {
+        std::string all;
+        FILE* f = nullptr; fopen_s(&f, u16to8(IniPath()).c_str(), "rb");
+        if (f) {
+            char b[4096]; size_t n = 0;
+            while ((n = fread(b, 1, sizeof(b), f)) > 0) all.append(b, n);
+            fclose(f);
+        }
+        if (ReadIniInt(all, "kw_preset_v2", 0) < 1) {
+            int seeded = AppCore::inst().seedMilitaryKeywords();
+            IniSetLine("kw_preset_v2", "1");
+            MobileDebug(("kw-seed: preset inserted=" + std::to_string(seeded)).c_str());
+        }
+    }
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     OleInitialize(nullptr);  // OLE 拖放（网页链接 → 预警列表 DropTarget）所需

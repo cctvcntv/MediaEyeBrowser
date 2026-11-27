@@ -67,6 +67,11 @@ struct Kw {
     bool enabled = true;     // 规则启用开关
 };
 
+// 敏感词/过滤词「规则表达式」：';' = 与（全部满足），'|' = 或（任一满足，优先级低于与），前缀 '!' = 非（不得出现）
+// 全角 ；｜！，、 自动归一为半角；组件内允许混用，例："军演;!招聘"、"演习|演练;伤亡"
+std::string KwRuleNormalize(const std::string& raw);
+bool KwRuleMatch(const std::string& rule, const std::string& text);
+
 struct HistoryItem {
     int id = 0;
     std::string url, title, platform;
@@ -179,6 +184,7 @@ public:
 
     // ---- 词库（过滤词 / 敏感词）----
     std::vector<Kw> listKeywords();
+    int seedMilitaryKeywords();   // 预置涉军敏感词库（幂等：已存在的跳过），返回新增条数
     bool addKeyword(const std::string& word, const std::string& type,
                     const std::string& platform = "", int sev = 3);
     bool delKeyword(int id);

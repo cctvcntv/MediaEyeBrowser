@@ -759,18 +759,25 @@ a.alink:hover{opacity:.85}
   <div class="body" id="p-monitor">
     <div class="card"><h3><span class="dot" style="background:#8b9dc3"></span>过滤词或广告链接 <span class="dim" style="font-size:12px">— 含过滤词或广告链接特征的信息不会进入信息流</span></h3>
       <form id="kwFForm" style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="kwFInput" placeholder="输入过滤词或广告特征（如：广告、抽奖、加微信、union、返利）" style="min-width:300px">
+        <input id="kwFInput" placeholder="过滤词或广告特征，多个用分号分隔（与）；| 表示或；例：加微信;!官方" style="min-width:300px">
         <button type="submit" class="ghost">＋ 添加</button>
       </form>
       <div id="kwFList" class="kwlist" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
     </div>
     <div class="card"><h3><span class="dot" style="background:#ef4444"></span>敏感词库 <span class="dim" style="font-size:12px">— 含敏感词的信息进入信息流并自动加入预警信息</span></h3>
       <form id="kwSForm" style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="kwSInput" placeholder="输入敏感词（如：事故、暴雷、违规）" style="min-width:220px">
+        <input id="kwSInput" placeholder="敏感词或组合规则（; 表示与、| 表示或、! 表示排除）" style="min-width:340px">
         <select id="kwSPlat" title="生效平台（默认全部平台）" style="min-width:96px"><option value="">全部平台</option></select>
         <select id="kwSSev" title="命中后预警等级"><option value="1">Lv1</option><option value="2">Lv2</option><option value="3" selected>Lv3 默认</option><option value="4">Lv4</option><option value="5">Lv5</option></select>
         <button type="submit" class="ghost">＋ 添加</button>
+        <button type="button" id="kwSeedBtn" class="ghost sm" title="一键预置涉军敏感词库（幂等，不覆盖已有词条）">★ 预置涉军词库</button>
       </form>
+      <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.7">
+        💡 <b>组合语法</b>：<code>;</code> = 与（每段都要满足）、<code>|</code> = 或（段内任一即可，优先级更紧）、
+        前缀 <code>!</code> = 非（不得出现）；全角 <code>；</code><code>｜</code><code>！</code> 与中文逗号、顿号自动识别。<br>
+        例：<code>军演;!招聘</code> = 含「军演」且不含「招聘」；<code>演习|演练;伤亡</code> = （演习或演练）且含「伤亡」；
+        <code>退役军人;优抚</code> = 两词同时出现才预警。
+      </div>
       <div class="dim" style="font-size:12px;margin-top:6px">💡 同词可为不同平台建多条规则（如「事故」抖音 Lv5 / 全平台 Lv3）；停用词不再命中；分平台只对该平台浏览采集生效。</div>
       <div id="kwSList" class="kwlist" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"></div>
     </div>
@@ -834,10 +841,16 @@ a.alink:hover{opacity:.85}
     <div class="card">
       <h3><span class="dot" style="background:linear-gradient(135deg,#f43f5e,#fb7185)"></span>敏感词管理
         <span class="dim" style="font-size:12px">— 点击工具栏鼠标图标时，自动把其中一个词放进剪贴板（轮换使用），便于 Ctrl+V 填入网页输入框</span></h3>
-      <textarea id="sensWords" spellcheck="false" placeholder="每行一个敏感词，例如：&#10;关键词一&#10;关键词二"
+      <textarea id="sensWords" spellcheck="false" placeholder="多个词用分号分隔，例如：军队;解放军;退役军人;军演;航母"
         style="margin-top:6px;width:100%;height:132px;font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+      <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.7">
+        💡 <b>分隔符</b>：分号 <code>;</code>（全角 <code>；</code> 自动识别）；换行、竖线 <code>|</code> 也兼容。<br>
+        💡 这里维护的是<b>复制到剪贴板的搜索词</b>；需要「与/或/非组合匹配 → 命中预警」请到
+        <a href="javascript:void 0" onclick="switchPage('monitor');call('panel_nav',{page:'monitor'})" style="color:var(--acc)">监控设置 · 敏感词库</a>。
+      </div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
         <button type="button" class="sm" id="btnSensSave">保存敏感词</button>
+        <button type="button" class="sm ghost" id="btnSensSeed" title="补全预置涉军搜索词（幂等，不覆盖已有词）">★ 预置涉军关键词</button>
         <span class="dim" id="sensHint" style="font-size:12.5px"></span>
       </div>
     </div>
@@ -1295,6 +1308,11 @@ function bindKwForm(fid, iid, type) {
     $(iid).value = '';
     setTimeout(() => call('kw_list'), 160);
   };
+  const seedBtn = $('#kwSeedBtn');
+  if (seedBtn && !seedBtn.dataset.b) {
+    seedBtn.dataset.b = '1';
+    seedBtn.onclick = () => { call('kw_seed'); setTimeout(() => call('kw_list'), 400); };
+  }
 }
 bindKwForm('#kwFForm', '#kwFInput', 'filter');
 function fillKwPlatSel() {
@@ -2717,6 +2735,10 @@ call('init', {});
     if (t.id === 'fullClose' || t.id === 'fullModal') modal(false);
     if (t.id === 'fullCopy' && cur) {
       try { navigator.clipboard.writeText(cur); t.textContent = '已复制'; setTimeout(function(){ t.textContent='复制'; }, 1500); } catch(err){}
+    }
+    if (t.id === 'btnSensSeed') {
+      call('sens_seed');
+      return;
     }
     if (t.id === 'btnSensSave') {
       var v = (document.getElementById('sensWords').value || '');
