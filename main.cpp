@@ -3562,20 +3562,20 @@ static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         PostMessageW(g_hwnd, WM_APP_TAB_MENU, (WPARAM)idx, 0);               // 右键标签菜单
         return 0;
     }
-    // ---- 左键拖拽换位 ----
+    // ---- 左键拖拽换位（只有真正拖起来才捕获鼠标，普通点击不干扰按钮激活）----
     if (m == WM_LBUTTONDOWN && idx >= 0 && idx < (int)g_tabs.size()) {
         g_tabDragFrom = idx;
         g_tabDragging = false;
         GetCursorPos(&g_tabDragStart);
-        SetCapture(h);
         LRESULT r = g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
         return r;
     }
-    if (m == WM_MOUSEMOVE && g_tabDragFrom >= 0 && GetCapture() == h) {
+    if (m == WM_MOUSEMOVE && g_tabDragFrom >= 0) {
         POINT pt; GetCursorPos(&pt);
         if (!g_tabDragging && (abs(pt.x - g_tabDragStart.x) > D(6) || abs(pt.y - g_tabDragStart.y) > D(6))) {
             g_tabDragging = true;
-            SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));      // 拖拽光标（Chrome 同款手感）
+            SetCapture(h);                                    // 进入拖拽才捕获，避免抢走按钮的点击
+            SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
         }
         if (g_tabDragging) {                                  // 拖拽中：更新落点指示条
             int lineX = -1, topY = 0, hgt = D(22);
@@ -3596,14 +3596,18 @@ static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         bool dragged = g_tabDragging;
         g_tabDragFrom = -1;
         g_tabDragging = false;
-        if (GetCapture() == h) ReleaseCapture();
         TabCueHide();
         if (dragged) {
+            if (GetCapture() == h) ReleaseCapture();
             POINT pt; GetCursorPos(&pt);
             int to = TabIndexAtScreen(pt);
             if (to >= 0 && to != from) MoveTabOrder(from, to);
             return 0;                                          // 吞掉点击，避免换位后又激活
         }
+        // 普通点击：先交给按钮自身处理（激活标签），之后才释放捕获
+        LRESULT r = g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
+        if (GetCapture() == h) ReleaseCapture();
+        return r;
     }
     return g_tabBtnOrigProc ? CallWindowProcW(g_tabBtnOrigProc, h, m, w, l) : DefWindowProcW(h, m, w, l);
 }
