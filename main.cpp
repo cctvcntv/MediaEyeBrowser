@@ -3474,6 +3474,7 @@ static void FinishBookmarkDrag() {
 static WNDPROC g_tabBtnOrigProc = nullptr;
 static void FocusAddressBar(bool selectAll);
 // ---- 标签拖拽换位（Chrome 行为）----
+static HWND  g_tabCue = nullptr;      // 标签拖拽落点指示条（独立 TOPMOST 细窗，避免被标签按钮盖住）
 static int   g_tabDragFrom = -1;      // 拖拽源索引
 static POINT g_tabDragStart{};        // 按下点
 static bool  g_tabDragging = false;   // 是否越过阈值
@@ -3498,6 +3499,47 @@ static int TabIndexAtScreen(POINT pt) {
 }
 
 // 重排 g_tabs 并保持当前激活标签不变（按 id 重新定位）
+// 落点指示条自绘窗口（主色圆角细条）
+static LRESULT CALLBACK TabCueProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_ERASEBKGND) return 1;
+    if (m == WM_PAINT) {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        RECT rc; GetClientRect(h, &rc);
+        HBRUSH bg = CreateSolidBrush(g_chromeAcc);
+        HRGN rg = CreateRoundRectRgn(0, 0, rc.right + 1, rc.bottom + 1, rc.right, rc.right);
+        FillRgn(dc, rg, bg);
+        DeleteObject(rg);
+        DeleteObject(bg);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
+// 显示/隐藏标签落点指示条（屏幕坐标 x）
+static void TabCueShow(int screenX, int topY, int height) {
+    if (!g_tabCue) {
+        static bool reg = false;
+        if (!reg) {
+            WNDCLASSEXW wc = { sizeof(wc) };
+            wc.lpfnWndProc = TabCueProc;
+            wc.hInstance = GetModuleHandleW(nullptr);
+            wc.lpszClassName = L"MEBTabCue";
+            RegisterClassExW(&wc);
+            reg = true;
+        }
+        g_tabCue = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+                                   L"MEBTabCue", L"", WS_POPUP, 0, 0, D(3), D(22), g_hwnd, nullptr, nullptr, nullptr);
+    }
+    if (!g_tabCue) return;
+    SetWindowPos(g_tabCue, HWND_TOPMOST, screenX - D(1), topY, max(2, D(3)), height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    RedrawWindow(g_tabCue, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+}
+static void TabCueHide() {
+    if (g_tabCue) ShowWindow(g_tabCue, SW_HIDE);
+}
+
 static void MoveTabOrder(int from, int to) {
     int n = (int)g_tabs.size();
     if (from < 0 || to < 0 || from >= n || to >= n || from == to) return;
@@ -3531,11 +3573,23 @@ static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     if (m == WM_MOUSEMOVE && g_tabDragFrom >= 0 && GetCapture() == h) {
         POINT pt; GetCursorPos(&pt);
-        if (!g_tabDragging && abs(pt.x - g_tabDragStart.x) > D(6)) {
+        if (!g_tabDragging && (abs(pt.x - g_tabDragStart.x) > D(6) || abs(pt.y - g_tabDragStart.y) > D(6))) {
             g_tabDragging = true;
             SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));      // 拖拽光标（Chrome 同款手感）
         }
-        if (g_tabDragging) return 0;                          // 拖拽期间不触发按钮自身 hover 逻辑
+        if (g_tabDragging) {                                  // 拖拽中：更新落点指示条
+            int lineX = -1, topY = 0, hgt = D(22);
+            for (int i = 0; i < (int)g_tabs.size(); ++i) {
+                HWND tb = GetDlgItem(g_hwnd, 3000 + i);
+                if (!tb) continue;
+                RECT br; GetWindowRect(tb, &br);
+                if (i == 0) { topY = br.top + D(4); hgt = (br.bottom - br.top) - D(8); }
+                if (pt.x < (br.left + br.right) / 2) { lineX = br.left; break; }
+                lineX = br.right;
+            }
+            if (lineX > 0) TabCueShow(lineX, topY, hgt);
+            return 0;
+        }
     }
     if (m == WM_LBUTTONUP && g_tabDragFrom >= 0) {
         int from = g_tabDragFrom;
@@ -3543,6 +3597,7 @@ static LRESULT CALLBACK TabBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         g_tabDragFrom = -1;
         g_tabDragging = false;
         if (GetCapture() == h) ReleaseCapture();
+        TabCueHide();
         if (dragged) {
             POINT pt; GetCursorPos(&pt);
             int to = TabIndexAtScreen(pt);
@@ -5329,14 +5384,32 @@ static LRESULT CALLBACK TipWinProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
         RECT rc; GetClientRect(h, &rc);
-        HBRUSH bg = CreateSolidBrush(RGB(46, 46, 48));
-        FillRect(dc, &rc, bg);
+        // Chrome 风格提示气泡：浅底 + 1px 细边框 + 圆角；暗色主题自动反色
+        auto lum = [](COLORREF c) {
+            auto f = [](double x) { x /= 255.0; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4); };
+            return 0.2126 * f((double)(c & 0xFF)) + 0.7152 * f((double)((c >> 8) & 0xFF)) + 0.0722 * f((double)((c >> 16) & 0xFF));
+        };
+        const bool darkTheme = lum(g_chromeActive) < 0.45;
+        COLORREF tipBg = darkTheme ? RGB(60, 64, 67) : RGB(255, 255, 255);
+        COLORREF tipFg = darkTheme ? RGB(232, 234, 237) : RGB(32, 33, 36);
+        COLORREF tipBd = darkTheme ? RGB(95, 99, 104) : RGB(218, 220, 224);
+        HRGN body = CreateRoundRectRgn(0, 0, rc.right + 1, rc.bottom + 1, D(6), D(6));
+        HBRUSH bg = CreateSolidBrush(tipBg);
+        FillRgn(dc, body, bg);
         DeleteObject(bg);
+        DeleteObject(body);
+        HPEN pen = CreatePen(PS_SOLID, 1, tipBd);
+        HPEN op = (HPEN)SelectObject(dc, pen);
+        HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
+        RoundRect(dc, 0, 0, rc.right, rc.bottom, D(6), D(6));
+        SelectObject(dc, ob);
+        SelectObject(dc, op);
+        DeleteObject(pen);
         SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB(240, 240, 240));
+        SetTextColor(dc, tipFg);
         HFONT f = (HFONT)UiFont();
         HFONT of = (HFONT)SelectObject(dc, f);
-        RECT tr = { 8, 4, rc.right - 6, rc.bottom - 4 };
+        RECT tr = { D(8), 0, rc.right - D(8), rc.bottom };
         DrawTextW(dc, g_tipText.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
         SelectObject(dc, of);
         EndPaint(h, &ps);
