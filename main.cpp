@@ -2645,8 +2645,11 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             auto it = g_hoverAnim.find(owner);
             if (it != g_hoverAnim.end()) hoverProg = it->second;
         }
+        const bool selfHotWb = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
+        const int wbTabProg = hoverProg;
+        const int wbVisProg = (wbTabProg > 0 || selfHotWb) ? 100 : 0;
         {
-            COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * hoverProg / 100);
+            COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * wbTabProg / 100);
             HBRUSH br = CreateSolidBrush(bg);
             RECT fr = { r.left - D(1), r.top, r.right + D(1), r.bottom };
             HRGN frg = CreateRoundRectRgn(fr.left, fr.top, fr.right, fr.bottom + D(12), D(9), D(9));
@@ -2664,9 +2667,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             DeleteObject(br2);
         }
         // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现；hover 带圆形底
-        bool tabHot = false;
-        if (HWND ownerTab = GetDlgItem(g_hwnd, ID_TAB_WORKBENCH))
-            tabHot = GetPropW(ownerTab, L"ME_HOT") != nullptr;
+        bool tabHot = (wbVisProg > 0);
         if (active || tabHot) {
             int ccx = (r.left + r.right) / 2, ccy = (r.top + r.bottom) / 2;
             if (tabHot) {
@@ -2712,9 +2713,13 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             auto it = g_hoverAnim.find(owner);
             if (it != g_hoverAnim.end()) hoverProg = it->second;
         }
+        // ✕ 自身 hover 只影响「✕ 是否显现」，不参与底色计算（否则 ✕ 区块会比标签深一档，出现竖向接缝）
+        const bool selfHot = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
+        const int tabProg = hoverProg;
+        const int visProg = (tabProg > 0 || selfHot) ? 100 : 0;
         {
             // 与左侧标签同底色、同高度；左半方角、右上圆角、底部方角 —— 两块拼成一个 Chrome 标签
-            COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * hoverProg / 100);
+            COLORREF bg = active ? g_chromeActive : BlendCol(g_chromeBar, g_chromeTextOn, 7 * tabProg / 100);
             const int rad = D(10);
             HRGN frg = CreateRoundRectRgn(r.left, r.top, r.right + 1, r.bottom + 1, rad, rad);
             {   // 左半方角
@@ -2732,10 +2737,8 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             DeleteObject(br);
             DeleteObject(frg);
         }
-        {   // Chrome：✕ 只在激活标签或鼠标真在该标签上时显现；hover 时带圆形底
-            bool tabHot2 = false;
-            if (HWND ownerTab2 = GetDlgItem(g_hwnd, 3000 + idx))
-                tabHot2 = GetPropW(ownerTab2, L"ME_HOT") != nullptr;
+        {   // Chrome：✕ 只在激活标签或鼠标在标签/✕ 上时显现；hover 时带圆形底
+            bool tabHot2 = (visProg > 0);
             if (active || tabHot2) {
                 int ccx = (r.left + r.right) / 2, ccy = (r.top + r.bottom) / 2;
                 if (tabHot2) {
