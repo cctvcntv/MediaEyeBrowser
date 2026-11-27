@@ -1671,7 +1671,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261127a";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261127b";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -10095,15 +10095,17 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                        D(4), D(64), D(292), D(300), g_rightHost, (HMENU)(INT_PTR)ID_STREAM_LIST, nullptr, nullptr);
         SendMessageW(g_streamList, WM_SETFONT, (WPARAM)UiFont(), TRUE);
         SendMessageW(g_streamList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
-                     LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER);
+                     LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+        {   // 行高（ImageList 撑高，Chrome 密度）
+            HIMAGELIST il = ImageList_Create(1, D(24), ILC_COLOR32, 1, 1);
+            SendMessageW(g_streamList, LVM_SETIMAGELIST, LVSIL_SMALL, (LPARAM)il);
+        }
         LVCOLUMNW col;
         col.mask = LVCF_TEXT | LVCF_WIDTH;
-        col.cx = D(56); col.pszText = (LPWSTR)L"平台";
+        col.cx = D(64); col.pszText = (LPWSTR)L"平台";
         SendMessageW(g_streamList, LVM_INSERTCOLUMNW, 0, (LPARAM)&col);
-        col.cx = D(172); col.pszText = (LPWSTR)L"标题";
+        col.cx = D(224); col.pszText = (LPWSTR)L"标题";      // 宽度让给标题，链接改由悬浮提示看
         SendMessageW(g_streamList, LVM_INSERTCOLUMNW, 1, (LPARAM)&col);
-        col.cx = D(64); col.pszText = (LPWSTR)L"链接";
-        SendMessageW(g_streamList, LVM_INSERTCOLUMNW, 2, (LPARAM)&col);
         RefreshStreamList();   // 启动即填充（数据来自 loadRecentStream）
         // ---- 预警信息区（实时信息流下方）：AI研判勾选（右）+ 状态行（左） ----
         g_alertJudge = CW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
@@ -10131,14 +10133,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                       D(4), D(400), D(292), D(200), g_rightHost, (HMENU)(INT_PTR)ID_ALERT_LIST, nullptr, nullptr);
         SendMessageW(g_alertList, WM_SETFONT, (WPARAM)UiFont(), TRUE);
         SendMessageW(g_alertList, LVM_SETEXTENDEDLISTVIEWSTYLE, 0,
-                     LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER);
+                     LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
+        {
+            HIMAGELIST il = ImageList_Create(1, D(24), ILC_COLOR32, 1, 1);
+            SendMessageW(g_alertList, LVM_SETIMAGELIST, LVSIL_SMALL, (LPARAM)il);
+        }
         col.mask = LVCF_TEXT | LVCF_WIDTH;
-        col.cx = D(56); col.pszText = (LPWSTR)L"平台";
+        col.cx = D(64); col.pszText = (LPWSTR)L"平台";
         SendMessageW(g_alertList, LVM_INSERTCOLUMNW, 0, (LPARAM)&col);
-        col.cx = D(172); col.pszText = (LPWSTR)L"标题";
+        col.cx = D(224); col.pszText = (LPWSTR)L"标题";
         SendMessageW(g_alertList, LVM_INSERTCOLUMNW, 1, (LPARAM)&col);
-        col.cx = D(64); col.pszText = (LPWSTR)L"链接";
-        SendMessageW(g_alertList, LVM_INSERTCOLUMNW, 2, (LPARAM)&col);
 
         // 支持把网页上链接拖到预警列表 → 作为一条预警入库（IDropTarget）
         RegisterDragDrop(g_alertList, new AlertDropTarget());

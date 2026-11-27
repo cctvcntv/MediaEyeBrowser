@@ -237,6 +237,7 @@ body{background:var(--bg0);color:var(--txt);font:14px/1.55 "Microsoft YaHei UI",
 .body.on{display:block}
 /* ========== 组件 ========== */
 .card{background:var(--bg1);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
 .card h3{font-size:14px;margin-bottom:10px;color:var(--txt);display:flex;align-items:center;gap:8px}
 .card h3 .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);display:inline-block}
 .grid{display:grid;gap:10px}
@@ -2053,12 +2054,16 @@ function renderIngest(rows) {
   });
   tb.innerHTML = Object.keys(agg).sort((x, y) => agg[y].seen - agg[x].seen).map(p => {
     const a = agg[p];
-    const rate = a.seen ? ((a.seen - a.rejected) * 100 / a.seen) : 0;   // 覆盖率：重复不算失败
+    // 覆盖率 =（收到 − 拒收）÷ 收到；拒收可能因重复计数大于收到，必须钳到 0 并显示 — 而不是负数
+    const hasDenom = a.seen > 0;
+    const raw = hasDenom ? ((a.seen - a.rejected) * 100 / a.seen) : 0;
+    const rate = Math.max(0, Math.min(100, raw));
     const gap = Math.max(0, a.seen - a.stored - a.dupe - a.rejected);
-    const color = rate >= 95 ? 'var(--ok)' : rate >= 80 ? '#eab308' : 'var(--err)';
+    const color = !hasDenom ? 'var(--dim)' : rate >= 95 ? 'var(--ok)' : rate >= 80 ? 'var(--warn)' : 'var(--err)';
+    const rateText = hasDenom ? rate.toFixed(1) + '%' : '—';
     return '<tr><td>' + esc(ING_PLAT[p] || p) + '</td><td class="dim" style="font-size:12px">' + esc(a.src.join(' / ')) + '</td>'
-      + '<td>' + a.seen + '</td><td>' + a.stored + '</td><td>' + (a.rejected || '') + '</td>'
-      + '<td style="color:' + color + ';font-weight:600">' + rate.toFixed(1) + '%'
+      + '<td class="num">' + a.seen + '</td><td class="num">' + a.stored + '</td><td class="num">' + (a.rejected || '') + '</td>'
+      + '<td class="num" style="color:' + color + ';font-weight:600">' + rateText
       + (gap > 0 ? '<span class="dim" style="font-weight:400;font-size:11px"> 缺口' + gap + '</span>' : '') + '</td></tr>';
   }).join('');
 }
