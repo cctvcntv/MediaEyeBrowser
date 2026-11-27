@@ -2645,7 +2645,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         if (HWND ownerTab = GetDlgItem(g_hwnd, ID_TAB_WORKBENCH))
             tabHot = GetPropW(ownerTab, L"ME_HOT") != nullptr;
         if (active || tabHot)
-            DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, D(4), g_chromeIcon);
+            DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);   // 注意 DrawX 内部自动 D()
         return true;
     }
     if (id >= 3000 && id < 4000) {
@@ -2700,7 +2700,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             if (HWND ownerTab2 = GetDlgItem(g_hwnd, 3000 + idx))
                 tabHot2 = GetPropW(ownerTab2, L"ME_HOT") != nullptr;
             if (active || tabHot2)
-                DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, D(4), g_chromeIcon);
+                DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);   // 注意 DrawX 内部自动 D()
         }
         return true;
     }
@@ -2968,13 +2968,13 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         HPEN op = (HPEN)SelectObject(dc, p);
         HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
         if (close) {
-DrawX(dc, cx, cy, D(6), glyph);
+DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
         } else if (id == ID_WIN_MIN) {
-            MoveToEx(dc, cx - D(6), cy, nullptr); LineTo(dc, cx + D(6) + 1, cy);
+            MoveToEx(dc, cx - D(4), cy, nullptr); LineTo(dc, cx + D(4) + 1, cy);   // Chrome：最小化横线约 10px
         } else {
             // 最大化/还原（最大化时画双框，Chrome 同款错位）
-            RECT mr = { cx - D(5), cy - D(5), cx + D(5), cy + D(5) };
-            if (IsZoomed(g_hwnd)) { RECT mr2 = { cx - D(2), cy - D(2), cx + D(9), cy + D(8) }; Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom); }
+            RECT mr = { cx - D(4), cy - D(4), cx + D(4), cy + D(4) };
+            if (IsZoomed(g_hwnd)) { RECT mr2 = { cx + D(1), cy - D(1), cx + D(6), cy + D(4) }; Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom); }
             Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
         }
         SelectObject(dc, ob);
@@ -3019,7 +3019,7 @@ DrawX(dc, cx, cy, D(6), glyph);
         } else {
             // 刷新：Chrome = 顺时针约 300° 细圆弧，缺口在右上，箭头位于缺口上端、沿顺时针切向
             const double PI2 = 3.14159265358979;
-            const int rr = D(6);
+            const int rr = D(5);
             const int aStart = 15, aEnd = 315;                   // 顺时针扫过（缺口 315°~375°）
             POINT pts[48]; int np = 0;
             for (int deg = aStart; deg <= aEnd; deg += 8) {
@@ -3033,8 +3033,8 @@ DrawX(dc, cx, cy, D(6), glyph);
                 double ae = aEnd * PI2 / 180.0;
                 double at = ae + PI2 / 2;                         // 切向（顺时针运动方向）
                 int tx = cx + (int)(rr * cos(ae)), ty = cy + (int)(rr * sin(ae));
-                int ux = (int)(cos(at) * D(5)), uy = (int)(sin(at) * D(5));
-                int nx = (int)(cos(ae) * D(3)), ny = (int)(sin(ae) * D(3));
+                int ux = (int)(cos(at) * D(4)), uy = (int)(sin(at) * D(4));
+                int nx = (int)(cos(ae) * D(2)), ny = (int)(sin(ae) * D(2));
                 POINT tri[3];
                 tri[0].x = tx + ux;         tri[0].y = ty + uy;                        // 尖端
                 tri[1].x = tx - nx - ux / 2; tri[1].y = ty - ny - uy / 2;
@@ -3073,7 +3073,7 @@ DrawX(dc, cx, cy, D(6), glyph);
         HPEN fp = CreatePen(PS_SOLID, max(2, D(2)), fg);
         HGDIOBJ op = SelectObject(dc, fp);
         HGDIOBJ ob = SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
-        DrawX(dc, cx, cy, D(5), g_chromeTextOff);
+        DrawX(dc, cx, cy, 4, g_chromeTextOff);   // 停止 ✕
         SelectObject(dc, ob);
         SelectObject(dc, op);
         DeleteObject(fp);
@@ -4834,10 +4834,10 @@ static void SetLayout() {
         if (addrW < 200) addrW = 200;  // 极小窗口保底宽度
         // 内缩进胶囊内（父窗自绘的胶囊边缘得以露出 → 圆角稳定）
         // 胶囊内宽：与父窗绘制的胶囊(152 .. rc.right-132)内缩 8px，避免遮住两端圆弧
-        int pillW = rc.right - D(204) - D(152);   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
+        int pillW = rc.right - D(204) - D(112);   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
         int ew = pillW - D(16);
         if (ew < D(60)) ew = D(60);
-        MW(g_addrEdit, 152 + 8, 35, ew, 20, TRUE);
+        MW(g_addrEdit, 112 + 8, 35, ew, 20, TRUE);
         {
             HRGN rgn = CreateRoundRectRgn(0, 0, D(ew) + 1, D(20) + 1, D(20), D(20));
             SetWindowRgn(g_addrEdit, rgn, TRUE);   // 两端半圆，系统接管 rgn 生命周期
@@ -8780,15 +8780,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     rcR - 160, 42, 30, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_REC, nullptr, nullptr);
             SendMessageW(rcb, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(rcb);
-            HWND sb = CW(L"BUTTON", L"💾", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND sb = CW(L"BUTTON", L"▤", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 124, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_SAVEPAGE, nullptr, nullptr);
             SendMessageW(sb, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(sb);
-            HWND cp = CW(L"BUTTON", L"📷", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND cp = CW(L"BUTTON", L"▣", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 84, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_CAPTURE, nullptr, nullptr);
             SendMessageW(cp, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(cp);
-            HWND dlt = CW(L"BUTTON", L"📥", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND dlt = CW(L"BUTTON", L"⇩", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 44, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_DOWNLOAD, nullptr, nullptr);
             SendMessageW(dlt, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(dlt);
@@ -8906,13 +8906,22 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         // 地址栏无边框圆角胶囊底（Edit 内缩绘制其上，同色 → 视觉即胶囊；不依赖窗口区域）
         {
-            int px = D(152), py = D(32), pw = rc.right - D(204) - D(152), ph = D(26);   // 与 SetLayout 的 pillW 保持一致
+            int px = D(112), py = D(32), pw = rc.right - D(204) - D(112), ph = D(26);   // 与 SetLayout 的 pillW 保持一致
             if (pw > D(80)) {
                 HRGN pill = CreateRoundRectRgn(px, py, px + pw, py + ph, ph, ph);   // 椭圆=高 → 两端半圆
                 HBRUSH pb = CreateSolidBrush(AddrPillColor());
                 FillRgn(dc, pill, pb);
                 DeleteObject(pb);
                 DeleteObject(pill);
+                // 空态占位提示（Chrome：搜索或输入网址）
+                if (g_addrEdit && GetWindowTextLengthW(g_addrEdit) == 0) {
+                    RECT tr = { px + D(14), py, px + pw - D(14), py + ph };
+                    SetBkMode(dc, TRANSPARENT);
+                    HFONT of2 = (HFONT)SelectObject(dc, GetFontAddr());
+                    SetTextColor(dc, BlendCol(g_chromeTextOff, g_chromeActive, 25));
+                    DrawTextW(dc, L"搜索或输入网址", -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+                    SelectObject(dc, of2);
+                }
             }
         }
         // 窗口控制按钮（最小化/最大化/关闭）：本窗口自绘（无子按钮），坐标按 DPI 换算
@@ -8927,30 +8936,33 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 HBRUSH bg = CreateSolidBrush(btnBg);
                 FillRect(dc, &br, bg);
                 DeleteObject(bg);
-                COLORREF glyph = (hov && i == 2) ? RGB(255, 255, 255) : RGB(80, 82, 88);
+                COLORREF glyph = (hov && i == 2) ? RGB(255, 255, 255) : RGB(32, 33, 36);   // Chrome #202124
                 int cx = (br.left + br.right) / 2, cy = (br.top + br.bottom) / 2;
-                if (i == 0) {  // 最小化 —
-                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
+                if (i == 0) {  // 最小化 —（Chrome：约 10px 横线、2px 笔画）
+                    HPEN p = CreatePen(PS_SOLID, max(2, D(2)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
-                    MoveToEx(dc, cx - D(6), cy, nullptr);
-                    LineTo(dc, cx + D(6), cy);
+                    MoveToEx(dc, cx - D(5), cy, nullptr);
+                    LineTo(dc, cx + D(5), cy);
                     SelectObject(dc, op);
                     DeleteObject(p);
                 } else if (i == 1) {  // 最大化 □（最大化时画还原双框）
-                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
+                    HPEN p = CreatePen(PS_SOLID, max(2, D(2)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
                     HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
-                    if (IsZoomed(hwnd)) {
-                        RECT mr2 = { cx - D(2), cy - D(4), cx + D(10), cy + D(6) };
+                    if (IsZoomed(hwnd)) {   // 还原：Chrome 是前后两个错位小方框
+                        RECT mr2 = { cx - D(1), cy - D(5), cx + D(5), cy + D(1) };
                         Rectangle(dc, mr2.left, mr2.top, mr2.right, mr2.bottom);
+                        RECT mr0 = { cx - D(5), cy - D(1), cx + D(1), cy + D(5) };
+                        Rectangle(dc, mr0.left, mr0.top, mr0.right, mr0.bottom);
+                    } else {
+                        RECT mr = { cx - D(5), cy - D(5), cx + D(5), cy + D(5) };   // 约 11px 方框
+                        Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
                     }
-                    RECT mr = { cx - D(8), cy - D(6), cx + D(4), cy + D(4) };
-                    Rectangle(dc, mr.left, mr.top, mr.right, mr.bottom);
                     SelectObject(dc, ob);
                     SelectObject(dc, op);
                     DeleteObject(p);
                 } else {  // 关闭 ✕
-                    DrawX(dc, cx, cy, 5, g_chromeIcon);
+                    DrawX(dc, cx, cy, 5, glyph);
                 }
             }
         }

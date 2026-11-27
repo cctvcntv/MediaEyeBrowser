@@ -1109,11 +1109,11 @@ var HouseNavBendiTxt = {
         <div class="news_bj_yw">
           <div class="mod_guidance_news">
   <ul>
-    <li ne-role="tab" data-interval="6000" _cur="1" _sday="2026-11-23">
-                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCL8J6EV000189FH.html?clickfrom=w_yw" data-c="新闻">【和合共生】习言道｜习近平在深圳的这四个比喻意涵深远</a></p>
+    <li ne-role="tab" data-interval="6000" _cur="1" _sday="2026-11-24">
+                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMG2GFH000189FH.html?clickfrom=w_yw" data-c="新闻">创意微视频｜鹏程万里</a></p>
                   </li>
-    <li ne-role="tab" data-interval="6000" _cur="2" _sday="2026-11-23">
-                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCL8L4T8000189FH.html?clickfrom=w_yw" data-c="新闻"><em class='fB cms-I_Blank_'>习近平总书记关切事｜把红树林“国宝”保护好</em></a> |  <a target="_blank" href="https://www.163.com/news/article/LCL8M5H3000189FH.html?clickfrom=w_yw"><em class='fB cms-I_Blank_'>坚持把依规治党当作管党治党基本方式</em></a></p>
+    <li ne-role="tab" data-interval="6000" _cur="2" _sday="2026-11-24">
+                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMG3PPR000189FH.html?clickfrom=w_yw" data-c="新闻"><em class='fB cms-I_Blank_'>“以党章为根本”</em></a> |  <a target="_blank" href="https://www.163.com/news/article/LCMG6R6N000189FH.html?clickfrom=w_yw"><em class='fB cms-I_Blank_'>深化航天国际合作 共享太空探索成果</em></a></p>
                   </li>
   </ul>
 </div>
@@ -1121,47 +1121,51 @@ var HouseNavBendiTxt = {
   <div class="col_l">
     <ul class="mod_topnews">
       <li ne-role="tab" data-interval="6000" _cur="3">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL2FN5D0514R9M0.html?clickfrom=w_yw" data-c="新闻">用改革的办法解决发展中的问题</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDHS41000189FH.html?clickfrom=w_yw" data-c="新闻">应季农产品丰收 各地拓销路忙增收</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDH0N8000189FH.html?clickfrom=w_yw" data-c="新闻">“天宫”首迎外籍航天员，开启哪些新探索？</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL2ISIS0530QRMB.html?clickfrom=w_yw" data-c="新闻">用电量背后的产业升级逻辑</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCM162A905346936.html?clickfrom=w_yw" data-c="新闻">“温差”问题始终都在政策视野之内</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLT704705346RC6.html?clickfrom=w_yw" data-c="新闻">“中国经济圆桌会”共话高水平对外开放</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="4">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDPS84000189FH.html?clickfrom=w_yw" data-c="新闻">甘肃：落实做细 把民生实事办到群众心坎上</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDP0H7000189FH.html?clickfrom=w_yw" data-c="新闻">“中国购”火了，有哪些“供货地”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL3HSNQ0514CQIE.html?clickfrom=w_yw" data-c="新闻">8000亿元“金融活水”从哪来？到哪去？</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMJR39B000189FH.html?clickfrom=w_yw" data-c="新闻">联合飞行、携手追梦 中外航天员首次会师“天宫”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJQ586000189FH.html?clickfrom=w_yw" data-c="新闻">界江滔滔 渔乡里藏着百姓的“解忧人”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJPKQS000189FH.html?clickfrom=w_yw" data-c="新闻">如何让深藏古籍更可读可感？这些大学图书馆这样做</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="5">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDL5V8000189FH.html?clickfrom=w_yw" data-c="新闻">我国进一步规范临时用地使用 促进有效投资加快落地</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDK9EG000189FH.html?clickfrom=w_yw" data-c="新闻">供给提质、就近可及 托起“一老一小”稳稳的幸福</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCJBGG0805346RC6.html?clickfrom=w_yw" data-c="新闻">新华视点｜探访多地新实践 感受城乡发展新活力</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMK10HJ000189FH.html?clickfrom=w_yw" data-c="新闻">《是这个理》| 小虾大业：从稻田到餐桌的人生新赛道</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJT6TG000189FH.html?clickfrom=w_yw" data-c="新闻">我国新材料研发提速 关键材料加速走向工程应用</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL2FOF60514R9M0.html?clickfrom=w_yw" data-c="新闻">青岛以科技创新引领产业创新</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="6">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDPJR0000189FH.html?clickfrom=w_yw" data-c="新闻">从红荔到金柚：“百千万工程”推进广东乡村全面振兴</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDNIF3000189FH.html?clickfrom=w_yw" data-c="新闻">“画”说长江：十年一江碧水</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKA45R000189FH.html?clickfrom=w_yw" data-c="新闻">创意长卷丨妙笔生花 绘燕赵新图景</a></p>
+                                                                        <p ne-role="tab-body" ><a href="http://news.163.com/special/quanfen/?clickfrom=w_yw" data-c="新闻">红色故事“圈粉”观众 青春力量成为舞台一抹亮色</a></p>
                         </li>
     </ul>
   </div>
   <div class="col_m">
     <ul class="mod_topnews">
       <li ne-role="tab" data-interval="6000" _cur="7">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCK1P04G000189FH.html?clickfrom=w_yw" data-c="新闻">好评中国丨市场主体向新 “四新”经济活力奔涌</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCK1O414000189FH.html?clickfrom=w_yw" data-c="新闻">青春华章·山河铭记丨红色资源：古村的“根与魂”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCK1MNT5000189FH.html?clickfrom=w_yw" data-c="新闻">人民论坛网评 | 关爱“一老一小”共护“朝夕美好”</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKDVBV000189FH.html?clickfrom=w_yw" data-c="新闻">透过电力账本 读懂产业升级的时代脉动</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKDGC7000189FH.html?clickfrom=w_yw" data-c="新闻">冰雪热潮里的中国：家门口的雪花成了老百姓的金饭碗</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKC54M000189FH.html?clickfrom=w_yw" data-c="新闻">提高党员、干部网上群众工作本领</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLNJGV30514CQIE.html?clickfrom=w_yw" data-c="新闻">中经评论：呵护“一老一小” 托起万家幸福</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="8">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL8QPG70514R9M0.html?clickfrom=w_yw" data-c="新闻">下一个“中国”，还是中国（望海楼）</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLF9I0G000189FH.html?clickfrom=w_yw" data-c="新闻">外媒点赞中国航天开放合作 共享发展成果</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLBGL050530QRMB.html?clickfrom=w_yw" data-c="新闻">一次具有里程碑意义的“太空握手”（国际论坛）</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKH4Q6000189FH.html?clickfrom=w_yw" data-c="新闻">点“经”之笔丨从世界经济版图看中国经济之韧</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKGL47000189FH.html?clickfrom=w_yw" data-c="新闻">韩国学者：深圳APEC会议是凝聚共识的舞台</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKGEEV000189FH.html?clickfrom=w_yw" data-c="新闻">中国制造业正迈向高端赛道 深刻影响全球产业布局</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL8QSH90514R9M0.html?clickfrom=w_yw" data-c="新闻">方寸间何以惠全球</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="9">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLFE7MU000189FH.html?clickfrom=w_yw" data-c="新闻">闪评｜撕掉和平标签！日本要撬动 “无核三原则”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLE0U8T0514R9OJ.html?clickfrom=w_yw" data-c="新闻">日本民众举行集会 反对政府修改“无核三原则”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLC5QCB0514R9OJ.html?clickfrom=w_yw" data-c="新闻">国际人士：应敦促日本正视侵略历史 履行国际义务</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKKGHV000189FH.html?clickfrom=w_yw" data-c="新闻">中国以开放姿态合作共赢理念 开辟航天合作更广阔前景</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKJSK4000189FH.html?clickfrom=w_yw" data-c="新闻">巴基斯坦媒体人：“与中国一道飞越科技地平线”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCM0MCHR05346RC6.html?clickfrom=w_yw" data-c="新闻">日本民间团体集会反对高市政府试图调整核政策</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKHPP5000189FH.html?clickfrom=w_yw" data-c="新闻">日本民众：政府应铭记历史教训</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="10">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLF731T000189FH.html?clickfrom=w_yw" data-c="新闻">国际随笔丨英国作家为何提议给中国寄“感谢卡”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCK64U9205346RC6.html?clickfrom=w_yw" data-c="新闻">专访｜搭建中西方文明交流和理解的桥梁</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCK3GK7R053469LG.html?clickfrom=w_yw" data-c="新闻">岛内舆论“扎心”追问：大陆在摘星揽月 台湾应向何方</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKOHU2000189FH.html?clickfrom=w_yw" data-c="新闻">"世界市长对话·乌鲁木齐"共话以人为本与创新发展</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKMT3G000189FH.html?clickfrom=w_yw" data-c="新闻">新疆瓷板画工艺吸引智利官员点赞：驻足观赏连按快门</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKMB3K000189FH.html?clickfrom=w_yw" data-c="新闻">初见喀什 乌兹别克斯坦代表发出肺腑之言</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKLQBI000189FH.html?clickfrom=w_yw" data-c="新闻">记者手记丨智慧口岸建设助力中越经贸往来再提升</a></p>
                         </li>
     </ul>
   </div>
@@ -1170,11 +1174,11 @@ var HouseNavBendiTxt = {
         <div class="news_df_yw">
           <div class="mod_guidance_news">
   <ul>
-    <li ne-role="tab" data-interval="6000" _cur="1" _sday="2026-11-23">
-                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCL8J6EV000189FH.html?clickfrom=w_yw" data-c="新闻">【和合共生】习言道｜习近平在深圳的这四个比喻意涵深远</a></p>
+    <li ne-role="tab" data-interval="6000" _cur="1" _sday="2026-11-24">
+                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMG2GFH000189FH.html?clickfrom=w_yw" data-c="新闻">创意微视频｜鹏程万里</a></p>
                   </li>
-    <li ne-role="tab" data-interval="6000" _cur="2" _sday="2026-11-23">
-                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCL8L4T8000189FH.html?clickfrom=w_yw" data-c="新闻"><em class='fB cms-I_Blank_'>习近平总书记关切事｜把红树林“国宝”保护好</em></a> |  <a target="_blank" href="https://www.163.com/news/article/LCL8M5H3000189FH.html?clickfrom=w_yw"><em class='fB cms-I_Blank_'>坚持把依规治党当作管党治党基本方式</em></a></p>
+    <li ne-role="tab" data-interval="6000" _cur="2" _sday="2026-11-24">
+                                                          <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMG3PPR000189FH.html?clickfrom=w_yw" data-c="新闻"><em class='fB cms-I_Blank_'>“以党章为根本”</em></a> |  <a target="_blank" href="https://www.163.com/news/article/LCMG6R6N000189FH.html?clickfrom=w_yw"><em class='fB cms-I_Blank_'>深化航天国际合作 共享太空探索成果</em></a></p>
                   </li>
   </ul>
 </div>
@@ -1182,47 +1186,51 @@ var HouseNavBendiTxt = {
   <div class="col_l">
     <ul class="mod_topnews">
       <li ne-role="tab" data-interval="6000" _cur="3">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL2FN5D0514R9M0.html?clickfrom=w_yw" data-c="新闻">用改革的办法解决发展中的问题</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDHS41000189FH.html?clickfrom=w_yw" data-c="新闻">应季农产品丰收 各地拓销路忙增收</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDH0N8000189FH.html?clickfrom=w_yw" data-c="新闻">“天宫”首迎外籍航天员，开启哪些新探索？</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL2ISIS0530QRMB.html?clickfrom=w_yw" data-c="新闻">用电量背后的产业升级逻辑</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCM162A905346936.html?clickfrom=w_yw" data-c="新闻">“温差”问题始终都在政策视野之内</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLT704705346RC6.html?clickfrom=w_yw" data-c="新闻">“中国经济圆桌会”共话高水平对外开放</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="4">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDPS84000189FH.html?clickfrom=w_yw" data-c="新闻">甘肃：落实做细 把民生实事办到群众心坎上</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDP0H7000189FH.html?clickfrom=w_yw" data-c="新闻">“中国购”火了，有哪些“供货地”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL3HSNQ0514CQIE.html?clickfrom=w_yw" data-c="新闻">8000亿元“金融活水”从哪来？到哪去？</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMJR39B000189FH.html?clickfrom=w_yw" data-c="新闻">联合飞行、携手追梦 中外航天员首次会师“天宫”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJQ586000189FH.html?clickfrom=w_yw" data-c="新闻">界江滔滔 渔乡里藏着百姓的“解忧人”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJPKQS000189FH.html?clickfrom=w_yw" data-c="新闻">如何让深藏古籍更可读可感？这些大学图书馆这样做</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="5">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDL5V8000189FH.html?clickfrom=w_yw" data-c="新闻">我国进一步规范临时用地使用 促进有效投资加快落地</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDK9EG000189FH.html?clickfrom=w_yw" data-c="新闻">供给提质、就近可及 托起“一老一小”稳稳的幸福</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCJBGG0805346RC6.html?clickfrom=w_yw" data-c="新闻">新华视点｜探访多地新实践 感受城乡发展新活力</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMK10HJ000189FH.html?clickfrom=w_yw" data-c="新闻">《是这个理》| 小虾大业：从稻田到餐桌的人生新赛道</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMJT6TG000189FH.html?clickfrom=w_yw" data-c="新闻">我国新材料研发提速 关键材料加速走向工程应用</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL2FOF60514R9M0.html?clickfrom=w_yw" data-c="新闻">青岛以科技创新引领产业创新</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="6">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLDPJR0000189FH.html?clickfrom=w_yw" data-c="新闻">从红荔到金柚：“百千万工程”推进广东乡村全面振兴</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLDNIF3000189FH.html?clickfrom=w_yw" data-c="新闻">“画”说长江：十年一江碧水</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKA45R000189FH.html?clickfrom=w_yw" data-c="新闻">创意长卷丨妙笔生花 绘燕赵新图景</a></p>
+                                                                        <p ne-role="tab-body" ><a href="http://news.163.com/special/quanfen/?clickfrom=w_yw" data-c="新闻">红色故事“圈粉”观众 青春力量成为舞台一抹亮色</a></p>
                         </li>
     </ul>
   </div>
   <div class="col_m">
     <ul class="mod_topnews">
       <li ne-role="tab" data-interval="6000" _cur="7">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCK1P04G000189FH.html?clickfrom=w_yw" data-c="新闻">好评中国丨市场主体向新 “四新”经济活力奔涌</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCK1O414000189FH.html?clickfrom=w_yw" data-c="新闻">青春华章·山河铭记丨红色资源：古村的“根与魂”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCK1MNT5000189FH.html?clickfrom=w_yw" data-c="新闻">人民论坛网评 | 关爱“一老一小”共护“朝夕美好”</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKDVBV000189FH.html?clickfrom=w_yw" data-c="新闻">透过电力账本 读懂产业升级的时代脉动</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKDGC7000189FH.html?clickfrom=w_yw" data-c="新闻">冰雪热潮里的中国：家门口的雪花成了老百姓的金饭碗</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKC54M000189FH.html?clickfrom=w_yw" data-c="新闻">提高党员、干部网上群众工作本领</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLNJGV30514CQIE.html?clickfrom=w_yw" data-c="新闻">中经评论：呵护“一老一小” 托起万家幸福</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="8">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/dy/article/LCL8QPG70514R9M0.html?clickfrom=w_yw" data-c="新闻">下一个“中国”，还是中国（望海楼）</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCLF9I0G000189FH.html?clickfrom=w_yw" data-c="新闻">外媒点赞中国航天开放合作 共享发展成果</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLBGL050530QRMB.html?clickfrom=w_yw" data-c="新闻">一次具有里程碑意义的“太空握手”（国际论坛）</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKH4Q6000189FH.html?clickfrom=w_yw" data-c="新闻">点“经”之笔丨从世界经济版图看中国经济之韧</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKGL47000189FH.html?clickfrom=w_yw" data-c="新闻">韩国学者：深圳APEC会议是凝聚共识的舞台</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKGEEV000189FH.html?clickfrom=w_yw" data-c="新闻">中国制造业正迈向高端赛道 深刻影响全球产业布局</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCL8QSH90514R9M0.html?clickfrom=w_yw" data-c="新闻">方寸间何以惠全球</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="9">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLFE7MU000189FH.html?clickfrom=w_yw" data-c="新闻">闪评｜撕掉和平标签！日本要撬动 “无核三原则”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLE0U8T0514R9OJ.html?clickfrom=w_yw" data-c="新闻">日本民众举行集会 反对政府修改“无核三原则”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCLC5QCB0514R9OJ.html?clickfrom=w_yw" data-c="新闻">国际人士：应敦促日本正视侵略历史 履行国际义务</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKKGHV000189FH.html?clickfrom=w_yw" data-c="新闻">中国以开放姿态合作共赢理念 开辟航天合作更广阔前景</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKJSK4000189FH.html?clickfrom=w_yw" data-c="新闻">巴基斯坦媒体人：“与中国一道飞越科技地平线”</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCM0MCHR05346RC6.html?clickfrom=w_yw" data-c="新闻">日本民间团体集会反对高市政府试图调整核政策</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKHPP5000189FH.html?clickfrom=w_yw" data-c="新闻">日本民众：政府应铭记历史教训</a></p>
                         </li>
       <li ne-role="tab" data-interval="6000" _cur="10">
-                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCLF731T000189FH.html?clickfrom=w_yw" data-c="新闻">国际随笔丨英国作家为何提议给中国寄“感谢卡”</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCK64U9205346RC6.html?clickfrom=w_yw" data-c="新闻">专访｜搭建中西方文明交流和理解的桥梁</a></p>
-                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/dy/article/LCK3GK7R053469LG.html?clickfrom=w_yw" data-c="新闻">岛内舆论“扎心”追问：大陆在摘星揽月 台湾应向何方</a></p>
+                                                                      <p ne-role="tab-body"  class="current" ><a href="https://www.163.com/news/article/LCMKOHU2000189FH.html?clickfrom=w_yw" data-c="新闻">"世界市长对话·乌鲁木齐"共话以人为本与创新发展</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKMT3G000189FH.html?clickfrom=w_yw" data-c="新闻">新疆瓷板画工艺吸引智利官员点赞：驻足观赏连按快门</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKMB3K000189FH.html?clickfrom=w_yw" data-c="新闻">初见喀什 乌兹别克斯坦代表发出肺腑之言</a></p>
+                                                                        <p ne-role="tab-body" ><a href="https://www.163.com/news/article/LCMKLQBI000189FH.html?clickfrom=w_yw" data-c="新闻">记者手记丨智慧口岸建设助力中越经贸往来再提升</a></p>
                         </li>
     </ul>
   </div>
@@ -1233,14 +1241,14 @@ var HouseNavBendiTxt = {
 <div class="top_focus">
   <ul class="top_focus_wrap">
     <li class="top_focus_item">
-                                         <a class="top_focus_link" href="https://www.163.com/dy/article/LCL4TGAP0514R9OJ.html?clickfrom=w_lb_1_big" title="现场：外机90度垂直冲闯中国领海线 歼-16驱离">
-        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Fb279237cp00tp30s4000hc0007s003wc.png&thumbnail=280y140&quality=100&type=jpg" alt="现场：外机90度垂直冲闯中国领海线 歼-16驱离" />
-        <h3 class="top_focus_title">现场：外机90度垂直冲闯中国领海线 歼-16驱离</h3>
+                                         <a class="top_focus_link" href="https://www.163.com/news/article/LCM2MC0A000189PS.html?clickfrom=w_lb_1_big" title="歼-20A、运-20B将首次亮相中国航展">
+        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2F4e5bacd6p00tp3pu9011cc0007s003wc.png&thumbnail=280y140&quality=100&type=jpg" alt="歼-20A、运-20B将首次亮相中国航展" />
+        <h3 class="top_focus_title">歼-20A、运-20B将首次亮相中国航展</h3>
       </a>
             
-                                         <a class="top_focus_link" href="https://www.163.com/dy/article/LCLL03L50529AL9S.html?clickfrom=w_lb_2_big" title="利拉德29分开拓者掀翻马刺 文班空砍44分16板">
-        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Fc05d4044p00tp3hc0001xc000cl0069c.png&thumbnail=280y140&quality=100&type=jpg" alt="利拉德29分开拓者掀翻马刺 文班空砍44分16板" />
-        <h3 class="top_focus_title">利拉德29分开拓者掀翻马刺 文班空砍44分16板</h3>
+                                         <a class="top_focus_link" href="https://www.163.com/dy/article/LCMQANN40529RKNN.html?clickfrom=w_lb_2_big" title="世预赛-中国男篮2分惜败沙特 周琦被夺权">
+        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1127%2F8a993014j00tp4cyf01ahc000s600e3c.jpg&thumbnail=280y140&quality=100&type=jpg" alt="世预赛-中国男篮2分惜败沙特 周琦被夺权" />
+        <h3 class="top_focus_title">世预赛-中国男篮2分惜败沙特 周琦被夺权</h3>
       </a>
       
                                          <a class="top_focus_link" href="https://www.163.com/dy/article/LASLPJ900514R9OJ.html?clickfrom=w_lb_3_big" title="飞行汽车离落地还有多远">
@@ -1254,9 +1262,9 @@ var HouseNavBendiTxt = {
         <h3 class="top_focus_title">周也穿奶白大衣沉静大气</h3>
       </a>
             
-                                               <a class="top_focus_link" href="https://www.163.com/auto/article/LCK4E50U0008856R.html?clickfrom=w_lb_5_big" title="标配896线激光雷达 阿维塔06T Max先锋版限时19.99万元">
-        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1125%2Fe245330ep00tp29ij0053c000s600e3c.png&thumbnail=280y140&quality=100&type=jpg" alt="标配896线激光雷达 阿维塔06T Max先锋版限时19.99万元" />
-        <h3 class="top_focus_title">标配896线激光雷达 阿维塔06T Max先锋版限时19.99万元</h3>
+                                               <a class="top_focus_link" href="https://www.163.com/auto/article/LCN3RQDQ0008856R.html?clickfrom=w_lb_5_big" title="尺寸增加还有激光雷达版 全新瑞虎8 PLUS将于广州车展亮相">
+        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1127%2F7fa17919p00tp4epy0067c000s600e3c.png&thumbnail=280y140&quality=100&type=jpg" alt="尺寸增加还有激光雷达版 全新瑞虎8 PLUS将于广州车展亮相" />
+        <h3 class="top_focus_title">尺寸增加还有激光雷达版 全新瑞虎8 PLUS将于广州车展亮相</h3>
       </a>
   		                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     <!--首页焦点图-->
 <!-- <a class="top_focus_link" href="https://g.163.com/cl?CID=105962&Values=ffc5a3b01ecc69b0742357b08d76d2bf&Redirect=https%3A%2F%2Fe.cn.miaozhen.com%2Fr%2Fk%3D2491683%26p%3D91RGr%26rt%3D2%26pro%3Ds%26dx%3D__IPDX__%26ns%3D__IP__%26ni%3D__IESID__%26v%3D__LOC__%26xa%3D__ADPLATFORM__%26tr%3D__REQUESTID__%26mo%3D__OS__%26m0%3D__OPENUDID__%26m0a%3D__DUID__%26m1%3D__ANDROIDID1__%26m1a%3D__ANDROIDID__%26m2%3D__IMEI__%26m4%3D__AAID__%26m5%3D__IDFA__%26m6%3D__MAC1__%26m6a%3D__MAC__%26m11%3D__OAID__%26m14%3D__CAID__%26m5a%3D__IDFV__%26mn%3D__ANAME__%26m5b%3D__IDFA1__%26m11a%3D__OAID1__%26m14a%3D__CAID1__%26gc%3D__GCID__%26o%3Dhttps%3A%2F%2Fwww.cib.com.cn%2Fcn%2Fminipage%2Fedu%2Findex.html">
@@ -1264,9 +1272,9 @@ var HouseNavBendiTxt = {
   <h3 class="top_focus_title"></h3>
   <span class="ad_hover_href"></span>
 </a> -->
-                                         <a class="top_focus_link" href="https://www.163.com/dy/article/LCL4TGAP0514R9OJ.html?clickfrom=w_lb_6_big" title="现场：外机90度垂直冲闯中国领海线 歼-16驱离">
-        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Fb279237cp00tp30s4000hc0007s003wc.png&thumbnail=280y140&quality=100&type=jpg" alt="现场：外机90度垂直冲闯中国领海线 歼-16驱离" />
-        <h3 class="top_focus_title">现场：外机90度垂直冲闯中国领海线 歼-16驱离</h3>
+                                         <a class="top_focus_link" href="https://www.163.com/news/article/LCM2MC0A000189PS.html?clickfrom=w_lb_6_big" title="歼-20A、运-20B将首次亮相中国航展">
+        <img class="top_focus_img" src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2F4e5bacd6p00tp3pu9011cc0007s003wc.png&thumbnail=280y140&quality=100&type=jpg" alt="歼-20A、运-20B将首次亮相中国航展" />
+        <h3 class="top_focus_title">歼-20A、运-20B将首次亮相中国航展</h3>
       </a>
           </li>
   </ul>
@@ -1298,10 +1306,10 @@ var HouseNavBendiTxt = {
   <h2 class="mod-r__title"><a href="https://www.163.com/dy/media/T1649842078714.html?clickfrom=w_mp">每日辟谣</a></h2>
   <ul>
                     <li>
-      <a href="https://www.163.com/dy/article/LCLH2R3P05534S7H.html?clickfrom=w_mp">网易网2026年11月侵权举报受理公示</a>
+      <a href="https://www.163.com/dy/article/LCM1P02E05534S7H.html?clickfrom=w_mp">北疆塔城市破坏荒漠植被、梭梭林？当地辟谣</a>
     </li>
                 <li>
-      <a href="https://www.163.com/dy/article/LCJMHND705534S7H.html?clickfrom=w_mp">临沂主播私闯果园致千斤苹果受损被查？当地辟谣</a>
+      <a href="https://www.163.com/dy/article/LCLH2R3P05534S7H.html?clickfrom=w_mp">网易网2026年11月侵权举报受理公示</a>
     </li>
       </ul>
 </div>
@@ -1323,35 +1331,35 @@ var HouseNavBendiTxt = {
           <div class="col_l">
   <ul class="mod_news">
                              <li _cur="11" class="fb">
-      <a href="https://www.163.com/dy/article/LCL794H10534A4SC.html?clickfrom=w_yw" data-c="新闻">三部委：到2030年建成性能领先的新一代通信网</a>
+      <a href="https://www.163.com/news/article/LCNN628K0001899O.html?clickfrom=w_yw" data-c="新闻">美智库称解放军举行未对外公布大规模军演 国防部回应</a>
     </li>
                                  <li _cur="12">
-      <a href="https://www.163.com/dy/article/LCLJGCBM053469LG.html?clickfrom=w_yw" data-c="新闻">蔡磊回应"病情进入终末期"上热搜：早就做好最坏打算</a>
+      <a href="https://www.163.com/dy/article/LCNBE2I905506BEH.html?clickfrom=w_yw" data-c="新闻">媒体：时隔21年世界杯出线 U17国足这场8比0意义重大</a>
     </li>
                                  <li _cur="13">
-      <a href="https://www.163.com/dy/article/LCJSCBML051492T3.html?clickfrom=w_yw" data-c="新闻">上万株热带植物缺钱难过冬 植物园董事长亲自出镜求助</a>
+      <a href="https://www.163.com/dy/article/LCNOIN1U05345ARG.html?clickfrom=w_yw" data-c="新闻">50余人摘走数百斤橘子仅留下10元 警方称没有违法事实</a>
     </li>
                                  <li _cur="14">
-      <a href="https://www.163.com/dy/article/LCL8LA2M05129QAF.html?clickfrom=w_yw" data-c="新闻">负债750万的老板如今摆摊卖杨枝甘露 自称曾身家千万</a>
+      <a href="https://www.163.com/dy/article/LCMN9DIE0534P59R.html?clickfrom=w_yw" data-c="新闻">女子入住浙江一酒店因年龄超40岁被拒 酒店：老板规定</a>
     </li>
                                  <li _cur="15">
-      <a href="https://www.163.com/dy/article/LCKDQFBR055040N3.html?clickfrom=w_yw" data-c="新闻">特朗普之子遭调查 民主党议员质疑：他有惊人投资表现</a>
+      <a href="https://www.163.com/dy/article/LCML5G560514D3UH.html?clickfrom=w_yw" data-c="新闻">12岁男孩喝牛奶后呕吐 家长当着店家剪开牛奶包装懵了</a>
     </li>
       </ul>
 </div>
 <div class="col_m">
   <ul class="mod_news">
                                  <li _cur="16" class="fb">
-      <a href="https://www.163.com/news/article/LCLCG58I0001899O.html?clickfrom=w_yw" data-c="新闻">普京下榻深圳酒店点名要中国菜 离开前还打包上飞机</a>
+      <a href="https://www.163.com/dy/article/LCMJU06D055040N3.html?clickfrom=w_yw" data-c="新闻">四"虎"同一天被处理 其中三人被开除党籍</a>
     </li>
                                  <li _cur="17">
-      <a href="https://www.163.com/news/article/LCL7SOFE0001899O.html?clickfrom=w_yw" data-c="新闻">"天下第一财神庙"重新开放 有外地游客提前一天到杭州</a>
+      <a href="https://www.163.com/dy/article/LCN6D1FL0519DDQ2.html?clickfrom=w_yw" data-c="新闻">12人间员工宿舍被指环境脏乱差 三只松鼠深夜致歉</a>
     </li>
                                  <li _cur="18">
-      <a href="https://www.163.com/dy/article/LCKJTSDV051492LM.html?clickfrom=w_yw" data-c="新闻">13岁小孩哥摆路边摊炒饭忙到凌晨 爸爸6年前严重烧伤</a>
+      <a href="https://www.163.com/dy/article/LCMFJ5800514R9P4.html?clickfrom=w_yw" data-c="新闻">救灾时曾3天仅睡3小时的网红村支书辞职:要自私一回了</a>
     </li>
                                  <li _cur="19">
-      <a href="https://www.163.com/dy/article/LCLAFKVN0550A0OW.html?clickfrom=w_yw" data-c="新闻">巴驻华大使说实在话：好好学中文 万一就能上太空了呢</a>
+      <a href="https://www.163.com/dy/article/LCMMSIKR0514D3UH.html?clickfrom=w_yw" data-c="新闻">23名家长208万办"异地高考"被坑 中介:"上家"收钱失联</a>
     </li>
                                                                                                                                                                                                                                                                                                                                                                             <li _cur="20"><a href="https://www.163.com/gov/article/LB0MO5KV002399RB.html?clickfrom=w_yw_gov" data-c="新闻">《“举报共治 护企远航”倡议》在乌镇发布：凝聚多方合力，共筑良好营商网络环境</a></li>
       </ul>
@@ -1361,35 +1369,35 @@ var HouseNavBendiTxt = {
           <div class="col_l">
   <ul class="mod_news">
                              <li _cur="11" class="fb">
-      <a href="https://www.163.com/dy/article/LCL794H10534A4SC.html?clickfrom=w_yw" data-c="新闻">三部委：到2030年建成性能领先的新一代通信网</a>
+      <a href="https://www.163.com/news/article/LCNN628K0001899O.html?clickfrom=w_yw" data-c="新闻">美智库称解放军举行未对外公布大规模军演 国防部回应</a>
     </li>
                                  <li _cur="12">
-      <a href="https://www.163.com/dy/article/LCLJGCBM053469LG.html?clickfrom=w_yw" data-c="新闻">蔡磊回应"病情进入终末期"上热搜：早就做好最坏打算</a>
+      <a href="https://www.163.com/dy/article/LCNBE2I905506BEH.html?clickfrom=w_yw" data-c="新闻">媒体：时隔21年世界杯出线 U17国足这场8比0意义重大</a>
     </li>
                                  <li _cur="13">
-      <a href="https://www.163.com/dy/article/LCJSCBML051492T3.html?clickfrom=w_yw" data-c="新闻">上万株热带植物缺钱难过冬 植物园董事长亲自出镜求助</a>
+      <a href="https://www.163.com/dy/article/LCNOIN1U05345ARG.html?clickfrom=w_yw" data-c="新闻">50余人摘走数百斤橘子仅留下10元 警方称没有违法事实</a>
     </li>
                                  <li _cur="14">
-      <a href="https://www.163.com/dy/article/LCL8LA2M05129QAF.html?clickfrom=w_yw" data-c="新闻">负债750万的老板如今摆摊卖杨枝甘露 自称曾身家千万</a>
+      <a href="https://www.163.com/dy/article/LCMN9DIE0534P59R.html?clickfrom=w_yw" data-c="新闻">女子入住浙江一酒店因年龄超40岁被拒 酒店：老板规定</a>
     </li>
                                  <li _cur="15">
-      <a href="https://www.163.com/dy/article/LCKDQFBR055040N3.html?clickfrom=w_yw" data-c="新闻">特朗普之子遭调查 民主党议员质疑：他有惊人投资表现</a>
+      <a href="https://www.163.com/dy/article/LCML5G560514D3UH.html?clickfrom=w_yw" data-c="新闻">12岁男孩喝牛奶后呕吐 家长当着店家剪开牛奶包装懵了</a>
     </li>
       </ul>
 </div>
 <div class="col_m">
   <ul class="mod_news">
                                  <li _cur="16" class="fb">
-      <a href="https://www.163.com/news/article/LCLCG58I0001899O.html?clickfrom=w_yw" data-c="新闻">普京下榻深圳酒店点名要中国菜 离开前还打包上飞机</a>
+      <a href="https://www.163.com/dy/article/LCMJU06D055040N3.html?clickfrom=w_yw" data-c="新闻">四"虎"同一天被处理 其中三人被开除党籍</a>
     </li>
                                  <li _cur="17">
-      <a href="https://www.163.com/news/article/LCL7SOFE0001899O.html?clickfrom=w_yw" data-c="新闻">"天下第一财神庙"重新开放 有外地游客提前一天到杭州</a>
+      <a href="https://www.163.com/dy/article/LCN6D1FL0519DDQ2.html?clickfrom=w_yw" data-c="新闻">12人间员工宿舍被指环境脏乱差 三只松鼠深夜致歉</a>
     </li>
                                  <li _cur="18">
-      <a href="https://www.163.com/dy/article/LCKJTSDV051492LM.html?clickfrom=w_yw" data-c="新闻">13岁小孩哥摆路边摊炒饭忙到凌晨 爸爸6年前严重烧伤</a>
+      <a href="https://www.163.com/dy/article/LCMFJ5800514R9P4.html?clickfrom=w_yw" data-c="新闻">救灾时曾3天仅睡3小时的网红村支书辞职:要自私一回了</a>
     </li>
                                  <li _cur="19">
-      <a href="https://www.163.com/dy/article/LCLAFKVN0550A0OW.html?clickfrom=w_yw" data-c="新闻">巴驻华大使说实在话：好好学中文 万一就能上太空了呢</a>
+      <a href="https://www.163.com/dy/article/LCMMSIKR0514D3UH.html?clickfrom=w_yw" data-c="新闻">23名家长208万办"异地高考"被坑 中介:"上家"收钱失联</a>
     </li>
                                                                                                                                                                                                                                                                                                                                                                             <li _cur="20"><a href="https://www.163.com/gov/article/LB0MO5KV002399RB.html?clickfrom=w_yw_gov" data-c="新闻">《“举报共治 护企远航”倡议》在乌镇发布：凝聚多方合力，共筑良好营商网络环境</a></li>
       </ul>
@@ -1401,8 +1409,8 @@ var HouseNavBendiTxt = {
                                                 window.BENDINEWS = {
                                                                 "news":[
                                                                         {
-                            "url" : "https://www.163.com/dy/article/LCJOGJS80514AM4I.html",                
-                            "title" : "温度降到零下 北京月季花没“下班”",
+                            "url" : "https://www.163.com/news/article/LCMC6PUA0001899O.html",                
+                            "title" : "北京傍晚邂逅壮观晚霞 持续约15分钟",
                             "url2" : "",                
                             "title2" : ""             
                         }
@@ -1410,6 +1418,27 @@ var HouseNavBendiTxt = {
                                                 {
                             "url" : "https://www.163.com/dy/article/LCLTR6B50534A4SC.html",                
                             "title" : "北京市发布大风蓝色预警 阵风7级左右",
+                            "url2" : "",                
+                            "title2" : ""             
+                        }
+                                                                        ,
+                                                {
+                            "url" : "https://www.163.com/dy/article/LCM7QAVV0519DFFO.html",                
+                            "title" : "网红糕点鲍师傅一个月关两家店",
+                            "url2" : "",                
+                            "title2" : ""             
+                        }
+                                                                        ,
+                                                {
+                            "url" : "https://www.163.com/dy/article/LCM3KL540512D3VJ.html",                
+                            "title" : "前三季度入境游客在京花费483.4亿 同比增逾3成",
+                            "url2" : "",                
+                            "title2" : ""             
+                        }
+                                                                        ,
+                                                {
+                            "url" : "https://www.163.com/dy/article/LCJOGJS80514AM4I.html",                
+                            "title" : "温度降到零下 北京月季花没“下班”",
                             "url2" : "",                
                             "title2" : ""             
                         }
@@ -1529,27 +1558,6 @@ var HouseNavBendiTxt = {
                                                 {
                             "url" : "https://www.163.com/dy/article/LCHC2M1B0514R9KQ.html",                
                             "title" : "美图｜“超级月亮三连发”24日晚开启",
-                            "url2" : "",                
-                            "title2" : ""             
-                        }
-                                                                        ,
-                                                {
-                            "url" : "https://www.163.com/dy/article/LCIJT4Q80514R9KQ.html",                
-                            "title" : "6G试点正式启动 北京等8省市参与",
-                            "url2" : "",                
-                            "title2" : ""             
-                        }
-                                                                        ,
-                                                {
-                            "url" : "https://www.163.com/dy/article/LCHLIS5O0514F086.html",                
-                            "title" : "金价暴跌后 北京人把8万一根的金条买断货了",
-                            "url2" : "",                
-                            "title2" : ""             
-                        }
-                                                                        ,
-                                                {
-                            "url" : "https://www.163.com/dy/article/LCG9214E0514R9KQ.html",                
-                            "title" : "颐和园苏州街焕新 重现清代宫市风华",
                             "url2" : "",                
                             "title2" : ""             
                         }
@@ -1818,19 +1826,19 @@ var  houseProvinceNews = {
                     </div>
                   </div>
                 </div>
-                                                <p class="current" style="flex:1"><a href="https://www.163.com/dy/article/LCJOGJS80514AM4I.html">温度降到零下 北京月季花没“下班”</a></p>
+                                                <p class="current" style="flex:1"><a href="https://www.163.com/news/article/LCMC6PUA0001899O.html">北京傍晚邂逅壮观晚霞 持续约15分钟</a></p>
                                                                                               </li>
                                                         <li style="overflow: hidden;">
                 <a href="https://www.163.com/dy/article/LCLTR6B50534A4SC.html">北京市发布大风蓝色预警 阵风7级左右</a>
               </li>
                                           <li style="overflow: hidden;">
-                <a href="https://www.163.com/dy/article/LCJ5NMS3055040N3.html">全球科技创新中心100强发布：北京前三</a>
+                <a href="https://www.163.com/dy/article/LCM7QAVV0519DFFO.html">网红糕点鲍师傅一个月关两家店</a>
               </li>
                                           <li style="overflow: hidden;">
-                <a href="https://m.163.com/news/article/LCLANPV7000189PS.html">预约已开启！故宫下周三对公安民警免费开放</a>
+                <a href="https://www.163.com/dy/article/LCM3KL540512D3VJ.html">前三季度入境游客在京花费483.4亿 同比增逾3成</a>
               </li>
                                           <li style="overflow: hidden;">
-                <a href="https://www.163.com/dy/article/LCK4I01V0530N3RQ.html">25日晚北京上空出现红月亮</a>
+                <a href="https://www.163.com/dy/article/LCJOGJS80514AM4I.html">温度降到零下 北京月季花没“下班”</a>
               </li>
                           </ul>
           </div>
@@ -1840,17 +1848,17 @@ var  houseProvinceNews = {
                 <p ne-role="tab-body"  class="current" >
     <a href="https://money.163.com/">财经</a>
     |
-    <a href="https://www.163.com/dy/article/LCLICHNS05199O51.html?clickfrom=w_yw_money">宁德时代正在祛魅</a>
+    <a href="https://www.163.com/dy/article/LCNNOV360517BMJU.html?clickfrom=w_yw_money">马斯克，突曝大消息！</a>
     </p>
                 <p ne-role="tab-body" >
     <a href="https://money.163.com/">财经</a>
     |
-    <a href="https://www.163.com/dy/article/LCLKOAJB05198NMR.html?clickfrom=w_yw_money">马斯克下血本！全美儿童免费发两股SpaceX股票</a>
+    <a href="https://www.163.com/dy/article/LCN4B2TV05198NMR.html?clickfrom=w_yw_money">“新美联储通讯社”：别指望美联储出手救市</a>
     </p>
                 <p ne-role="tab-body" >
     <a href="https://money.163.com/">财经</a>
     |
-    <a href="https://www.163.com/dy/article/LCL3RUPE05198NMR.html?clickfrom=w_yw_money">美国拟对配额外食糖大幅加征关税，直指巴西</a>
+    <a href="https://www.163.com/dy/article/LCN1MPBQ0519DDOA.html?clickfrom=w_yw_money">高盛：未来12个月人民币兑美元汇率有望至6.3</a>
     </p>
       </li>
     <li ne-role="tab" data-interval="6000" _cur="22">
@@ -1891,17 +1899,17 @@ var  houseProvinceNews = {
               <p ne-role="tab-body"  class="current" >
     <a href="https://ent.163.com/">娱乐</a>
     |
-    <a href="https://www.163.com/dy/article/LCJJ1BPE0556BW5R.html?clickfrom=w_yw_ent">黄奕女儿想当明星遭拒 直接怒怼妈妈</a>
+    <a href="https://www.163.com/dy/article/LCLUGVCK0556PKS6.html?clickfrom=w_yw_ent">央视主持杨帆竟因一颗牙意外火遍全网</a>
     </p>
             <p ne-role="tab-body" >
     <a href="https://ent.163.com/">娱乐</a>
     |
-    <a href="https://www.163.com/dy/article/LCKA9I9T05373E7K.html?clickfrom=w_yw_ent">范丞丞郑恺让奔跑吧大湾区篇首播翻车</a>
+    <a href="https://www.163.com/dy/article/LCM2PMB10556QMPT.html?clickfrom=w_yw_ent">舒淇现状：集齐 3 座金马奖杯，台上哽咽说没有侯孝贤就没有女孩</a>
     </p>
             <p ne-role="tab-body" >
     <a href="https://ent.163.com/">娱乐</a>
     |
-    <a href="https://www.163.com/dy/article/LCJRRT530556QIXS.html?clickfrom=w_yw_ent">伊能静录了档友情节目 从矫情女王翻红全网</a>
+    <a href="https://www.163.com/dy/article/LCM3FTA80553R3NO.html?clickfrom=w_yw_ent">马思纯：以前不知道欧豪的好，如今发现他是块宝</a>
     </p>
     </li>
     <li ne-role="tab" data-interval="6000" _cur="25">
@@ -1947,13 +1955,13 @@ window.taiduycDayBefore = 14;
 
 
 
-                                         <li class="imgnews_item" data-ptime="2026-11-24 20:51:57">
-  <a href="https://www.163.com/news/article/LCHE67G4000181BR.html?clickfrom=w_yw_qsyk" class="imgnews_img" title="第一次见到这么神金的车贴">
-    <img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1124%2F03bc60e9p00tp0bqb0066c000s600e3c.png&thumbnail=160y80&quality=100&type=jpg" alt="第一次见到这么神金的车贴">
+                                         <li class="imgnews_item" data-ptime="2026-11-26 16:51:18">
+  <a href="https://www.163.com/news/article/LCM571A5000181BR.html?clickfrom=w_yw_qsyk" class="imgnews_img" title="排骨选美！哪块儿是你的梦中情骨？">
+    <img src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2F3f820387p00tp3px00066c000s600e3c.png&thumbnail=160y80&quality=100&type=jpg" alt="排骨选美！哪块儿是你的梦中情骨？">
   </a>
   <div class="imgnews_content">
     <div class="imgnews_source">轻松一刻</div>
-    <a href="https://www.163.com/news/article/LCHE67G4000181BR.html?clickfrom=w_yw_qsyk" class="imgnews_title" title="第一次见到这么神金的车贴">第一次见到这么神金的车贴</a>
+    <a href="https://www.163.com/news/article/LCM571A5000181BR.html?clickfrom=w_yw_qsyk" class="imgnews_title" title="排骨选美！哪块儿是你的梦中情骨？">排骨选美！哪块儿是你的梦中情骨？</a>
   </div>
 </li>
         
@@ -2212,53 +2220,53 @@ window.taiduycDayBefore = 14;
                                                                       <!-- d:LCLDVT3D00059A7T -->
                                                                         
       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLQAHOU0529RKNN.html?clickfrom=w_sports" data-c="体育" title="杨瀚森0+2+1！文班44+16马刺惜败开拓者丢榜首 阿夫迪亚33+12+7">杨瀚森0+2+1！文班44+16马刺惜败开拓者丢榜首 阿夫迪亚33+12+7</a>
+        <a href="https://www.163.com/dy/article/LCMQANN40529RKNN.html?clickfrom=w_sports" data-c="体育" title="世预赛-周琦被驱逐中国男篮惜败沙特 胡明轩15分丢绝杀廖三宁15分">世预赛-周琦被驱逐中国男篮惜败沙特 胡明轩15分丢绝杀廖三宁15分</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCLKHEMD0529RKNN.html?clickfrom=w_sports" data-c="体育" title="杜兰特33000分里程碑！火箭终结太阳4连胜 申京15次三双队史第二">杜兰特33000分里程碑！火箭终结太阳4连胜 申京15次三双队史第二</a>
+        <a href="https://www.163.com/dy/article/LCN187HN05566VBM.html?clickfrom=w_sports" data-c="体育" title="8-0横扫斐济！U17国足时隔21年再次晋级世界杯32强：小组第3出线">8-0横扫斐济！U17国足时隔21年再次晋级世界杯32强：小组第3出线</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCKUOQKI0529CA1F.html?clickfrom=w_sports" data-c="体育" title="欧冠综述：巴黎2-2罗马丢榜首！拜仁遭逆转吞首败 曼联2-2 巴萨4-1">欧冠综述：巴黎2-2罗马丢榜首！拜仁遭逆转吞首败 曼联2-2 巴萨4-1</a>
+        <a href="https://www.163.com/dy/article/LCMFTF7D0552LYH5.html?clickfrom=w_sports" data-c="体育" title="上海申花狂轰7球！队史亚冠第一次，谢鹏飞戴帽，连创6大纪录">上海申花狂轰7球！队史亚冠第一次，谢鹏飞戴帽，连创6大纪录</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCL6OJBK0529AL9S.html?clickfrom=w_sports" data-c="体育" title="NBA杯詹姆斯三双76人终结热火7连胜，马克西30分字母哥32分14板">NBA杯詹姆斯三双76人终结热火7连胜，马克西30分字母哥32分14板</a>
+        <a href="https://www.163.com/dy/article/LCN1375E0552LYH5.html?clickfrom=w_sports" data-c="体育" title="U17国足跻身淘汰赛！冲击41年魔咒，世少赛八强战从未取胜">U17国足跻身淘汰赛！冲击41年魔咒，世少赛八强战从未取胜</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCLP9KI305299VFU.html?clickfrom=w_sports" data-c="体育" title="重返西部前十！勇士轻取国王夺连胜 梅尔顿24+8三分伦德博格15+8">重返西部前十！勇士轻取国王夺连胜 梅尔顿24+8三分伦德博格15+8</a>
+        <a href="https://www.163.com/dy/article/LCMU15VD0529RKNN.html?clickfrom=w_sports" data-c="体育" title="中国男篮出线前景堪忧：惜败沙特失主动权 下场战黎巴嫩成生死战">中国男篮出线前景堪忧：惜败沙特失主动权 下场战黎巴嫩成生死战</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCLH17S00529RKNN.html?clickfrom=w_sports" data-c="体育" title="尼克斯逆转骑士豪取6连胜：哈登28分 米切尔30分唐斯准三双">尼克斯逆转骑士豪取6连胜：哈登28分 米切尔30分唐斯准三双</a>
+        <a href="https://www.163.com/dy/article/LCMT4S260549BAP0.html?clickfrom=w_sports" data-c="体育" title="郭士强：输球后排名形势严峻；输球原因是三分命中率太差">郭士强：输球后排名形势严峻；输球原因是三分命中率太差</a>
       </li>
           </ul>
     <ul class="mod_news mt-15">
                                                                               
       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLHMF4G0529RKNN.html?clickfrom=w_sports" data-c="体育" title="12战10胜！森林狼送雷霆3连败 亚历山大32分麦丹32+10">12战10胜！森林狼送雷霆3连败 亚历山大32分麦丹32+10</a>
+        <a href="https://www.163.com/dy/article/LCNPJLDV05566VBM.html?clickfrom=w_sports" data-c="体育" title="足球小将包办U17国足8-0斐济全部进球+助攻 董路：我要让黑子难受">足球小将包办U17国足8-0斐济全部进球+助攻 董路：我要让黑子难受</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCKVQ4PO0549753N.html?clickfrom=w_sports" data-c="体育" title="曼联2-2葡体造耻辱纪录，拉门斯扑点+失误送礼，B费战旧主双响">曼联2-2葡体造耻辱纪录，拉门斯扑点+失误送礼，B费战旧主双响</a>
+        <a href="https://www.163.com/dy/article/LCNOI4220529BA9O.html?clickfrom=w_sports" data-c="体育" title="新秀榜跌至第4！伦德博格直言有点郁闷 未来他有望搭档墨菲？">新秀榜跌至第4！伦德博格直言有点郁闷 未来他有望搭档墨菲？</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCL159O10529CA1F.html?clickfrom=w_sports" data-c="体育" title="欧冠积分榜：皇马全胜领跑！两大黑马进前6 拜仁跌第15 曼联仅19名">欧冠积分榜：皇马全胜领跑！两大黑马进前6 拜仁跌第15 曼联仅19名</a>
+        <a href="https://www.163.com/dy/article/LCNOL65I05566VBM.html?clickfrom=w_sports" data-c="体育" title="8-0后跪地落泪！万项拿MVP仍当众自责：罚丢了点球 我向队友说抱歉">8-0后跪地落泪！万项拿MVP仍当众自责：罚丢了点球 我向队友说抱歉</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCKRC6SJ0549753N.html?clickfrom=w_sports" data-c="体育" title="戈登梅开二度，巴萨4-1沙巴巴库平队史纪录 弗里克超瓜帅独享历史第1">戈登梅开二度，巴萨4-1沙巴巴库平队史纪录 弗里克超瓜帅独享历史第1</a>
+        <a href="https://www.163.com/dy/article/LCNOV3IP0529CA1F.html?clickfrom=w_sports" data-c="体育" title="日本队哭晕？U17世界杯或赢球仍出局！与5队抢最后3席 日媒盼2队帮忙">日本队哭晕？U17世界杯或赢球仍出局！与5队抢最后3席 日媒盼2队帮忙</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCL6LOAG0529RKNN.html?clickfrom=w_sports" data-c="体育" title="中国男篮vs沙特12人名单出炉：周琦赵继伟领衔 王哲林庞峥麟落选">中国男篮vs沙特12人名单出炉：周琦赵继伟领衔 王哲林庞峥麟落选</a>
+        <a href="https://www.163.com/dy/article/LCNOU3100549BAP0.html?clickfrom=w_sports" data-c="体育" title="迈阿密国际季后赛必须赢球，否则梅西今年正式比赛将落幕">迈阿密国际季后赛必须赢球，否则梅西今年正式比赛将落幕</a>
       </li>
                                                                               
       <li >
-        <a href="https://www.163.com/dy/article/LCKVFNKF0549753N.html?clickfrom=w_sports" data-c="体育" title="于帕创纪录难救主，日本王牌破门，拜仁1-2里尔吞赛季欧冠首败">于帕创纪录难救主，日本王牌破门，拜仁1-2里尔吞赛季欧冠首败</a>
+        <a href="https://www.163.com/dy/article/LCNOU30P0549BAP0.html?clickfrom=w_sports" data-c="体育" title="欧联杯一夜爆发三起球迷骚乱，马赛、贝西克塔斯等队受波及">欧联杯一夜爆发三起球迷骚乱，马赛、贝西克塔斯等队受波及</a>
       </li>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             </ul>
     <div class="ad_text">
@@ -2270,46 +2278,42 @@ window.taiduycDayBefore = 14;
   <div class="col_l bt-1">
         <ul class="mod_imgnews clearfix mt-15">
       <li class="imgnews_item">
-                                                                                                <!-- d:LCKVQ4PO0549753N -->
-                                                                                                        <!-- d:LCKVFNKF0549753N -->
-                                                                                                        <!-- d:LCL159O10529CA1F -->
-                                                                                                        <!-- d:LCLDVT3D00059A7T -->
-                                                                                                        <!-- d:LCKRC6SJ0549753N -->
+                                                                                                <!-- d:LCLDVT3D00059A7T -->
                                                                                                     
-        <a href="https://www.163.com/dy/article/LCL0F79U0549753N.html?clickfrom=w_sports" class="imgnews_img narrow">
-          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1126%2F19fe85d8j00tp2w94001cd000gk00cfp.jpg&thumbnail=128y80&quality=100&type=jpg" alt="利物浦3-0大胜布鲁日，伊萨克双响比肩萨拉赫，维尔茨三连斩">
+        <a href="https://www.163.com/dy/article/LCNP8D4605561FZ9.html?clickfrom=w_sports" class="imgnews_img narrow">
+          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle943a08b00b4j00tp4w0m0032d0015j00p0p.jpg&thumbnail=128y80&quality=100&type=jpg" alt="8500万新援伤退，热刺或今年再也见不到他">
         </a>
         <div class="imgnews_content">
           <div class="imgnews_source">中超/国际足球</div>
-          <a href="https://www.163.com/dy/article/LCL0F79U0549753N.html?clickfrom=w_sports" class="imgnews_title" title="利物浦3-0大胜布鲁日，伊萨克双响比肩萨拉赫，维尔茨三连斩">利物浦3-0大胜布鲁日，伊萨克双响比肩萨拉赫，维尔茨三连斩</a>
+          <a href="https://www.163.com/dy/article/LCNP8D4605561FZ9.html?clickfrom=w_sports" class="imgnews_title" title="8500万新援伤退，热刺或今年再也见不到他">8500万新援伤退，热刺或今年再也见不到他</a>
         </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              </li>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  </li>
     </ul>
     <ul class="mod_news">
-                                                                      <!-- d:LCKVQ4PO0549753N -->
-                                                                            <!-- d:LCKVFNKF0549753N -->
-                                                                            <!-- d:LCL159O10529CA1F -->
-                                                                            <!-- d:LCLDVT3D00059A7T -->
-                                                                            <!-- d:LCKRC6SJ0549753N -->
-                                                                            <!-- d:LCL0F79U0549753N -->
+                                                                      <!-- d:LCLDVT3D00059A7T -->
+                                                                            <!-- d:LCNP8D4605561FZ9 -->
+                                                                            <!-- d:LCNOU30P0549BAP0 -->
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCL2DIRK0553AOVQ.html?clickfrom=w_sports" data-c="体育" title="头号内鬼？曼联连续5场送点或染红！阿根廷国脚1人贡献1红2点">头号内鬼？曼联连续5场送点或染红！阿根廷国脚1人贡献1红2点</a>
+        <a href="https://www.163.com/dy/article/LCNOU2KV0549BAP0.html?clickfrom=w_sports" data-c="体育" title="阿森纳战曼城Tifo回归，球迷与俱乐部决定不提财务指控">阿森纳战曼城Tifo回归，球迷与俱乐部决定不提财务指控</a>
       </li>
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCL2CLM30553AOVQ.html?clickfrom=w_sports" data-c="体育" title="换帅也没用？曼联13场仅1胜！波胖抱头：送2点，黄油手失误，红牌">换帅也没用？曼联13场仅1胜！波胖抱头：送2点，黄油手失误，红牌</a>
+        <a href="https://www.163.com/dy/article/LCNOU32B0549BAP0.html?clickfrom=w_sports" data-c="体育" title="博加：我也不清楚为啥总踢不好开局，要将反弹势头转为稳定性">博加：我也不清楚为啥总踢不好开局，要将反弹势头转为稳定性</a>
       </li>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
-                                                                  
-      <li>
-        <a href="https://www.163.com/dy/article/LCLG7NSP0529ED8D.html?clickfrom=w_sports" data-c="体育" title="中超土帅+1！曝李霄鹏昨日已与成都蓉城完成签约">中超土帅+1！曝李霄鹏昨日已与成都蓉城完成签约</a>
-      </li>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+                                                                      <!-- d:LCN187HN05566VBM -->
+                                                                            <!-- d:LCMFTF7D0552LYH5 -->
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCLVDD5O0529TA4D.html?clickfrom=w_sports" data-c="体育" title="李霄鹏接替蓉城？球迷喊“不去凤凰山了”，履历最优不代表最适合">李霄鹏接替蓉城？球迷喊“不去凤凰山了”，履历最优不代表最适合</a>
+        <a href="https://www.163.com/dy/article/LCN1S1500552LYH5.html?clickfrom=w_sports" data-c="体育" title="U17国足遭遇争议判罚！万项被踢倒无点，浮嶋敏挑战失败后暴怒">U17国足遭遇争议判罚！万项被踢倒无点，浮嶋敏挑战失败后暴怒</a>
       </li>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </ul>
+                                                                            <!-- d:LCN1375E0552LYH5 -->
+                                                                        
+      <li>
+        <a href="https://www.163.com/dy/article/LCNPD8RA0556F61Q.html?clickfrom=w_sports" data-c="体育" title="他在斯卢茨基执教申花时差点迷失自己，如今被新帅激活，值得期待">他在斯卢茨基执教申花时差点迷失自己，如今被新帅激活，值得期待</a>
+      </li>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </ul>
     <div class="ad_text">
       <div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="260" normalh="23" smallw="260" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=232&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=232"></div>	
     </div>
@@ -2317,49 +2321,40 @@ window.taiduycDayBefore = 14;
   <div class="col_m bt-1">
         <ul class="mod_imgnews clearfix mt-15">
       <li class="imgnews_item">
-                                                                                                <!-- d:LCLQAHOU0529RKNN -->
-                                                                                                        <!-- d:LCLKHEMD0529RKNN -->
-                                                                                                        <!-- d:LCLP9KI305299VFU -->
-                                                                                                        <!-- d:LCL6OJBK0529AL9S -->
-                                                                                                        <!-- d:LCLHMF4G0529RKNN -->
-                                                                                                        <!-- d:LCLH17S00529RKNN -->
-                                                                                                    
-        <a href="https://www.163.com/dy/article/LCLIAC5T0529RKNN.html?clickfrom=w_sports" class="imgnews_img narrow">
-          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle514fd13eaa1j00tp3aov0024d000qo00hsm.jpg&thumbnail=128y80&quality=100&type=jpg" alt="西部前四！灰熊大胜快船近8战7胜 莺歌18+5+4复出新高">
+                                                                                            
+        <a href="https://www.163.com/dy/article/LCLQAHOU0529RKNN.html?clickfrom=w_sports" class="imgnews_img narrow">
+          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle961c7e38619j00tp3h3i00k0d000lk00h3m.jpg&thumbnail=128y80&quality=100&type=jpg" alt="杨瀚森0+2+1！文班44+16马刺惜败开拓者丢榜首 阿夫迪亚33+12+7">
         </a>
         <div class="imgnews_content">
           <div class="imgnews_source">NBA/CBA</div>
-          <a href="https://www.163.com/dy/article/LCLIAC5T0529RKNN.html?clickfrom=w_sports" class="imgnews_title" title="西部前四！灰熊大胜快船近8战7胜 莺歌18+5+4复出新高">西部前四！灰熊大胜快船近8战7胜 莺歌18+5+4复出新高</a>
+          <a href="https://www.163.com/dy/article/LCLQAHOU0529RKNN.html?clickfrom=w_sports" class="imgnews_title" title="杨瀚森0+2+1！文班44+16马刺惜败开拓者丢榜首 阿夫迪亚33+12+7">杨瀚森0+2+1！文班44+16马刺惜败开拓者丢榜首 阿夫迪亚33+12+7</a>
         </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </li>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </li>
     </ul>
     <ul class="mod_news">
                                                                       <!-- d:LCLQAHOU0529RKNN -->
-                                                                            <!-- d:LCLKHEMD0529RKNN -->
-                                                                            <!-- d:LCLP9KI305299VFU -->
-                                                                            <!-- d:LCL6OJBK0529AL9S -->
-                                                                            <!-- d:LCLHMF4G0529RKNN -->
-                                                                            <!-- d:LCLH17S00529RKNN -->
-                                                                            <!-- d:LCLIAC5T0529RKNN -->
+                                                                            <!-- d:LCNOI4220529BA9O -->
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCLIQAVG0529RKNN.html?clickfrom=w_sports" data-c="体育" title="联盟倒数第一！雄鹿负篮网仅2胜17负 希罗28分兰德尔28+9">联盟倒数第一！雄鹿负篮网仅2胜17负 希罗28分兰德尔28+9</a>
+        <a href="https://www.163.com/dy/article/LCNP3QLS05299654.html?clickfrom=w_sports" data-c="体育" title="美专家提4换1交易方案，威金斯加盟篮网，场均19+7前锋驰援字母哥？">美专家提4换1交易方案，威金斯加盟篮网，场均19+7前锋驰援字母哥？</a>
       </li>
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCLUOHLB0549GGF5.html?clickfrom=w_sports" data-c="体育" title="随着马刺111-116，火箭116-104，勇士129-110，NBA最新排名出炉">随着马刺111-116，火箭116-104，勇士129-110，NBA最新排名出炉</a>
+        <a href="https://www.163.com/dy/article/LCN0G85H055681AX.html?clickfrom=w_sports" data-c="体育" title="普林斯顿火光熄灭！华丽国王最后的挣扎与16年季后赛荒漠的开端">普林斯顿火光熄灭！华丽国王最后的挣扎与16年季后赛荒漠的开端</a>
       </li>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
-                                                                      <!-- d:LCL6LOAG0529RKNN -->
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  
+                                                                      <!-- d:LCMQANN40529RKNN -->
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCJD8QP00534A4SC.html?clickfrom=w_sports" data-c="体育" title="中国篮协回应辽宁本钢赛后沟通争议">中国篮协回应辽宁本钢赛后沟通争议</a>
+        <a href="https://www.163.com/dy/article/LCMNV3HD0529RKNN.html?clickfrom=w_sports" data-c="体育" title="突发！周琦挥肘击中对手脖子被吹夺权驱逐 时隔1年回归轰10分">突发！周琦挥肘击中对手脖子被吹夺权驱逐 时隔1年回归轰10分</a>
       </li>
+                                                                            <!-- d:LCMT4S260549BAP0 -->
+                                                                            <!-- d:LCMU15VD0529RKNN -->
                                                                         
       <li>
-        <a href="https://www.163.com/dy/article/LCLVH8950549L6B0.html?clickfrom=w_sports" data-c="体育" title="郭士强赛前采访：两周集训准备比较充分，老队员回归对我们很重要">郭士强赛前采访：两周集训准备比较充分，老队员回归对我们很重要</a>
+        <a href="https://www.163.com/dy/article/LCNOVKUR0552FDTY.html?clickfrom=w_sports" data-c="体育" title="82比79力克上海队，山西女篮豪取五连胜">82比79力克上海队，山西女篮豪取五连胜</a>
       </li>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </ul>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      </ul>
     <div class="ad_text">
       <div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="260" normalh="23" smallw="260" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=233&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=233"></div>	
     </div>
@@ -2383,25 +2378,25 @@ window.taiduycDayBefore = 14;
     </div>
   </div>
     <div class="col_l mt-10">
-                              <a class="channel_banner" href="https://www.163.com/dy/article/LCJJ1BPE0556BW5R.html?clickfrom=w_ent">
-      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Ff3d10819p00tp37dq003lc000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="黄奕女儿想当明星遭拒 直接怒怼妈妈" />
-      <h3>黄奕女儿想当明星遭拒 直接怒怼妈妈</h3>
+                              <a class="channel_banner" href="https://www.163.com/dy/article/LCLUGVCK0556PKS6.html?clickfrom=w_ent">
+      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2F50e4b56ep00tp3ssw0010c000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="央视主持杨帆竟因一颗牙意外火遍全网" />
+      <h3>央视主持杨帆竟因一颗牙意外火遍全网</h3>
     </a>
                                       <ul class="mod_news mt-12">
                                   <li class="fb">
-        <a href="https://www.163.com/dy/article/LCJRRT530556QIXS.html?clickfrom=w_ent" data-c="娱乐" title="伊能静录了档友情节目 从矫情女王翻红全网">伊能静录了档友情节目 从矫情女王翻红全网</a>
+        <a href="https://www.163.com/dy/article/LCM3FTA80553R3NO.html?clickfrom=w_ent" data-c="娱乐" title="马思纯：以前不知道欧豪的好，如今发现他是块宝">马思纯：以前不知道欧豪的好，如今发现他是块宝</a>
       </li>
                                                                           <li>
-        <a href="https://www.163.com/dy/article/LCHF3JMD0556LSO8.html?clickfrom=w_ent" data-c="娱乐" title="杨超越帮嘉宾们解围，怪不得她能火这么多年">杨超越帮嘉宾们解围，怪不得她能火这么多年</a>
+        <a href="https://www.163.com/dy/article/LCM3HDBP0556CU7Y.html?clickfrom=w_ent" data-c="娱乐" title="44岁蔡卓妍被曝孕讯？她穿贴身长裙澄清">44岁蔡卓妍被曝孕讯？她穿贴身长裙澄清</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCK3MII10556M4FE.html?clickfrom=w_ent" data-c="娱乐" title="林依伦和妻子陈瑜不演恩爱，反而处处是恩爱">林依伦和妻子陈瑜不演恩爱，反而处处是恩爱</a>
+        <a href="https://www.163.com/dy/article/LCLV81F30556QMOE.html?clickfrom=w_ent" data-c="娱乐" title="李亚鹏女儿李嫣近况：与王菲合唱，美到认不出">李亚鹏女儿李嫣近况：与王菲合唱，美到认不出</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCKJBJLG0556C2FD.html?clickfrom=w_ent" data-c="娱乐" title="人民日报点名《后会友期》：藏着观众的情感期待">人民日报点名《后会友期》：藏着观众的情感期待</a>
+        <a href="https://www.163.com/dy/article/LCM1OAP00556CE3Z.html?clickfrom=w_ent" data-c="娱乐" title="袁泉随夏雨飞日本看望公公，低调出行不忍打扰">袁泉随夏雨飞日本看望公公，低调出行不忍打扰</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCL9U1JU0556CA3E.html?clickfrom=w_ent" data-c="娱乐" title="年仅43岁的吴昕被叫奶奶，李维嘉也“遭殃”">年仅43岁的吴昕被叫奶奶，李维嘉也“遭殃”</a>
+        <a href="https://www.163.com/dy/article/LCM1K8GF0556QMP2.html?clickfrom=w_ent" data-c="娱乐" title="Lisa演唱会裤子短到走光 和男伴贴身热舞太辣眼">Lisa演唱会裤子短到走光 和男伴贴身热舞太辣眼</a>
       </li>
                                                                                                                                 </ul>
     <div class="ad_text">
@@ -2409,25 +2404,25 @@ window.taiduycDayBefore = 14;
     </div>
   </div>
   <div class="col_m mt-10">
-                                                        <a class="channel_banner" href="https://www.163.com/dy/article/LCKA9I9T05373E7K.html?clickfrom=w_ent">
-      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Ff8af64c9p00tp37i6004lc000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="范丞丞郑恺让奔跑吧大湾区篇首播翻车" />
-      <h3>范丞丞郑恺让奔跑吧大湾区篇首播翻车</h3>
+                                                        <a class="channel_banner" href="https://www.163.com/dy/article/LCM2PMB10556QMPT.html?clickfrom=w_ent">
+      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2F4db6d37ep00tp3sw30031c000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="舒淇现状：集齐 3 座金马奖杯，台上哽咽说没有侯孝贤就没有女孩" />
+      <h3>舒淇现状：集齐 3 座金马奖杯，台上哽咽说没有侯孝贤就没有女孩</h3>
     </a>
             <ul class="mod_news mt-12">
                                                               <li class="fb">
-        <a href="https://www.163.com/dy/article/LCJKUI4R0552D9OV.html?clickfrom=w_ent" data-c="娱乐" title="高梓淇和孙晓彤上综艺《爱的修学旅行2》真是炸裂">高梓淇和孙晓彤上综艺《爱的修学旅行2》真是炸裂</a>
+        <a href="https://www.163.com/dy/article/LCM4O2O00552CYUM.html?clickfrom=w_ent" data-c="娱乐" title="《后会友期》画地为牢来了！许飞哭了让人心疼">《后会友期》画地为牢来了！许飞哭了让人心疼</a>
       </li>
                                                                                                                                                               <li>
-        <a href="https://www.163.com/dy/article/LCKFS5MM055635PE.html?clickfrom=w_ent" data-c="娱乐" title="赵奕欢把缺点一条条摆上桌，成佳昂才说了舍不得">赵奕欢把缺点一条条摆上桌，成佳昂才说了舍不得</a>
+        <a href="https://www.163.com/dy/article/LCM2HJAA0552D1FK.html?clickfrom=w_ent" data-c="娱乐" title="拜托！别再可怜许飞了，她压根不需要">拜托！别再可怜许飞了，她压根不需要</a>
       </li>
                                         <li>
-        <a href="https://ent.163.com/photoview/00AJ0003/688349.html?clickfrom=w_ent" data-c="娱乐" title="周也穿奶白大衣沉静大气">周也穿奶白大衣沉静大气</a>
+        <a href="https://www.163.com/dy/article/LCM1PND9055277PH.html?clickfrom=w_ent" data-c="娱乐" title="《后会友期》厉娜许飞名场面来了 看得我血压飙升">《后会友期》厉娜许飞名场面来了 看得我血压飙升</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCKAAH8D05372Y0P.html?clickfrom=w_ent" data-c="娱乐" title="马天宇的孤独不是个例：多少人也活成了这样">马天宇的孤独不是个例：多少人也活成了这样</a>
+        <a href="https://www.163.com/dy/article/LCM6FGRP0553TKF6.html?clickfrom=w_ent" data-c="娱乐" title="34岁陈昊宇逛街被偶遇，素颜皮肤白到发光">34岁陈昊宇逛街被偶遇，素颜皮肤白到发光</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCJPEP2R0556QQDW.html?clickfrom=w_ent" data-c="娱乐" title="这次，王子璇在《后会友期》做到了真诚">这次，王子璇在《后会友期》做到了真诚</a>
+        <a href="https://www.163.com/dy/article/LCM75T1O0556DJYM.html?clickfrom=w_ent" data-c="娱乐" title="王一博肖战同登亚太百强榜，不同领域各自发光">王一博肖战同登亚太百强榜，不同领域各自发光</a>
       </li>
                 </ul>
     <div class="ad_text">
@@ -2467,20 +2462,20 @@ window.taiduycDayBefore = 14;
 <h2 class="mod-r__title mt-15">知识公路</h2>
 <ul class="mod_imgnews_narrow mt-15">
                            <li class="imgnews_item">
-    <a href="https://www.163.com/v/video/VRBO3GSP8.html?clickfrom=w_zsgl" class="imgnews_img">
-      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fvideoimg.ws.126.net%2Fcover%2F20261126%2FqunQ1TxCb_cover.jpg&thumbnail=120y75&quality=100&type=jpg" alt="地府F4牛头马面都是谁？">
+    <a href="https://www.163.com/v/video/VOBPPTG55.html?clickfrom=w_zsgl" class="imgnews_img">
+      <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fvideoimg.ws.126.net%2Fcover%2F20261127%2FImWQgwqSV_cover.jpg&thumbnail=120y75&quality=100&type=jpg" alt="有人看见中国，才会走进中国，携程想让这两步之间的路，更好走一">
     </a>
     <div class="imgnews_content">
-      <a href="https://www.163.com/v/video/VRBO3GSP8.html?clickfrom=w_zsgl" class="imgnews_title" title="地府F4牛头马面都是谁？">地府F4牛头马面都是谁？</a>
+      <a href="https://www.163.com/v/video/VOBPPTG55.html?clickfrom=w_zsgl" class="imgnews_title" title="有人看见中国，才会走进中国，携程想让这两步之间的路，更好走一">有人看见中国，才会走进中国，携程想让这两步之间的路，更好走一</a>
     </div>
   </li>
   	  	  	</ul>
 <ul class="mod_news mt-5">
                             <li>
-    <a href="https://www.163.com/v/video/VCBNSP6TS.html?clickfrom=w_zsgl" data-c="知识公路" title="胡塞武装一天发动三次袭击，打击沙特四大目标，它达到目的了吗？">胡塞武装一天发动三次袭击，打击沙特四大目标，它达到目的了吗？</a>
+    <a href="https://www.163.com/v/video/VIBPM25E4.html?clickfrom=w_zsgl" data-c="知识公路" title="黄仁勋回来了，英伟达股价涨回来了，英伟达董事会为何突然改口？">黄仁勋回来了，英伟达股价涨回来了，英伟达董事会为何突然改口？</a>
   </li>
                           <li>
-    <a href="https://www.163.com/v/video/VRBNMCE0D.html?clickfrom=w_zsgl" data-c="知识公路" title="省杰青，如何用AI，在高水平期刊低水平造假？">省杰青，如何用AI，在高水平期刊低水平造假？</a>
+    <a href="https://www.163.com/v/video/VZBPH1Q6D.html?clickfrom=w_zsgl" data-c="知识公路" title="彻底沸腾！为什么黄仁勋回归会影响全球经济？">彻底沸腾！为什么黄仁勋回归会影响全球经济？</a>
   </li>
       <div class="ad_text">
     <div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="365" normalh="23" smallw="200" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=202&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=202"></div>	
@@ -2527,29 +2522,29 @@ window.taiduycDayBefore = 14;
       </div>
     </div>
         <div class="clearfix mt-10">
-                                                         <!-- , LCLICHNS05199O51 -->
+                                                         <!-- , LCNNOV360517BMJU -->
       <div  class="col_l" >
-        <a class="channel_banner" href="https://www.163.com/dy/article/LCLICHNS05199O51.html?clickfrom=w_money">
-          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Fbdb95462p00tp3lig0090c000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="宁德时代正在祛魅" />
-          <h3>宁德时代正在祛魅</h3>
+        <a class="channel_banner" href="https://www.163.com/dy/article/LCNNOV360517BMJU.html?clickfrom=w_money">
+          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1127%2F2d79c471j00tp4uu60021d000kb00kbg.jpg&thumbnail=410y202&quality=100&type=jpg" alt="马斯克，突曝大消息！" />
+          <h3>马斯克，突曝大消息！</h3>
         </a>
       </div>
-                                                               <!-- , LCLKOAJB05198NMR -->
+                                                               <!-- , LCN4B2TV05198NMR -->
       <div  class="col_m" >
-        <a class="channel_banner" href="https://www.163.com/dy/article/LCLKOAJB05198NMR.html?clickfrom=w_money">
-          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1126%2Faa2efbbfj00tp3lhr000wc000s600e3c.jpg&thumbnail=410y202&quality=100&type=jpg" alt="马斯克下血本！全美儿童免费发两股SpaceX股票" />
-          <h3>马斯克下血本！全美儿童免费发两股SpaceX股票</h3>
+        <a class="channel_banner" href="https://www.163.com/dy/article/LCN4B2TV05198NMR.html?clickfrom=w_money">
+          <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1127%2F8437eec8j00tp4f43001fd000eo00eog.jpg&thumbnail=410y202&quality=100&type=jpg" alt="“新美联储通讯社”：别指望美联储出手救市" />
+          <h3>“新美联储通讯社”：别指望美联储出手救市</h3>
         </a>
       </div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               </div>
         <div class="clearfix mt-12">
-                                                      <!-- d:LCLICHNS05199O51 -->
-                                                          <!-- d:LCLKOAJB05198NMR -->
+                                                      <!-- d:LCNNOV360517BMJU -->
+                                                          <!-- d:LCN4B2TV05198NMR -->
                                                       
                 <div class="col_l">
               <ul class="mod_news">
           <li  class="fb">
-            <a href="https://www.163.com/dy/article/LCL3RUPE05198NMR.html?clickfrom=w_money" data-c="财经" title="美国拟对配额外食糖大幅加征关税，直指巴西">美国拟对配额外食糖大幅加征关税，直指巴西</a>
+            <a href="https://www.163.com/dy/article/LCN1MPBQ0519DDOA.html?clickfrom=w_money" data-c="财经" title="高盛：未来12个月人民币兑美元汇率有望至6.3">高盛：未来12个月人民币兑美元汇率有望至6.3</a>
           </li>
         </ul>
       </div>
@@ -2557,7 +2552,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_m">
               <ul class="mod_news">
           <li  class="fb">
-            <a href="https://www.163.com/dy/article/LCKIKO9N05198NMR.html?clickfrom=w_money" data-c="财经" title="“先卖了再说”！AI投资回报疑虑叠加通胀超预期">“先卖了再说”！AI投资回报疑虑叠加通胀超预期</a>
+            <a href="https://www.163.com/dy/article/LCN1HMLF0519DDOA.html?clickfrom=w_money" data-c="财经" title="加仓1464亿元，险资布局高股息板块">加仓1464亿元，险资布局高股息板块</a>
           </li>
         </ul>
       </div>
@@ -2567,7 +2562,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_l">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/money/article/LCLVIMT300258105.html?clickfrom=w_money" data-c="财经" title="收评：深成指微跌0.02%险守万点大关 PCB概念股走强">收评：深成指微跌0.02%险守万点大关 PCB概念股走强</a>
+            <a href="https://www.163.com/dy/article/LCNP9I5F0519C95F.html?clickfrom=w_money" data-c="财经" title="他们，将剩菜做成了生意">他们，将剩菜做成了生意</a>
           </li>
         </ul>
       </div>
@@ -2575,7 +2570,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_m">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/dy/article/LCLVLVG20519APGA.html?clickfrom=w_money" data-c="财经" title="连接财富安排与养老服务，平安信托融入生命尊严保障服务体系，破解养老托付难题">连接财富安排与养老服务，平安信托融入生命尊严保障服务体系，破解养老托付难题</a>
+            <a href="https://www.163.com/dy/article/LCITD8FR0519A56K.html?clickfrom=w_money" data-c="财经" title="非洲成全球最惨手机市场，全球都在涨价为啥非洲最惨？">非洲成全球最惨手机市场，全球都在涨价为啥非洲最惨？</a>
           </li>
         </ul>
       </div>
@@ -2585,7 +2580,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_l">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/dy/article/LCLUMVS20519BQPG.html?clickfrom=w_money" data-c="财经" title="国内医药巨头，再签百亿大单！">国内医药巨头，再签百亿大单！</a>
+            <a href="https://www.163.com/dy/article/LCMTLOJ20519S08H.html?clickfrom=w_money" data-c="财经" title="互联网进入字节时间：红果短剧日活超爱优腾芒总和">互联网进入字节时间：红果短剧日活超爱优腾芒总和</a>
           </li>
         </ul>
       </div>
@@ -2593,7 +2588,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_m">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/dy/article/LCLV0IP40519TG73.html?clickfrom=w_money" data-c="财经" title="弯道超车，中企长寿设备成“香饽饽”，包场新加坡顶奢长寿街区">弯道超车，中企长寿设备成“香饽饽”，包场新加坡顶奢长寿街区</a>
+            <a href="https://www.163.com/dy/article/LCNOQTFU0539M09S.html?clickfrom=w_money" data-c="财经" title="这一轮AI浪潮，像极了计划经济">这一轮AI浪潮，像极了计划经济</a>
           </li>
         </ul>
       </div>
@@ -2603,7 +2598,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_l">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/dy/article/LCLTLHCO0552FWS9.html?clickfrom=w_money" data-c="财经" title="本土农信系村镇银行即将清零，一图看懂广东61家村行改革">本土农信系村镇银行即将清零，一图看懂广东61家村行改革</a>
+            <a href="https://www.163.com/dy/article/LCNOM6DM0539M09S.html?clickfrom=w_money" data-c="财经" title="白酒的“去库存周期”走到哪了？">白酒的“去库存周期”走到哪了？</a>
           </li>
         </ul>
       </div>
@@ -2611,7 +2606,7 @@ window.taiduycDayBefore = 14;
                 <div class="col_m">
               <ul class="mod_news">
           <li >
-            <a href="https://www.163.com/dy/article/LCLUO4AI0519B5UO.html?clickfrom=w_money" data-c="财经" title="从万吨模锻到0.1纳米德阳的产业“新”跳|向新向优看德阳">从万吨模锻到0.1纳米德阳的产业“新”跳|向新向优看德阳</a>
+            <a href="https://www.163.com/dy/article/LCNN2PPC0519JFL1.html?clickfrom=w_money" data-c="财经" title="凌晨！外围，全线拉升！">凌晨！外围，全线拉升！</a>
           </li>
         </ul>
       </div>
@@ -2649,6 +2644,13 @@ window.taiduycDayBefore = 14;
     
                                                                   
       <li>
+        <a class="money-origin_image" class="https://www.163.com/money/article/LCMT2O4L00258105.html?clickfrom=w_money" title="网易财经">
+                    <img src="https://nimg.ws.126.net/?url=https%3A%2F%2Fcms-bucket.ws.126.net%2F2024%2F1217%2F5de1a183p00somkly0004c00023001cc.png&thumbnail=50y32&quality=100&type=jpg" alt="网易财经">
+                  </a>
+        <a href="https://www.163.com/money/article/LCMT2O4L00258105.html?clickfrom=w_money" class="money_origin_title" title="“麻醉一哥”放弃研发近20年新药，4亿资金＂打水漂＂|司见">“麻醉一哥”放弃研发近20年新药，4亿资金"打水漂"|司见</a>
+      </li>
+                                                                        
+      <li>
         <a class="money-origin_image" class="https://www.163.com/money/article/LCLE1GQM00258105.html?clickfrom=w_money" title="网易财经">
                     <img src="https://nimg.ws.126.net/?url=https%3A%2F%2Fcms-bucket.ws.126.net%2F2024%2F1217%2F5de1a183p00somkly0004c00023001cc.png&thumbnail=50y32&quality=100&type=jpg" alt="网易财经">
                   </a>
@@ -2667,13 +2669,6 @@ window.taiduycDayBefore = 14;
                     <img src="https://nimg.ws.126.net/?url=https%3A%2F%2Fcms-bucket.ws.126.net%2F2024%2F1217%2F5de1a183p00somkly0004c00023001cc.png&thumbnail=50y32&quality=100&type=jpg" alt="网易财经">
                   </a>
         <a href="https://www.163.com/money/article/LCHO3VKL00258105.html?clickfrom=w_money" class="money_origin_title" title="股份拍卖、业绩亏损、多次逾期，＂鳗鱼大王＂遇劫|司见">股份拍卖、业绩亏损、多次逾期，"鳗鱼大王"遇劫|司见</a>
-      </li>
-                                                                        
-      <li>
-        <a class="money-origin_image" class="https://www.163.com/money/article/LCGUPENC00258105.html?clickfrom=w_money" title="网易号外">
-                    <img src="https://nimg.ws.126.net/?url=https%3A%2F%2Fcms-bucket.ws.126.net%2F2024%2F1217%2Fd1b2218fp00somkh40002c00023001cc.png&thumbnail=50y32&quality=100&type=jpg" alt="网易号外">
-                  </a>
-        <a href="https://www.163.com/money/article/LCGUPENC00258105.html?clickfrom=w_money" class="money_origin_title" title="市场监管总局发布婴幼儿辅食新规：企业不得使用同一配方生产多品牌产品">市场监管总局发布婴幼儿辅食新规：企业不得使用同一配方生产多品牌产品</a>
       </li>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       </ul>
   </div>
@@ -2699,27 +2694,27 @@ window.taiduycDayBefore = 14;
   </div>
   <div class="clearfix mt-10">
                                         
-                                              
+                                            
         <div  class="col_l" >
+      <a class="channel_banner" href="https://www.163.com/auto/article/LCK4E50U0008856R.html?clickfrom=w_auto">
+        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1125%2Fe245330ep00tp29ij0053c000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="标配896线激光雷达 阿维塔06T Max先锋版限时19.99万元" />
+        <h3>标配896线激光雷达 阿维塔06T Max先锋版限时19.99万元</h3>
+      </a>
+    </div>
+                                              
+        <div  class="col_m" >
       <a class="channel_banner" href="https://www.163.com/v/video/VKBM2RLUU.html?clickfrom=w_auto">
         <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1125%2F7ecfafd3j00tp231w007sc002bc015oc.jpg&thumbnail=410y202&quality=100&type=jpg" alt="真正的高性能智能越野 猛士M817 Ultimate原厂即旗舰" />
         <h3>真正的高性能智能越野 猛士M817 Ultimate原厂即旗舰</h3>
       </a>
     </div>
-                                            
-        <div  class="col_m" >
-      <a class="channel_banner" href="https://www.163.com/auto/article/LCHM6K1C0008856R.html?clickfrom=w_auto">
-        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fcms-bucket.ws.126.net%2F2026%2F1124%2F3b1cc5f8p00tp0i7t006yc000s600e3c.png&thumbnail=410y202&quality=100&type=jpg" alt="搭载线控数字底盘 比亚迪第三代唐上市18.79万起" />
-        <h3>搭载线控数字底盘 比亚迪第三代唐上市18.79万起</h3>
-      </a>
-    </div>
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     </div>
   <div class="clearfix mt-12">
-                                                                                                                    
+                                                                          
           <div class="col_l">
           <ul class="mod_news">
         <li  class="fb">
-          <a href="https://www.163.com/auto/article/LCK10NLU0008856R.html?clickfrom=w_auto" data-c="汽车" title="Jeep发布“Jeep+”生态战略 三款新能源车规划公布">Jeep发布“Jeep+”生态战略 三款新能源车规划公布</a>
+          <a href="https://www.163.com/dy/article/LCMSNUBT05279PEU.html?clickfrom=w_auto" data-c="汽车" title="一场大会两个品牌：华为乾崑让辅助驾驶和自动驾驶各归其位">一场大会两个品牌：华为乾崑让辅助驾驶和自动驾驶各归其位</a>
         </li>
       </ul>
     </div>
@@ -2727,43 +2722,7 @@ window.taiduycDayBefore = 14;
           <div class="col_m">
           <ul class="mod_news">
         <li  class="fb">
-          <a href="https://www.163.com/dy/article/LCJ0UHC705278R4J.html?clickfrom=w_auto" data-c="汽车" title="本田与丰田因高田气囊缺陷召回超160万辆汽车">本田与丰田因高田气囊缺陷召回超160万辆汽车</a>
-        </li>
-      </ul>
-    </div>
-                                          
-    </div>
-  <div class="clearfix">
-          <div class="col_l">
-          <ul class="mod_news">
-        <li >
-          <a href="https://www.163.com/dy/article/LCJ0FS4A05278R4J.html?clickfrom=w_auto" data-c="汽车" title="吉利汽车研究院：动力智能化趋势判断与吉利AI云动力的实践">吉利汽车研究院：动力智能化趋势判断与吉利AI云动力的实践</a>
-        </li>
-      </ul>
-    </div>
-                                            
-          <div class="col_m">
-          <ul class="mod_news">
-        <li >
-          <a href="https://www.163.com/v/video/VUBL6GV35.html?clickfrom=w_auto" data-c="汽车" title="谁能想到国宾红旗，还能下场玩越野？红旗G919炮弹坑实测！#红旗G919#硬派越野SUV">谁能想到国宾红旗，还能下场玩越野？红旗G919炮弹坑实测！#红旗G919#硬派越野SUV</a>
-        </li>
-      </ul>
-    </div>
-                                          
-    </div>
-  <div class="clearfix">
-          <div class="col_l">
-          <ul class="mod_news">
-        <li >
-          <a href="https://www.163.com/dy/article/LCIVIDRN05279C7E.html?clickfrom=w_auto" data-c="汽车" title="银河M8预售19.98万起，50万级配置下放主打豪华平权">银河M8预售19.98万起，50万级配置下放主打豪华平权</a>
-        </li>
-      </ul>
-    </div>
-                                          
-          <div class="col_m">
-          <ul class="mod_news">
-        <li >
-          <a href="https://www.163.com/dy/article/LCIUTM5V0527F8QB.html?clickfrom=w_auto" data-c="汽车" title="依旧是家用性价比王？试驾2027款奇瑞瑞虎8，聊聊优缺点">依旧是家用性价比王？试驾2027款奇瑞瑞虎8，聊聊优缺点</a>
+          <a href="https://www.163.com/dy/article/LCMSM741054780X6.html?clickfrom=w_auto" data-c="汽车" title="奕境X9纯电版亮相：30万级纯电的竞争逻辑变了">奕境X9纯电版亮相：30万级纯电的竞争逻辑变了</a>
         </li>
       </ul>
     </div>
@@ -2773,15 +2732,15 @@ window.taiduycDayBefore = 14;
           <div class="col_l">
           <ul class="mod_news">
         <li >
-          <a href="https://www.163.com/v/video/VQBL5AHEF.html?clickfrom=w_auto" data-c="汽车" title="新一代林肯航海家：用最真实的考验，开最舒服的车">新一代林肯航海家：用最真实的考验，开最舒服的车</a>
+          <a href="https://www.163.com/v/video/VBBP34R0M.html?clickfrom=w_auto" data-c="汽车" title="广州车展实车拆解！天工08把安全底线摊开给你看">广州车展实车拆解！天工08把安全底线摊开给你看</a>
         </li>
       </ul>
     </div>
-                                                                                  
+                                            
           <div class="col_m">
           <ul class="mod_news">
         <li >
-          <a href="https://www.163.com/auto/article/LCHM13HO0008856R.html?clickfrom=w_auto" data-c="汽车" title="标配53度电池、大五座布局 银河M8预售19.98万元起">标配53度电池、大五座布局 银河M8预售19.98万元起</a>
+          <a href="https://www.163.com/v/video/VBBP33KCB.html?clickfrom=w_auto" data-c="汽车" title="2026广州车展，保时捷和现代回来了">2026广州车展，保时捷和现代回来了</a>
         </li>
       </ul>
     </div>
@@ -2791,7 +2750,7 @@ window.taiduycDayBefore = 14;
           <div class="col_l">
           <ul class="mod_news">
         <li >
-          <a href="https://www.163.com/auto/article/LCHCTG6F0008856R.html?clickfrom=w_auto" data-c="汽车" title="都市轻越野方盒子 捷途环游者EV上市售8.99万起">都市轻越野方盒子 捷途环游者EV上市售8.99万起</a>
+          <a href="https://www.163.com/dy/article/LCMSIO4J0527LM6A.html?clickfrom=w_auto" data-c="汽车" title="蔚来智驾到底行不行？我在广州最乱的街头开了100分钟｜NWM 3.0首试">蔚来智驾到底行不行？我在广州最乱的街头开了100分钟｜NWM 3.0首试</a>
         </li>
       </ul>
     </div>
@@ -2799,11 +2758,47 @@ window.taiduycDayBefore = 14;
           <div class="col_m">
           <ul class="mod_news">
         <li >
-          <a href="https://www.163.com/v/video/VKBJCOOAK.html?clickfrom=w_auto" data-c="汽车" title="单电机版还能打吗？山路试驾腾势N8">单电机版还能打吗？山路试驾腾势N8</a>
+          <a href="https://www.163.com/v/video/VNBP2QTN7.html?clickfrom=w_auto" data-c="汽车" title="鹏科技日的主角竟然不是车 聊聊小鹏即将量产的机器人IRON">鹏科技日的主角竟然不是车 聊聊小鹏即将量产的机器人IRON</a>
         </li>
       </ul>
     </div>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  </div>
+                                          
+    </div>
+  <div class="clearfix">
+          <div class="col_l">
+          <ul class="mod_news">
+        <li >
+          <a href="https://www.163.com/dy/article/LCMS1O3N05278V7N.html?clickfrom=w_auto" data-c="汽车" title="新世代BMW iX3上市即交付，i3将亮相广州车展，7系双质感迎来首秀">新世代BMW iX3上市即交付，i3将亮相广州车展，7系双质感迎来首秀</a>
+        </li>
+      </ul>
+    </div>
+                                            
+          <div class="col_m">
+          <ul class="mod_news">
+        <li >
+          <a href="https://www.163.com/v/video/VZBP26MC0.html?clickfrom=w_auto" data-c="汽车" title="腾势N8怎么选？95%的用户都选了这两款！">腾势N8怎么选？95%的用户都选了这两款！</a>
+        </li>
+      </ul>
+    </div>
+                                          
+    </div>
+  <div class="clearfix">
+          <div class="col_l">
+          <ul class="mod_news">
+        <li >
+          <a href="https://www.163.com/dy/article/LCMQP692054770NA.html?clickfrom=w_auto" data-c="汽车" title="长城汽车2026广州车展：产品、品牌与传播体系同步承压">长城汽车2026广州车展：产品、品牌与传播体系同步承压</a>
+        </li>
+      </ul>
+    </div>
+                                          
+          <div class="col_m">
+          <ul class="mod_news">
+        <li >
+          <a href="https://www.163.com/dy/article/LCMQK90T0527A8NP.html?clickfrom=w_auto" data-c="汽车" title="零跑C19/C11L/DX申报图公布，全员都是车长超5米的大SUV！各自都是啥定位？">零跑C19/C11L/DX申报图公布，全员都是车长超5米的大SUV！各自都是啥定位？</a>
+        </li>
+      </ul>
+    </div>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          </div>
   <div class="clearfix">
     <div class="col_l">
       <div class="ad_text">
@@ -2859,13 +2854,13 @@ window.taiduycDayBefore = 14;
         <a href="https://www.163.com/dy/article/LCL78RA30514R9OJ.html?clickfrom=w_tech" data-c="科技" title="我国压缩空气储能技术获新突破">我国压缩空气储能技术获新突破</a>
       </li>
                                               <li>
-        <a href="https://www.163.com/dy/article/LCL7MNE60511ABV6.html?clickfrom=w_tech" data-c="科技" title="Anthropic CEO：超级智能时代的桌面APP来了">Anthropic CEO：超级智能时代的桌面APP来了</a>
+        <a href="https://www.163.com/dy/article/LCNPRILN0550WHYR.html?clickfrom=w_tech" data-c="科技" title="中信证券：坚定看好物理AI板块，建议关注国产硬件供应链相关标的">中信证券：坚定看好物理AI板块，建议关注国产硬件供应链相关标的</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCL5R6IB0511B8LM.html?clickfrom=w_tech" data-c="科技" title="韩国推出考场反作弊系统Detect AI">韩国推出考场反作弊系统Detect AI</a>
+        <a href="https://www.163.com/dy/article/LCNPH0ND055040N3.html?clickfrom=w_tech" data-c="科技" title="尹烨：如果基因是一组代码，我相信人类的代码中是有爱的">尹烨：如果基因是一组代码，我相信人类的代码中是有爱的</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCL578SV0511B8LM.html?clickfrom=w_tech" data-c="科技" title="谷歌推出Mass Spec Skills质谱识别工具">谷歌推出Mass Spec Skills质谱识别工具</a>
+        <a href="https://www.163.com/dy/article/LCNPH074055040N3.html?clickfrom=w_tech" data-c="科技" title="6G技术“加”什么，答案摆在产线上">6G技术“加”什么，答案摆在产线上</a>
       </li>
                                                                             </ul>
     <div class="ad_text">
@@ -2873,19 +2868,19 @@ window.taiduycDayBefore = 14;
     </div>
     <ul class="mod_news mt-12">
                                                                       <li  class="fb" >
-        <a href="https://www.163.com/tech/article/LCLT7ACM00098IEO.html?clickfrom=w_tech" data-c="科技" title="股价涨幅甩开英伟达？复盘《后会友期》的泼天流量">股价涨幅甩开英伟达？复盘《后会友期》的泼天流量</a>
+        <a href="https://www.163.com/dy/article/LCNP56IB0514R9P4.html?clickfrom=w_tech" data-c="科技" title="中国科研团队刷新量子增强精密测量世界纪录">中国科研团队刷新量子增强精密测量世界纪录</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/tech/article/LCLSS3FU00098IEO.html?clickfrom=w_tech" data-c="科技" title="几百亿美元造出来的AI，被中国网友玩成了二次元">几百亿美元造出来的AI，被中国网友玩成了二次元</a>
+        <a href="https://www.163.com/dy/article/LCNOU25N0511B8LM.html?clickfrom=w_tech" data-c="科技" title="谷歌Play新规：2027年3月起，部分开发者须全球公开住址和电话">谷歌Play新规：2027年3月起，部分开发者须全球公开住址和电话</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/tech/article/LCLSDVPG00098IEO.html?clickfrom=w_tech" data-c="科技" title="手握重金！大厂却不敢豪赌具身智能？怕错过，更怕踩空">手握重金！大厂却不敢豪赌具身智能？怕错过，更怕踩空</a>
+        <a href="https://www.163.com/dy/article/LCNOU13H0552C2FY.html?clickfrom=w_tech" data-c="科技" title="一苇宇航邢若粼：太空算力有望形成工业化增长体系">一苇宇航邢若粼：太空算力有望形成工业化增长体系</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/tech/article/LCLS26IF00098IEO.html?clickfrom=w_tech" data-c="科技" title="豆包工作接入GLM-5.4：模型越来越丰富，使用成本更低">豆包工作接入GLM-5.4：模型越来越丰富，使用成本更低</a>
+        <a href="https://www.163.com/dy/article/LCNORVV70514R9P4.html?clickfrom=w_tech" data-c="科技" title="当物理AI遇上6G，机器人多边协作完成任务的实现不再遥远">当物理AI遇上6G，机器人多边协作完成任务的实现不再遥远</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/tech/article/LCLM3F3P00099F4I.html?clickfrom=w_tech" data-c="科技" title=" 亚马逊CTO预测2027年及未来的五大科技趋势"> 亚马逊CTO预测2027年及未来的五大科技趋势</a>
+        <a href="https://www.163.com/dy/article/LCNOIS460514R9P4.html?clickfrom=w_tech" data-c="科技" title="人民日报和音：一张“太空船票”，见证中国科技的开放与担当">人民日报和音：一张“太空船票”，见证中国科技的开放与担当</a>
       </li>
                 </ul>
     <div class="ad_text">
@@ -2894,19 +2889,19 @@ window.taiduycDayBefore = 14;
     <ul class="mod_news mt-12">
                                         <li class="fb flex">
         <a href="https://mobile.163.com/" class="channel_tag">手机</a>
-                <a href="https://www.163.com/dy/article/LCLTUUND05118A8G.html?clickfrom=w_mobile" data-c="手机" title="荣耀阔折叠进入测试阶段：7000mAh巨无霸电池，对标iPhone Duo">荣耀阔折叠进入测试阶段：7000mAh巨无霸电池，对标iPhone Duo</a>
+                <a href="https://www.163.com/dy/article/LCNOA2UT0511B8LM.html?clickfrom=w_mobile" data-c="手机" title="小米12S、MIX Fold 2、Redmi Note 12等多款机型终止软件支持">小米12S、MIX Fold 2、Redmi Note 12等多款机型终止软件支持</a>
       </li>
                                   <li>
-                <a href="https://www.163.com/dy/article/LCLU7E170511B8LM.html?clickfrom=w_mobile" data-c="手机" title="苹果iPhone 18 Pro等锁屏变“广告牌”：海外多款App反馈违规推送促销">苹果iPhone 18 Pro等锁屏变“广告牌”：海外多款App反馈违规推送促销</a>
+                <a href="https://www.163.com/dy/article/LCNMHCFK0511B8LM.html?clickfrom=w_mobile" data-c="手机" title="三星Galaxy S27 Pro / Ultra手机机模再曝：矩阵相机岛设计">三星Galaxy S27 Pro / Ultra手机机模再曝：矩阵相机岛设计</a>
       </li>
                                   <li>
-                <a href="https://www.163.com/dy/article/LCLRIP3A0511BBQT.html?clickfrom=w_mobile" data-c="手机" title="十月：苹果高高在上，国产华为第一，安卓荣耀第一">十月：苹果高高在上，国产华为第一，安卓荣耀第一</a>
+                <a href="https://www.163.com/dy/article/LCNIMN6B0511BBQT.html?clickfrom=w_mobile" data-c="手机" title="iOS进，安卓退，鸿蒙国内排名第二">iOS进，安卓退，鸿蒙国内排名第二</a>
       </li>
                                   <li>
-                <a href="https://www.163.com/dy/article/LCLP9RP90511B8LM.html?clickfrom=w_mobile" data-c="手机" title="HMD Rise手机曝光：6.52寸720P LCD屏、4GB内存">HMD Rise手机曝光：6.52寸720P LCD屏、4GB内存</a>
+                <a href="https://www.163.com/dy/article/LCMUACPK0511CPVM.html?clickfrom=w_mobile" data-c="手机" title="当初吹得有多猛 如今就有多尴尬！iPhone 16 AI广告惹祸 苹果在韩国遭审查">当初吹得有多猛 如今就有多尴尬！iPhone 16 AI广告惹祸 苹果在韩国遭审查</a>
       </li>
                                   <li>
-                <a href="https://www.163.com/dy/article/LCLP9QOH0511B8LM.html?clickfrom=w_mobile" data-c="手机" title="曝苹果iOS 28将彻底翻新通知中心，有望解决广告困扰">曝苹果iOS 28将彻底翻新通知中心，有望解决广告困扰</a>
+                <a href="https://www.163.com/dy/article/LCMM6R19051100B9.html?clickfrom=w_mobile" data-c="手机" title="最便宜阔直板来了！799元酷派COOL X Wide上手：图个乐还行">最便宜阔直板来了！799元酷派COOL X Wide上手：图个乐还行</a>
       </li>
           </ul>
     <div class="ad_text">
@@ -2968,23 +2963,23 @@ window.taiduycDayBefore = 14;
 <div class="mod_r mod_game mt-10 mod_r_common pb-18">
   <h2 class="mod-r__title"><a href="https://tech.163.com/game/">游戏</a></h2>
                        
-  <a class="channel_banner" href="https://www.163.com/dy/article/LCLTS9M80526K1KN.html?clickfrom=w_game">
-    <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle2629c1204abj00tp3d8c002pd000fa00abg.jpg&thumbnail=270y134&quality=100&type=jpg" alt="外媒警告：主机价格短期内不会下降！甚至可能上涨" />
-    <h3>外媒警告：主机价格短期内不会下降！甚至可能上涨</h3>
+  <a class="channel_banner" href="https://www.163.com/dy/article/LCNOBHN60526D8LR.html?clickfrom=w_game">
+    <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle799df2d878cj00tp4ujw0023d000go00p0g.jpg&thumbnail=270y134&quality=100&type=jpg" alt="《寂静岭f》Steam降价72%促销 新史低83.44元" />
+    <h3>《寂静岭f》Steam降价72%促销 新史低83.44元</h3>
   </a>
 		     	     	     	     	     	     	     	     	     	     	     	     	     	     	     	     	     	     	     	  <ul class="mod_news mt-5">
-                                          <!-- d:LCLTS9M80526K1KN -->
+                                          <!-- d:LCNOBHN60526D8LR -->
                                           
                 <li>
-      <a href="https://www.163.com/dy/article/LCLS3JIP0526D8LR.html?clickfrom=w_game" data-c="游戏" title="别等通关才后悔！《影之刃零》核心避雷节点汇总，任务清单查找入口全解">别等通关才后悔！《影之刃零》核心避雷节点汇总，任务清单查找入口全解</a>
+      <a href="https://www.163.com/dy/article/LCNOBHNN0526D8LR.html?clickfrom=w_game" data-c="游戏" title="GitHub推广将PS5游戏移植到PC 遭强烈反对后删帖">GitHub推广将PS5游戏移植到PC 遭强烈反对后删帖</a>
     </li>
                                           
                 <li>
-      <a href="https://www.163.com/dy/article/LCLS26ON0526D8LR.html?clickfrom=w_game" data-c="游戏" title="《浪漫沙加3 错综宿命》公开波士顿新造型及配音">《浪漫沙加3 错综宿命》公开波士顿新造型及配音</a>
+      <a href="https://www.163.com/dy/article/LCNOBHN10526D8LR.html?clickfrom=w_game" data-c="游戏" title="《恶魔之魂》非官方PC移植更新 4090多处近60帧">《恶魔之魂》非官方PC移植更新 4090多处近60帧</a>
     </li>
                                           
                 <li>
-      <a href="https://www.163.com/dy/article/LCLS26OM0526D8LR.html?clickfrom=w_game" data-c="游戏" title="13.60固件失守 PS5越狱破解支持范围再度上探">13.60固件失守 PS5越狱破解支持范围再度上探</a>
+      <a href="https://www.163.com/dy/article/LCNOBHN00526D8LR.html?clickfrom=w_game" data-c="游戏" title="《巫师3》重制版推出5.02补丁 修复PS5自动存档卡顿">《巫师3》重制版推出5.02补丁 修复PS5自动存档卡顿</a>
     </li>
                                                                                                                                                                                                                                                                                                                                                                                                                                               </ul>
 </div>
@@ -3009,25 +3004,25 @@ window.taiduycDayBefore = 14;
       <h2><a href="https://fashion.163.com">时尚</a></h2>
     </div>
     <div class="channel_banner_sms mt-10">
-                                                <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCLV4NC9051283QK.html?clickfrom=w_fashion">
-        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle2638780c4a4j00tp3l08002wd200u0017og00v9019h.jpg&thumbnail=200y125&quality=100&type=jpg" alt="谁能想到，沈腾的衣钵竟然传给了王楚然？" />
+                                                <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCN2KEH80518825T.html?clickfrom=w_fashion">
+        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle3328b6a28f3j00tp4dq4002xd200u00190g00zk01hc.jpg&thumbnail=200y125&quality=100&type=jpg" alt="毛衣专场|| 香奈儿拉夫劳伦都在出的经典款，亲测可以穿5年" />
       </a>
-      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCLV4NC9051283QK.html?clickfrom=w_fashion">
-        <h3>谁能想到，沈腾的衣钵竟然传给了王楚然？</h3>
+      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCN2KEH80518825T.html?clickfrom=w_fashion">
+        <h3>毛衣专场|| 香奈儿拉夫劳伦都在出的经典款，亲测可以穿5年</h3>
       </a>
                                                                 </div>
     <ul class="mod_news mt-15">
                                               <li>
-        <a href="https://www.163.com/dy/article/LCIUKFOJ05389724.html?clickfrom=w_fashion" data-c="时尚" title="冬天大衣穿长不穿短，请这样穿“长款大衣”，高级又不挑人">冬天大衣穿长不穿短，请这样穿“长款大衣”，高级又不挑人</a>
+        <a href="https://www.163.com/dy/article/LCMRGLRC05389WHM.html?clickfrom=w_fashion" data-c="时尚" title="穿好雪地靴的4个诀窍，还挺有效！">穿好雪地靴的4个诀窍，还挺有效！</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCK9N86005389WHM.html?clickfrom=w_fashion" data-c="时尚" title="“布尔乔亚”带来的高级感和知性美！">“布尔乔亚”带来的高级感和知性美！</a>
+        <a href="https://www.163.com/dy/article/LCMQMT410518DCRR.html?clickfrom=w_fashion" data-c="时尚" title="2026最火的5双靴子，今年流行的风格都离不开它们！">2026最火的5双靴子，今年流行的风格都离不开它们！</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCK756U10518DCRR.html?clickfrom=w_fashion" data-c="时尚" title="“短发”在冬天太权威了，怎么穿都好看">“短发”在冬天太权威了，怎么穿都好看</a>
+        <a href="https://www.163.com/dy/article/LCMKA0QU0518AFNU.html?clickfrom=w_fashion" data-c="时尚" title="80后，女，不幸沦为奶奶">80后，女，不幸沦为奶奶</a>
       </li>
                                         <li>
-        <a href="https://www.163.com/dy/article/LCK72IJV0518DCRR.html?clickfrom=w_fashion" data-c="时尚" title="“这件外套”今年冬天又火了，这样穿松弛又时髦！">“这件外套”今年冬天又火了，这样穿松弛又时髦！</a>
+        <a href="https://www.163.com/dy/article/LCLV4NC9051283QK.html?clickfrom=w_fashion" data-c="时尚" title="谁能想到，沈腾的衣钵竟然传给了王楚然？">谁能想到，沈腾的衣钵竟然传给了王楚然？</a>
       </li>
                 </ul>
     <div class="ad_text"><div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="380" normalh="23" smallw="380" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=219&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=219"></div>	</div>
@@ -3040,16 +3035,16 @@ window.taiduycDayBefore = 14;
     </div>
     <ul class="mod_news mt-7">
                                         <li  class="fb">
-        <a href="https://www.163.com/v/video/VCBO4GG5E.html?clickfrom=w_edu" data-c="教育" title="武汉初三男生朱棣文，被清华大学“预定”！">武汉初三男生朱棣文，被清华大学“预定”！</a>
+        <a href="https://www.163.com/dy/article/LB4I206G0553VYU3.html?clickfrom=w_edu" data-c="教育" title="有4 所 211 掉出130强，高考550 分就能进，便宜背后藏着什么？">有4 所 211 掉出130强，高考550 分就能进，便宜背后藏着什么？</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/dy/article/LCLP57UA0516BU8U.html?clickfrom=w_edu" data-c="教育" title="答记者问｜深化基础教育扩优提质，山东全力推进优质教育资源均衡供给">答记者问｜深化基础教育扩优提质，山东全力推进优质教育资源均衡供给</a>
+        <a href="https://www.163.com/dy/article/LCNKF02G0516BILI.html?clickfrom=w_edu" data-c="教育" title="管理│学校管理，重在“清晰化”">管理│学校管理，重在“清晰化”</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/v/video/VMBNS8AH8.html?clickfrom=w_edu" data-c="教育" title="夫妻俩全身心照顾孩子学习，语文才考试63分，竟然全班排名第一">夫妻俩全身心照顾孩子学习，语文才考试63分，竟然全班排名第一</a>
+        <a href="https://www.163.com/dy/article/LCNKEOBU0516BILI.html?clickfrom=w_edu" data-c="教育" title="把一座城读成一本书，把一所学校做成一片生态——杭州观成教育集团十一年项目化学习（PBL）的生态解码">把一座城读成一本书，把一所学校做成一片生态——杭州观成教育集团十一年项目化学习（PBL）的生态解码</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/dy/article/LBA6MBLQ0536N0RG.html?clickfrom=w_edu" data-c="教育" title="初中三年，孩子躲不过的5次崩溃，家长接住了，孩子少受罪">初中三年，孩子躲不过的5次崩溃，家长接住了，孩子少受罪</a>
+        <a href="https://www.163.com/dy/article/LCNKCFSP0516BILI.html?clickfrom=w_edu" data-c="教育" title="“把完整的世界，还给完整的儿童” 罗湖11项成果亮相第四届课博会">“把完整的世界，还给完整的儿童” 罗湖11项成果亮相第四届课博会</a>
       </li>
                                                                 </ul>
     <div class="ad_text">
@@ -3057,16 +3052,16 @@ window.taiduycDayBefore = 14;
     </div>
     <ul class="mod_news mt-22">
                                                                                   <li  class="fb">
-        <a href="https://www.163.com/v/video/VRBNPB2OS.html?clickfrom=w_edu" data-c="教育" title="日常英语：对酒店房间不满意">日常英语：对酒店房间不满意</a>
+        <a href="https://www.163.com/dy/article/LCNKCFT20516BILI.html?clickfrom=w_edu" data-c="教育" title="【和燕·雏燕启航】航天铸魂 科创育人——燕山小学教育集团亮相第四届特色课程博览会">【和燕·雏燕启航】航天铸魂 科创育人——燕山小学教育集团亮相第四届特色课程博览会</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/dy/article/LCLIGQKT0516D3C2.html?clickfrom=w_edu" data-c="教育" title="看不见的危险正在校园蔓延：不是霸凌，不是早恋，却在拖垮孩子">看不见的危险正在校园蔓延：不是霸凌，不是早恋，却在拖垮孩子</a>
+        <a href="https://www.163.com/dy/article/LCNGREDE0516CLVF.html?clickfrom=w_edu" data-c="教育" title="Show a leg 真的不是露腿啊！每天早上你都能听到这句话！">Show a leg 真的不是露腿啊！每天早上你都能听到这句话！</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/dy/article/LCLHQR4C0516D3C2.html?clickfrom=w_edu" data-c="教育" title="亲历初二女儿厌学变废的全过程，才明白：孩子的世界是没有退路的">亲历初二女儿厌学变废的全过程，才明白：孩子的世界是没有退路的</a>
+        <a href="https://www.163.com/v/video/VRBPIP7JC.html?clickfrom=w_edu" data-c="教育" title="学习机有没有用？">学习机有没有用？</a>
       </li>
                                         <li >
-        <a href="https://www.163.com/dy/article/LCLGTKTH0536JW7T.html?clickfrom=w_edu" data-c="教育" title="上学还能喜提“主理人”称号？！这所学校都让孩子干了啥？">上学还能喜提“主理人”称号？！这所学校都让孩子干了啥？</a>
+        <a href="https://www.163.com/dy/article/LCN75LUH0516DHVE.html?clickfrom=w_edu" data-c="教育" title="高考地理中的银河系">高考地理中的银河系</a>
       </li>
                 </ul>
     <div class="ad_text"><div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="380" normalh="23" smallw="380" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=222&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=222"></div></div>
@@ -3093,27 +3088,27 @@ window.taiduycDayBefore = 14;
 <div class="mod_r mod_art mod_r_common pb-18">
   <h2 class="mod-r__title"><a href="https://art.163.com/">艺术</a></h2>  
                         
-  <a class="channel_banner" href="https://www.163.com/dy/article/LCLVE6FQ05219O3P.html?clickfrom=w_art">
-    <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle75910ee28b8j00tp3l8x002fd200u000kbg008t005y.jpg&thumbnail=270y134&quality=100&type=jpg" alt="桂林｜寒假名家油画创作写生班" />
-    <h3>桂林｜寒假名家油画创作写生班</h3>
+  <a class="channel_banner" href="https://www.163.com/dy/article/LCN7IN4G0514F1DO.html?clickfrom=w_art">
+    <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle725b66707e7j00tp4hq50020d200hs00bvg00eu009w.jpg&thumbnail=270y134&quality=100&type=jpg" alt="日本“抄作业”保留了大唐气象，我们真的遗落了吗？" />
+    <h3>日本“抄作业”保留了大唐气象，我们真的遗落了吗？</h3>
   </a>
                                                                                                                                                <ul class="mod_news mt-5">
-                                                  <!-- d:LCLVE6FQ05219O3P -->
+                                                  <!-- d:LCN7IN4G0514F1DO -->
                                               
     <li>
-      <a href="https://www.163.com/dy/article/LCLVDQOE05219O3P.html?clickfrom=w_art" data-c="艺术" title="第三届铸牢中华民族共同体意识美展，高校美术教师油画">第三届铸牢中华民族共同体意识美展，高校美术教师油画</a>
+      <a href="https://www.163.com/dy/article/LCN7FD4U0514F1DO.html?clickfrom=w_art" data-c="艺术" title="这才是风情万种！优雅与野性拿捏到位，高级到骨子里">这才是风情万种！优雅与野性拿捏到位，高级到骨子里</a>
     </li>
                                               
     <li>
-      <a href="https://www.163.com/dy/article/LCLVDKUA05219O3P.html?clickfrom=w_art" data-c="艺术" title="丹麦杰出画家——劳里茨·安德森·林格">丹麦杰出画家——劳里茨·安德森·林格</a>
+      <a href="https://www.163.com/dy/article/LCN7EFP70514F1DO.html?clickfrom=w_art" data-c="艺术" title="世界九大“女儿国”旅行地：风景惊艳，人文更迷人">世界九大“女儿国”旅行地：风景惊艳，人文更迷人</a>
     </li>
-                                              <!-- d:LCLG2HT105219O3P -->
-                                              <!-- d:LCKJFTUC0514F1DO -->
-                                              <!-- d:LCKJEL5S0514F1DO -->
-                                              <!-- d:LCKJEGV50514F1DO -->
-                                              <!-- d:LCKJC8VL0514F1DO -->
-                                              <!-- d:LCKEAA7F05219O3P -->
-                                              <!-- d:LCK3IDS50514ETGI -->
+                                              <!-- d:LCN7C1FO0514F1DO -->
+                                              <!-- d:LCEBSJ320514CN4V -->
+                                              <!-- d:LCMADH440514BE1D -->
+                                              <!-- d:LCMA8MJE0514BE1D -->
+                                              <!-- d:LCMA890R0514BE1D -->
+                                              <!-- d:LCLVE6FQ05219O3P -->
+                                              <!-- d:LCLVDQOE05219O3P -->
           </ul>
 </div>
 
@@ -3142,42 +3137,42 @@ window.taiduycDayBefore = 14;
     <ul class="mod_news mt-7">
                                             
                       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLVMD870520F560.html?clickfrom=w_house" data-c="房产" title="甘肃2名女生辞掉工作，花150万元开无烟酒吧已关闭，140平门店单日营收曾为0，门面还没转出去。两人称创业失败不丢人，计划外出学习再回乡">甘肃2名女生辞掉工作，花150万元开无烟酒吧已关闭，140平门店单日营收曾为0，门面还没转出去。两人称创业失败不丢人，计划外出学习再回乡</a>
+        <a href="https://www.163.com/dy/article/LCNPDV4P051186CN.html?clickfrom=w_house" data-c="房产" title="一杯水列入办学 ＂硬底线＂：校园直饮水站上政策风口">一杯水列入办学 "硬底线"：校园直饮水站上政策风口</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLOLRVR0556EL1O.html?clickfrom=w_house" data-c="房产" title="当初以为捡到大便宜，入手“一楼老破小”，入住一年半转手卖掉">当初以为捡到大便宜，入手“一楼老破小”，入住一年半转手卖掉</a>
+        <a href="https://www.163.com/dy/article/LCNPFHIH051186CN.html?clickfrom=w_house" data-c="房产" title="董明珠：2000元以下空调不放弃，格力加快补位不降品质">董明珠：2000元以下空调不放弃，格力加快补位不降品质</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLON8C90556EL1O.html?clickfrom=w_house" data-c="房产" title="智能锁渐渐退出家庭？开锁师傅说出真相，看完我连夜换回铁将军">智能锁渐渐退出家庭？开锁师傅说出真相，看完我连夜换回铁将军</a>
+        <a href="https://www.163.com/dy/article/LCN5U3F00520F560.html?clickfrom=w_house" data-c="房产" title="林依轮不给儿子买婚房，也不给钱，儿媳还签了婚前协议。甚至说：“我的钱就是我的钱，你想都不要想”">林依轮不给儿子买婚房，也不给钱，儿媳还签了婚前协议。甚至说：“我的钱就是我的钱，你想都不要想”</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLO3EAU0520825B.html?clickfrom=w_house" data-c="房产" title="看完终于不纠结了！靠谱安心的好物，还是得选这几个～">看完终于不纠结了！靠谱安心的好物，还是得选这几个～</a>
+        <a href="https://www.163.com/dy/article/LCMBPGOP0520AAO5.html?clickfrom=w_house" data-c="房产" title="南方人明明有空调，为什么还要再买个取暖器？这5种用下来，差别真不小">南方人明明有空调，为什么还要再买个取暖器？这5种用下来，差别真不小</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLMP70G05188AIB.html?clickfrom=w_house" data-c="房产" title="48.5㎡简静小家，安静有光，住着暖暖的，太舒服了">48.5㎡简静小家，安静有光，住着暖暖的，太舒服了</a>
+        <a href="https://www.163.com/dy/article/LCK6VA900556ES4A.html?clickfrom=w_house" data-c="房产" title="入住后才发现，9件最没用的家具，难用又占地，还不舍得扔！">入住后才发现，9件最没用的家具，难用又占地，还不舍得扔！</a>
       </li>
                                                                                                                                                                                                                                                                                                                                                                                                                             </ul>
     <ul class="mod_news mt-22">
-                                                <!-- d:https://www.163.com/dy/article/LCLVMD870520F560.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLOLRVR0556EL1O.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLON8C90556EL1O.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLO3EAU0520825B.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLMP70G05188AIB.html -->
+                                                <!-- d:https://www.163.com/dy/article/LCNPDV4P051186CN.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCNPFHIH051186CN.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCN5U3F00520F560.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCMBPGOP0520AAO5.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCK6VA900556ES4A.html -->
                                                   
                       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLLSC600556EL1O.html?clickfrom=w_house" data-c="房产" title="花哨设计只是一时，装修的尽头是“收纳”，越住越舒服，晒晒">花哨设计只是一时，装修的尽头是“收纳”，越住越舒服，晒晒</a>
+        <a href="https://www.163.com/dy/article/LCM9AH9J0520F560.html?clickfrom=w_house" data-c="房产" title="我表妹在暨南大学见到全红婵，她说全红婵根本就不像网上说的那样。现实生活中的全红婵，肉眼看上去一点都不觉得胖。皮肤很白，人非常可爱">我表妹在暨南大学见到全红婵，她说全红婵根本就不像网上说的那样。现实生活中的全红婵，肉眼看上去一点都不觉得胖。皮肤很白，人非常可爱</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLJ49M00556EL1O.html?clickfrom=w_house" data-c="房产" title="7位网友晒老婆的“邋遢行为”，想象不出会有多脏">7位网友晒老婆的“邋遢行为”，想象不出会有多脏</a>
+        <a href="https://www.163.com/dy/article/LCLUDEBN055332YH.html?clickfrom=w_house" data-c="房产" title="断舍离后，这6样东西不再囤了，个个是家里脏乱差的源头">断舍离后，这6样东西不再囤了，个个是家里脏乱差的源头</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLGBV3Q0520F560.html?clickfrom=w_house" data-c="房产" title="46岁谢霆锋宣布喜讯">46岁谢霆锋宣布喜讯</a>
+        <a href="https://www.163.com/dy/article/LCLVMD870520F560.html?clickfrom=w_house" data-c="房产" title="甘肃2名女生辞掉工作，花150万元开无烟酒吧已关闭，140平门店单日营收曾为0，门面还没转出去。两人称创业失败不丢人，计划外出学习再回乡">甘肃2名女生辞掉工作，花150万元开无烟酒吧已关闭，140平门店单日营收曾为0，门面还没转出去。两人称创业失败不丢人，计划外出学习再回乡</a>
       </li>
                                                                                                                                                                                                                                                                                                                                               </ul>
     <ul class="mod_news mt-15" id="home-list" style="display:none;height: 0px; overflow: hidden">
@@ -3198,46 +3193,44 @@ window.taiduycDayBefore = 14;
     <ul class="mod_news mt-7">
                                             
                       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLVEQ440514UDA0.html?clickfrom=w_house" data-c="房产" title="服务好不好，业主说了算！广西百姓口碑榜——2026物业服务榜邀您来推荐">服务好不好，业主说了算！广西百姓口碑榜——2026物业服务榜邀您来推荐</a>
+        <a href="https://www.163.com/dy/article/LCNPOKOO05531TV2.html?clickfrom=w_house" data-c="房产" title="新世界尖沙咀新盘年底推售？旁边就是海港城和K11，要再造一个名铸？">新世界尖沙咀新盘年底推售？旁边就是海港城和K11，要再造一个名铸？</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLVC41C0519QIKK.html?clickfrom=w_house" data-c="房产" title="美联：香港10月私宅租金指数连升12个月 创九年最长升浪">美联：香港10月私宅租金指数连升12个月 创九年最长升浪</a>
+        <a href="https://www.163.com/dy/article/LCNP12P50514RF2M.html?clickfrom=w_house" data-c="房产" title="明 天 选 房">明 天 选 房</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLVC3180519QIKK.html?clickfrom=w_house" data-c="房产" title="花旗：香港楼价升势或于2027年2月重启 首选新鸿基地产(00016)及恒基地产(00012)">花旗：香港楼价升势或于2027年2月重启 首选新鸿基地产(00016)及恒基地产(00012)</a>
+        <a href="https://www.163.com/dy/article/LCNO7H0N0535B94M.html?clickfrom=w_house" data-c="房产" title="上海新房变化开始夸张">上海新房变化开始夸张</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLVB95S0514H8NQ.html?clickfrom=w_house" data-c="房产" title="投资过亿！又一重磅项目落地花都！">投资过亿！又一重磅项目落地花都！</a>
+        <a href="https://www.163.com/dy/article/LCNOGK6205149CNK.html?clickfrom=w_house" data-c="房产" title="金湖论坛11月27日最新房产信息">金湖论坛11月27日最新房产信息</a>
       </li>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                              </ul>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                      </ul>
     <div class="ad_text"><div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="380" normalh="23" smallw="380" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=215&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=215"></div>	</div>
     <ul class="mod_news mt-22">
-                                                <!-- d:https://www.163.com/dy/article/LCLVEQ440514UDA0.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLVC41C0519QIKK.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLVC3180519QIKK.html -->
-                                                      <!-- d:https://www.163.com/dy/article/LCLVB95S0514H8NQ.html -->
+                                                <!-- d:https://www.163.com/dy/article/LCNPOKOO05531TV2.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCNP12P50514RF2M.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCNO7H0N0535B94M.html -->
+                                                      <!-- d:https://www.163.com/dy/article/LCNOGK6205149CNK.html -->
                                                   
                       <li  class="fb">
-        <a href="https://www.163.com/dy/article/LCLSJ86R0535BCXL.html?clickfrom=w_house" data-c="房产" title="碧桂园被执行19.5亿">碧桂园被执行19.5亿</a>
-      </li>
-                                                      <!-- d:https://www.163.com/dy/article/LCLTR9D905198UNI.html -->
-                                                  
-                      <li >
-        <a href="https://www.163.com/dy/article/LCLTQSEB0535A6CE.html?clickfrom=w_house" data-c="房产" title="深圳中铁能建阅臻府138-143㎡四房总价约1147万元起，1200万够不够？看位置、户型、备案价">深圳中铁能建阅臻府138-143㎡四房总价约1147万元起，1200万够不够？看位置、户型、备案价</a>
+        <a href="https://www.163.com/dy/article/LCNOB4BN0514R9M0.html?clickfrom=w_house" data-c="房产" title="宁静的小区更宜居（深阅读）">宁静的小区更宜居（深阅读）</a>
       </li>
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLTFT6S0514F086.html?clickfrom=w_house" data-c="房产" title="最难租房的人">最难租房的人</a>
+        <a href="https://www.163.com/dy/article/LCNOB0Q90514R9M0.html?clickfrom=w_house" data-c="房产" title="自然资源部发文规范临时用地管理">自然资源部发文规范临时用地管理</a>
       </li>
-                                                      <!-- d:https://www.163.com/dy/article/LCLT8V5305198UNI.html -->
                                                   
                       <li >
-        <a href="https://www.163.com/dy/article/LCLT0R14053469RG.html?clickfrom=w_house" data-c="房产" title="机构：百城新建住宅库存总量降至15年新低">机构：百城新建住宅库存总量降至15年新低</a>
+        <a href="https://www.163.com/dy/article/LCNO7IMR0535HZ59.html?clickfrom=w_house" data-c="房产" title="大连3宗经营性地块顺利成交">大连3宗经营性地块顺利成交</a>
       </li>
-                                                                                                                                                                                                                                                                                          </ul>
+                                                  
+                      <li >
+        <a href="https://www.163.com/dy/article/LCNNN07E05568W0A.html?clickfrom=w_house" data-c="房产" title="政府的钱都去收地了，房子收不动">政府的钱都去收地了，房子收不动</a>
+      </li>
+                                                                                                                                                                                                                                                                                                                                              </ul>
     <div class="ad_text"><div class="at_item" ne-nexad="at_item" adType="autoAd" normalw="380" normalh="23" smallw="380" smallh="23" requestUrl="https://nex.163.com/q?app=7BE0FC82&c=homepage&l=216&site=netease&affiliate=homepage&cat=homepage&type=localtextlink&location=216"></div>	</div>
     <div class="house-recommend mt-15" id="house-recommend"></div>
   </div>
@@ -3299,25 +3292,25 @@ window.taiduycDayBefore = 14;
       <h2><a href="https://dy.163.com/#indexdy">网易号</a></h2>
     </div>
     <div class="channel_banner_sms mt-10">
-                                          <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCLBS9O70531M1CO.html?clickfrom=w_dy">
-        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1126%2Ffa2b609fj00tp351o000xd000hs00e7m.jpg&thumbnail=200y125&quality=100&type=jpg" alt="AI 攻防战：当黑客可以不眠不休进攻整个数字世界" />
+                                          <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCNPH3ES0512D8L6.html?clickfrom=w_dy">
+        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fdingyue.ws.126.net%2F2026%2F1127%2F383494c6j00tp4w990016d000oy00ang.jpg&thumbnail=200y125&quality=100&type=jpg" alt="寻找下一个新增长标杆，我们发现了什么？" />
       </a>
-      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCLBS9O70531M1CO.html?clickfrom=w_dy">
-        <h3>AI 攻防战：当黑客可以不眠不休进攻整个数字世界</h3>
+      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCNPH3ES0512D8L6.html?clickfrom=w_dy">
+        <h3>寻找下一个新增长标杆，我们发现了什么？</h3>
       </a>
           </div>
     <ul class="mod_news mt-15">
                                   <li>
-        <a href="https://www.163.com/dy/article/LCLVN2S00511ABV6.html?clickfrom=w_dy" data-c="网易号" title="Loop大爆发！中国团队打响AI架构翻身仗">Loop大爆发！中国团队打响AI架构翻身仗</a>
+        <a href="https://www.163.com/dy/article/LCNPFEIO0512D8L6.html?clickfrom=w_dy" data-c="网易号" title="乌镇，最终经营的是人的时间｜对话陈向宏">乌镇，最终经营的是人的时间｜对话陈向宏</a>
       </li>
                             <li>
-        <a href="https://www.163.com/dy/article/LCLVLHRS0511ABV6.html?clickfrom=w_dy" data-c="网易号" title="15岁少年火爆全网：一段话，Claude 5.6把PPT炸到∞">15岁少年火爆全网：一段话，Claude 5.6把PPT炸到∞</a>
+        <a href="https://www.163.com/dy/article/LCNP68TS055627NS.html?clickfrom=w_dy" data-c="网易号" title="手把手教你把Skill挂上支付宝挣钱，好手艺不该只有免费开源。">手把手教你把Skill挂上支付宝挣钱，好手艺不该只有免费开源。</a>
       </li>
                             <li>
-        <a href="https://www.163.com/dy/article/LCLVDB0V05119FMA.html?clickfrom=w_dy" data-c="网易号" title="好消息，AI 可以替你打客服电话了；坏消息，电话那头也是 AI">好消息，AI 可以替你打客服电话了；坏消息，电话那头也是 AI</a>
+        <a href="https://www.163.com/dy/article/LCNOC54J05118O92.html?clickfrom=w_dy" data-c="网易号" title="【钛晨报】部署7方面25项重点任务，《服务贸易发展“十五五”规划》印发；英伟达据悉暂停向四个东南亚国家出货服务器；四大商业银行已...">【钛晨报】部署7方面25项重点任务，《服务贸易发展“十五五”规划》印发；英伟达据悉暂停向四个东南亚国家出货服务器；四大商业银行已...</a>
       </li>
                             <li>
-        <a href="https://www.163.com/dy/article/LCLTSA53051285EO.html?clickfrom=w_dy" data-c="网易号" title="走，去黔东南上一堂科学课">走，去黔东南上一堂科学课</a>
+        <a href="https://www.163.com/dy/article/LCNNQINO052182V3.html?clickfrom=w_dy" data-c="网易号" title="这个建议一出，德国人吵翻了">这个建议一出，德国人吵翻了</a>
       </li>
           </ul>
   </div>
@@ -3403,16 +3396,16 @@ window.taiduycDayBefore = 14;
                 </div>
     <ul class="mod_news mt-15">
                                                                   <li>
-        <a href="https://www.163.com/dy/article/LCLV0P3E0514R9KQ.html?clickfrom=w_wh" data-c="文化" title="京剧演员教你青衣水袖">京剧演员教你青衣水袖</a>
+        <a href="https://www.163.com/dy/article/LCNPKL26055014E1.html?clickfrom=w_wh" data-c="文化" title="翻瓷器先看底：火石红里的年代密码与鉴定门道">翻瓷器先看底：火石红里的年代密码与鉴定门道</a>
       </li>
                                                                         <li>
-        <a href="https://www.163.com/dy/article/LCLU5VUL051490LE.html?clickfrom=w_wh" data-c="文化" title="见物会心丨周伯林：一位勤勉笃行的文心画家">见物会心丨周伯林：一位勤勉笃行的文心画家</a>
+        <a href="https://www.163.com/dy/article/LCNP56UD0514R9P4.html?clickfrom=w_wh" data-c="文化" title="吴冠文读《尺牍成珍》︱如何回到“文学活动的现场”">吴冠文读《尺牍成珍》︱如何回到“文学活动的现场”</a>
       </li>
                                                                         <li>
-        <a href="https://www.163.com/dy/article/LCLUG98T0514CRLH.html?clickfrom=w_wh" data-c="文化" title="庄河籍作家获第四届曹雪芹长篇小说奖">庄河籍作家获第四届曹雪芹长篇小说奖</a>
+        <a href="https://www.163.com/dy/article/LCNNPUKV0514R9OJ.html?clickfrom=w_wh" data-c="文化" title="2027丁未（羊）年贵金属纪念币今日发行">2027丁未（羊）年贵金属纪念币今日发行</a>
       </li>
                                                                         <li>
-        <a href="https://www.163.com/dy/article/LCLTIU6K05346RC6.html?clickfrom=w_wh" data-c="文化" title="京剧演员教你青衣水袖">京剧演员教你青衣水袖</a>
+        <a href="https://www.163.com/dy/article/LCNNCEJJ0519AKBM.html?clickfrom=w_wh" data-c="文化" title="以数智赋能陶瓷焕新">以数智赋能陶瓷焕新</a>
       </li>
                                                                                                                       </ul>
   </div>
@@ -3433,39 +3426,39 @@ window.taiduycDayBefore = 14;
       <h2><a href="https://travel.163.com/">旅游</a></h2>
     </div>
     <div class="channel_banner_sms mt-10">
-                                                                  
-      <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCLUSUM705346RC6.html?clickfrom=w_travel">
-        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle2666dd52e43j00tp3kt1002ud000p000gng.jpg&thumbnail=200y125&quality=100&type=jpg" alt="图说百科丨冬季冰雪图鉴" />
+                                               
+      <a class="channel_banner_sm" href="https://www.163.com/dy/article/LCNOB0500514R9M0.html?clickfrom=w_travel">
+        <img class="lazy" data-src="https://nimg.ws.126.net/?url=http%3A%2F%2Fbjnewsrec-cv.ws.126.net%2Flittle61761fdcc94j00tp4mtc000qd000b4009og.jpg&thumbnail=200y125&quality=100&type=jpg" alt="秋假为秋冬旅游市场注入新活力" />
       </a>
-      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCLUSUM705346RC6.html?clickfrom=w_travel">
-        <h3>图说百科丨冬季冰雪图鉴</h3>
+      <a class="channel_banner_sm_title" href="https://www.163.com/dy/article/LCNOB0500514R9M0.html?clickfrom=w_travel">
+        <h3>秋假为秋冬旅游市场注入新活力</h3>
       </a>
-                                                                                                                                                                                                                                                                                                                                                                      </div>
+                                                                                                                                                                                                                                                                                                                                                                                         </div>
     <ul class="mod_news mt-15">
-                                            
-                      <li>
-        <a href="https://www.163.com/dy/article/LCLVCLBP05505AV6.html?clickfrom=w_travel" data-c="旅游" title="乡村旅游“小而美”实践案例｜千年水系、明清古建、非遗百匠，这个南宋古村，文旅赛道">乡村旅游“小而美”实践案例｜千年水系、明清古建、非遗百匠，这个南宋古村，文旅赛道</a>
-      </li>
-                                                      <!-- d:https://www.163.com/dy/article/LCLUSUM705346RC6.html -->
+                                                <!-- d:https://www.163.com/dy/article/LCNOB0500514R9M0.html -->
                                                   
                       <li>
-        <a href="https://www.163.com/dy/article/LCLUPVO6055040N3.html?clickfrom=w_travel" data-c="旅游" title="【场面】逾200个品种竞相绽放：这里不仅可赏菊，还可采菊">【场面】逾200个品种竞相绽放：这里不仅可赏菊，还可采菊</a>
+        <a href="https://www.163.com/dy/article/LCNOB1J90514R9M0.html?clickfrom=w_travel" data-c="旅游" title="山水有底蕴开放有通道云南以跨境文旅合作打造“旅居生活圈”">山水有底蕴开放有通道云南以跨境文旅合作打造“旅居生活圈”</a>
       </li>
                                                   
                       <li>
-        <a href="https://www.163.com/dy/article/LCLT0RS305346RC6.html?clickfrom=w_travel" data-c="旅游" title="聚焦高质量发展丨英雄城南昌解锁文旅融合新图景">聚焦高质量发展丨英雄城南昌解锁文旅融合新图景</a>
+        <a href="https://www.163.com/dy/article/LCNME2F00550AN9P.html?clickfrom=w_travel" data-c="旅游" title="速来！大理银杏已进入最佳赏味期">速来！大理银杏已进入最佳赏味期</a>
       </li>
                                                   
                       <li>
-        <a href="https://www.163.com/dy/article/LCLSG8I7053469KC.html?clickfrom=w_travel" data-c="旅游" title="《两京十五日》带火“明朝同款游”，无锡水浒城淡季算出文旅“翻倍账”">《两京十五日》带火“明朝同款游”，无锡水浒城淡季算出文旅“翻倍账”</a>
+        <a href="https://www.163.com/dy/article/LCNM1PHL05129QAF.html?clickfrom=w_travel" data-c="旅游" title="香港今年入境游消费或达2381亿港元">香港今年入境游消费或达2381亿港元</a>
       </li>
                                                   
                       <li>
-        <a href="https://www.163.com/dy/article/LCLR7HDP05129QAF.html?clickfrom=w_travel" data-c="旅游" title="粤港澳大湾区海上丝绸之路文物主题游径正式发布">粤港澳大湾区海上丝绸之路文物主题游径正式发布</a>
+        <a href="https://www.163.com/dy/article/LCNLVHK0055040N3.html?clickfrom=w_travel" data-c="旅游" title="上观时评｜“做一天上海人”走红，文旅发展创造的增量价值应惠及社区">上观时评｜“做一天上海人”走红，文旅发展创造的增量价值应惠及社区</a>
       </li>
                                                   
                       <li>
-        <a href="https://www.163.com/dy/article/LCLPKJJV0524ATF0.html?clickfrom=w_travel" data-c="旅游" title="喀什老城：活着的丝路古城，古丝绸之路上屹立两千余年的重镇">喀什老城：活着的丝路古城，古丝绸之路上屹立两千余年的重镇</a>
+        <a href="https://www.163.com/dy/article/LCNL0221055040N3.html?clickfrom=w_travel" data-c="旅游" title="西湖断桥、滕王阁、艾莎公主……哈尔滨冰雪大世界开建！玩法最新“剧透”">西湖断桥、滕王阁、艾莎公主……哈尔滨冰雪大世界开建！玩法最新“剧透”</a>
+      </li>
+                                                  
+                      <li>
+        <a href="https://www.163.com/dy/article/LCN4PCUL0552M20P.html?clickfrom=w_travel" data-c="旅游" title="老街的锅还热着，织金人把三百年过成了家常！">老街的锅还热着，织金人把三百年过成了家常！</a>
       </li>
                                                                                                                                                                                                                                                                                                                                                                         </ul>
   </div>
@@ -3664,7 +3657,7 @@ if (/closetie/.test(window.location.search)) {
   <!-- 社交传播统计 -->
   <script src="https://static.ws.126.net/163/frontend/libs/antanalysis.min.js"></script>
   <script src="https://static.ws.126.net/163/frontend/antnest/NTM-KFGT6I8U-30.js"></script>
-  <!-- 2026-11-26 15:16:46 -->
+  <!-- 2026-11-27 08:14:00 -->
   <!-- 搜索功能 id=netease_search -->
   <script src="https://static.ws.126.net/163/f2e/modules/search2022/search2022.cdbc9331.js" async></script>
   <!-- 底部广告 -->
