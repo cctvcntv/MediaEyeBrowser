@@ -1689,7 +1689,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261127g";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261127h";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -7669,7 +7669,7 @@ void HandlePanelMessage(const std::string& msg) {
         IniSetLine("sens_words", packed);
         RbLoadSensWords();
         Json st = Json::makeObj();
-        st.set("msg", Json::makeStr("敏感词已保存（" + std::to_string(g_sensWords.size()) + " 个）"));
+        st.set("msg", Json::makeStr("关键词已保存（" + std::to_string(g_sensWords.size()) + " 个）"));
         SendPanel("settings", st);
     } else if (cmd == "sens_seed") {
         // 一键补全预置涉军搜索词（幂等：已存在的跳过，不覆盖用户自建词）
@@ -7687,11 +7687,11 @@ void HandlePanelMessage(const std::string& msg) {
         IniSetLine("sens_words", packed);
         IniSetLine("sens_preset_v1", "1");
         Json st = Json::makeObj();
-        st.set("msg", Json::makeStr(added > 0 ? ("已补全涉军搜索词 " + std::to_string(added) + " 个")
-                                             : std::string("预置涉军搜索词已齐全")));
+        st.set("msg", Json::makeStr(added > 0 ? ("已补全涉军关键词 " + std::to_string(added) + " 个")
+                                             : std::string("预置涉军关键词已齐全")));
         st.set("sensWords", Json::makeStr(JoinSensWords()));
         SendPanel("settings", st);
-        ToastMsg(added > 0 ? ("已补全涉军搜索词 " + std::to_string(added) + " 个") : "预置涉军搜索词已齐全");
+        ToastMsg(added > 0 ? ("已补全涉军关键词 " + std::to_string(added) + " 个") : "预置涉军关键词已齐全");
     } else if (cmd == "alert_del") {
         C.delAlert(PN("id"));
         PostMessageW(g_hwnd, WM_APP_ALERT_UPDATE, 0, 0);

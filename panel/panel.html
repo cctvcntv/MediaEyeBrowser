@@ -839,17 +839,18 @@ a.alink:hover{opacity:.85}
   <!-- 系统设置 -->
   <div class="body" id="p-settings">
     <div class="card">
-      <h3><span class="dot" style="background:linear-gradient(135deg,#f43f5e,#fb7185)"></span>敏感词管理
-        <span class="dim" style="font-size:12px">— 点击工具栏鼠标图标时，自动把其中一个词放进剪贴板（轮换使用），便于 Ctrl+V 填入网页输入框</span></h3>
-      <textarea id="sensWords" spellcheck="false" placeholder="多个词用分号分隔，例如：军队;解放军;退役军人;军演;航母"
-        style="margin-top:6px;width:100%;height:132px;font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
+      <h3><span class="dot" style="background:linear-gradient(135deg,#f43f5e,#fb7185)"></span>自动检索关键词管理
+        <span class="dim" style="font-size:12px">— 点击工具栏鼠标图标时，自动把其中一个关键词放进剪贴板（轮换使用），便于 Ctrl+V 填入网页输入框</span></h3>
+      <textarea id="sensWords" rows="1" spellcheck="false" wrap="off"
+        placeholder="多个关键词用分号分隔，例如：军队;解放军;退役军人;军演;航母"
+        style="margin-top:6px;width:100%;height:34px;min-height:34px;line-height:20px;padding:6px 10px;resize:none;overflow-x:auto;overflow-y:hidden;white-space:pre;font-family:ui-monospace,Consolas,monospace;font-size:13px"></textarea>
       <div class="dim" style="font-size:12px;margin-top:6px;line-height:1.7">
         💡 <b>分隔符</b>：分号 <code>;</code>（全角 <code>；</code> 自动识别）；换行、竖线 <code>|</code> 也兼容。<br>
-        💡 这里维护的是<b>复制到剪贴板的搜索词</b>；需要「与/或/非组合匹配 → 命中预警」请到
+        💡 这里维护的是<b>自动检索用的关键词</b>（复制到剪贴板后粘贴到平台搜索框）；需要「与/或/非组合匹配 → 命中预警」请到
         <a href="javascript:void 0" onclick="switchPage('monitor');call('panel_nav',{page:'monitor'})" style="color:var(--acc)">监控设置 · 敏感词库</a>。
       </div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
-        <button type="button" class="sm" id="btnSensSave">保存敏感词</button>
+        <button type="button" class="sm" id="btnSensSave">保存关键词</button>
         <button type="button" class="sm ghost" id="btnSensSeed" title="补全预置涉军搜索词（幂等，不覆盖已有词）">★ 预置涉军关键词</button>
         <span class="dim" id="sensHint" style="font-size:12.5px"></span>
       </div>
