@@ -242,7 +242,8 @@ static const int kHotkeyFocusAddr = 0xC0D1;   // Ctrl+L 聚焦地址栏
 #define ID_STREAM_LIST 6101   // 实时信息流 ListView
 #define ID_AUTOSCROLL_TIMER 8102
 #define ID_PANEL_WD_TIMER 8105
-#define ID_ALERT_BACKUP_TIMER 8108   // 预警自动备份检查（30 分钟一次，内部按 backup_hours 判断到期）      // 面板看门狗（6s ping，20s 无响应则自愈）  // 自动刷屏定时器（500ms tick，按到期时间调度）
+#define ID_ALERT_BACKUP_TIMER 8108
+#define ID_TAB_SLEEP_TIMER    8110   // 标签休眠巡检（60s）   // 预警自动备份检查（30 分钟一次，内部按 backup_hours 判断到期）      // 面板看门狗（6s ping，20s 无响应则自愈）  // 自动刷屏定时器（500ms tick，按到期时间调度）
 #define ID_INGEST_PUSH_TIMER  8109   // 采集成功率推送（防抖 600ms）
 #define ID_ALERT_LIST 6102    // 预警信息 ListView
 #define ID_ALERT_CAP 6092     // 预警区标题
@@ -311,6 +312,7 @@ static bool RbCopySensWord();
 
 // ---------------- 标签管理 ----------------
 struct BrowserTab {
+    bool suspended = false;   // 是否已被 TrySuspend 休眠（后台超时）
     int tabW = 0;
     bool hidden = false;   // 隐形巡检标签：不进标签栏、不进入布局、不抢焦点      // 标签宽度（首次创建时固化）
     int id = 0;
@@ -469,6 +471,8 @@ static void EnsureEnvironment(std::function<void(ICoreWebView2Environment*)> cb)
         }).Get());
 }
 
+static void TabSleepTick();   // 定义在后：标签休眠巡检/唤醒
+
 // 后台标签内存降级：前台标签 Normal、后台标签 Low（浏览器引擎丢弃缓存/换页，降低内存占用）
 static void ApplyTabMemoryLevels() {
     for (int i = 0; i < (int)g_tabs.size(); i++) {
@@ -480,7 +484,60 @@ static void ApplyTabMemoryLevels() {
             ? COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
             : COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW);
     }
+    TabSleepTick();   // 切标签/新标签后立即唤醒被休眠的前台标签（不必等下一次巡检）
 }
+// ---------------- 标签休眠（Chrome Memory Saver 同款思路） ----------------
+// 后台标签超过 tab_sleep_min 分钟未到前台 → TrySuspend 挂起渲染进程；切回前台 → Resume
+class SuspendHandler : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
+                                           ICoreWebView2TrySuspendCompletedHandler> {
+public:
+    int tabId = 0;
+    IFACEMETHODIMP Invoke(HRESULT r, BOOL ok) override {
+        MobileDebug(("tab-sleep: suspend tab=" + std::to_string(tabId) +
+                     " hr=" + std::to_string((int)r) + " ok=" + (ok ? "1" : "0")).c_str());
+        return S_OK;
+    }
+};
+
+static int g_tabSleepMin = 5;        // 后台多久休眠（分钟，ini: tab_sleep_min）
+
+static void TabSleepTick() {
+    static int lastActiveId = -1;
+    static std::map<int, ULONGLONG> lastSeen;      // tabId → 最后一次在前台的时刻(ms)
+    const ULONGLONG now = GetTickCount64();
+    int curId = (g_activeTab >= 0 && g_activeTab < (int)g_tabs.size()) ? g_tabs[g_activeTab].id : -1;
+    if (curId != lastActiveId) {                   // 前台切换：唤醒新前台
+        lastActiveId = curId;
+        lastSeen[curId] = now;
+        for (auto& t : g_tabs) {
+            if (t.id != curId || !t.webview || !t.suspended) continue;
+            ComPtr<ICoreWebView2_3> wv3;
+            if (SUCCEEDED(t.webview->QueryInterface(IID_PPV_ARGS(&wv3))) && SUCCEEDED(wv3->Resume())) {
+                t.suspended = false;
+                MobileDebug(("tab-sleep: resume tab=" + std::to_string(t.id)).c_str());
+            }
+        }
+    } else if (curId >= 0) {
+        lastSeen[curId] = now;
+    }
+    if (g_tabs.size() < 2 || g_tabSleepMin <= 0) return;
+    const ULONGLONG limit = (ULONGLONG)g_tabSleepMin * 60ULL * 1000ULL;
+    for (auto& t : g_tabs) {
+        if (t.id == curId || !t.webview || t.suspended) continue;
+        auto it = lastSeen.find(t.id);
+        if (it == lastSeen.end()) { lastSeen[t.id] = now; continue; }
+        if (now - it->second < limit) continue;
+        ComPtr<ICoreWebView2_3> wv3;
+        if (FAILED(t.webview->QueryInterface(IID_PPV_ARGS(&wv3)))) continue;
+        auto h = Microsoft::WRL::Make<SuspendHandler>();
+        h->tabId = t.id;
+        if (SUCCEEDED(wv3->TrySuspend(h.Get()))) {
+            t.suspended = true;
+            MobileDebug(("tab-sleep: request tab=" + std::to_string(t.id)).c_str());
+        }
+    }
+}
+
 class DocScriptHandler : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
                                               ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler> {
     std::function<void(HRESULT, LPCWSTR)> f;
@@ -2583,9 +2640,11 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             FillRect(dc, &bt, br2);
             DeleteObject(br2);
         }
-        // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现（不用动画残留值判断）
-        bool reallyHot = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
-        if (active || reallyHot)
+        // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现
+        bool tabHot = false;
+        if (HWND ownerTab = GetDlgItem(g_hwnd, ID_TAB_WORKBENCH))
+            tabHot = GetPropW(ownerTab, L"ME_HOT") != nullptr;
+        if (active || tabHot)
             DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, D(4), g_chromeIcon);
         return true;
     }
@@ -2636,7 +2695,13 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             FillRect(dc, &bt, br2);
             DeleteObject(br2);
         }
-        DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);
+        {   // Chrome：✕ 只在激活标签或鼠标真在该标签上时显现
+            bool tabHot2 = false;
+            if (HWND ownerTab2 = GetDlgItem(g_hwnd, 3000 + idx))
+                tabHot2 = GetPropW(ownerTab2, L"ME_HOT") != nullptr;
+            if (active || tabHot2)
+                DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, D(4), g_chromeIcon);
+        }
         return true;
     }
     if (id >= ID_BM_BASE && id < ID_BM_MANAGE) {
@@ -4001,7 +4066,7 @@ static void RefreshBookmarkBar() {
     int shown = 0;
     for (auto& b : bms) {
         int w = bmW(b);
-        if (x + w > rightLimit) { g_bmOverflow.push_back(b.id); continue; }  // 放不下 → 收入">>"菜单
+        if (x + w > rightLimit || shown >= 12) { g_bmOverflow.push_back(b.id); continue; }  // 放不下或超出 12 项 → 收入 ">>" 菜单
         // Chrome 书签按钮：自绘（图标 + 名称），右键菜单
         HWND bm = CW(L"BUTTON", u8to16(b.name).c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                 x, 62, w, 26, g_hwnd, (HMENU)(INT_PTR)(ID_BM_BASE + shown), nullptr, nullptr);
@@ -7676,7 +7741,7 @@ void HandlePanelMessage(const std::string& msg) {
 
 // ---------------- 网页截图 / 保存网页（CDP） ----------------
 // 地址栏胶囊底色（无边框圆角输入框）：父窗自绘底与 Edit 背景必须同色
-static COLORREF AddrPillColor() { return BlendCol(g_chromeActive, g_chromeTextOn, 9); }
+static COLORREF AddrPillColor() { return BlendCol(g_chromeActive, g_chromeTextOn, 7); }   // ≈ #F1F3F4（Chrome 胶囊）
 
 // 应用所在目录（exe 目录 + 尾分隔符）
 static std::wstring AppDir() {
@@ -8677,7 +8742,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_hwnd = hwnd;
         RegisterHotKey(hwnd, kHotkeyAddBm, MOD_CONTROL, 'D');    // Ctrl+D 添加收藏
         RegisterHotKey(hwnd, kHotkeyFocusAddr, MOD_CONTROL, 'L');  // Ctrl+L 聚焦地址栏
-        SetTimer(hwnd, ID_TIP_TIMER, 400, nullptr);  // 悬停提示轮询（常驻，仅浏览模式右栏可见时动作）
+        SetTimer(hwnd, ID_TIP_TIMER, 400, nullptr);
+        {
+            std::string v = IniGetLine("tab_sleep_min");
+            if (!v.empty()) { try { g_tabSleepMin = std::stoi(v); } catch (...) {} }
+            SetTimer(hwnd, ID_TAB_SLEEP_TIMER, 60000, nullptr);   // 标签休眠巡检
+        }  // 悬停提示轮询（常驻，仅浏览模式右栏可见时动作）
         RECT wrc;
         GetClientRect(hwnd, &wrc);
         int rcR = wrc.right;
@@ -9460,6 +9530,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_delayTabId = (int)wp;
         return 0;
     case WM_TIMER:
+        if (wp == ID_TAB_SLEEP_TIMER) { TabSleepTick(); return 0; }
         if (wp == ID_AUTOSCROLL_TIMER) { AutoScrollTick(); return 0; }
         if (wp == ID_MDPLAY_TIMER) { MdPlayTick(); return 0; }
         if (wp == ID_PANEL_WD_TIMER) { PanelWatchdogTick(); return 0; }
