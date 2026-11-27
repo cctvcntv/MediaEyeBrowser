@@ -3183,11 +3183,6 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
             SelectObject(dc, of3);
             return true;
         }
-        if (id == ID_BTN_REC) {
-            RbDrawIcon(dc, r);            // 鼠标图标：与相邻工具栏按钮共用同一底色，不再单独取样
-            SelectObject(dc, of);
-            return true;
-        }
         RECT tr = { r.left + D(3), r.top, r.right - D(3), r.bottom };
         DrawTextW(dc, txt.c_str(), -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         SelectObject(dc, of);
@@ -8841,7 +8836,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     rcR - 200, 42, 34, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_ADDBM, nullptr, nullptr);
             SendMessageW(st, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(st);
-            HWND rcb = CW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND rcb = CW(L"BUTTON", L"🖱", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 160, 42, 30, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_REC, nullptr, nullptr);
             SendMessageW(rcb, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(rcb);
