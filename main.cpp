@@ -2280,6 +2280,19 @@ static void SaveDefaultTabToIni(const std::string& url) {
 
 // 自绘 Chrome 风格标签：上圆角 8px、下直角；激活白底，非激活透明（hover 才显浅灰圆角底）
 static COLORREF BlendCol(COLORREF a, COLORREF b, int pct);  // 前向声明（定义于下方）
+
+// 前景色兜底：与背景对比度不足 3:1 时改用深/浅中性色（WCAG 非文本 ≥3:1）
+static COLORREF ContrastFg(COLORREF bg, COLORREF prefer) {
+    auto lum = [](COLORREF c) {
+        auto f = [](double x) { x /= 255.0; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4); };
+        double r = f((double)(c & 0xFF)), g = f((double)((c >> 8) & 0xFF)), bl = f((double)((c >> 16) & 0xFF));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    double lb = lum(bg), lf = lum(prefer);
+    double hi = lb > lf ? lb : lf, lo = lb > lf ? lf : lb;
+    if ((hi + 0.05) / (lo + 0.05) >= 3.0) return prefer;
+    return lb > 0.45 ? RGB(60, 64, 67) : RGB(232, 234, 237);
+}
 static void DrawChromeTab(HDC dc, const RECT& r, bool active, const std::wstring& text, bool loading = false, HWND hoverSrc = nullptr, Gdiplus::Image* fav = nullptr) {
     int hoverProg = 0;
     if (hoverSrc) {
@@ -2586,6 +2599,14 @@ static void HoverAnimTick() {
             if ((tgt > cur && nxt > tgt) || (tgt < cur && nxt < tgt)) nxt = tgt;
             it->second = nxt;
             InvalidateRect(h, nullptr, FALSE);  // 不擦除背景（WM_DRAWITEM 总是完整 FillRect），避免闪烁
+            {   // 标签 hover 变化时同步重绘它的 ✕ 按钮（否则 ✕ 只在被单独重绘时才出现 = 用户看到"关闭图标隐形"）
+                int id = GetDlgCtrlID(h);
+                if (id >= 3000 && id < 4000) {
+                    if (HWND cl = GetDlgItem(g_hwnd, 4000 + (id - 3000))) InvalidateRect(cl, nullptr, FALSE);
+                } else if (id == ID_TAB_WORKBENCH) {
+                    if (HWND cl = GetDlgItem(g_hwnd, ID_TAB_WB_CLOSE)) InvalidateRect(cl, nullptr, FALSE);
+                }
+            }
             animating = true;
             ++it;
         } else if (cur == 0) {
@@ -2658,7 +2679,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
                 SelectObject(dc, o1); SelectObject(dc, o2);
                 DeleteObject(hb); DeleteObject(hpn);
             }
-            DrawX(dc, ccx, ccy, 4, g_chromeIcon);
+            DrawX(dc, ccx, ccy, 4, ContrastFg(active ? g_chromeActive : g_chromeBar, g_chromeIcon));
         }
         return true;
     }
@@ -2719,7 +2740,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
                 int ccx = (r.left + r.right) / 2, ccy = (r.top + r.bottom) / 2;
                 if (tabHot2) {
                     int rr2 = D(9);
-                    COLORREF hbg = BlendCol(active ? g_chromeActive : g_chromeBar, g_chromeTextOn, 12);
+                    COLORREF hbg = BlendCol(active ? g_chromeActive : g_chromeBar, g_chromeTextOn, 16);
                     HBRUSH hb = CreateSolidBrush(hbg);
                     HPEN hpn = CreatePen(PS_SOLID, 1, hbg);
                     HGDIOBJ o1 = SelectObject(dc, hb), o2 = (HGDIOBJ)SelectObject(dc, hpn);
@@ -2727,7 +2748,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
                     SelectObject(dc, o1); SelectObject(dc, o2);
                     DeleteObject(hb); DeleteObject(hpn);
                 }
-                DrawX(dc, ccx, ccy, 4, g_chromeIcon);
+                DrawX(dc, ccx, ccy, 4, ContrastFg(active ? g_chromeActive : g_chromeBar, g_chromeIcon));   // 保证与底色有 3:1
             }
         }
         return true;
@@ -2784,8 +2805,25 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
         return true;
     }
     if (id == ID_TAB_NEW) {
-        // ＋：紧跟在最后一个标签后
-        DrawPlus(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 6, g_chromeIcon);
+        // ＋：紧跟在最后一个标签后（Chrome：条底色 + hover 圆底）
+        int hp = 0;
+        auto ha = g_hoverAnim.find(ds->hwndItem);
+        if (ha != g_hoverAnim.end()) hp = ha->second;
+        HBRUSH bb = CreateSolidBrush(g_chromeBar);
+        FillRect(dc, &r, bb);
+        DeleteObject(bb);
+        int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (hp > 3) {
+            int rad = D(13);
+            COLORREF hc = BlendCol(g_chromeBar, g_chromeTextOn, 10 * hp / 100);
+            HBRUSH hb = CreateSolidBrush(hc);
+            HPEN hpn = CreatePen(PS_SOLID, 1, hc);
+            HGDIOBJ o1 = SelectObject(dc, hb), o2 = (HGDIOBJ)SelectObject(dc, hpn);
+            Ellipse(dc, cx - rad, cy - rad, cx + rad + 1, cy + rad + 1);
+            SelectObject(dc, o1); SelectObject(dc, o2);
+            DeleteObject(hb); DeleteObject(hpn);
+        }
+        DrawPlus(dc, cx, cy, 6, ContrastFg(g_chromeBar, g_chromeIcon));
         return true;
     }
     if (id == ID_BM_STREAM_EN) {
