@@ -2745,8 +2745,10 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             auto ha = g_hoverAnim.find(ds->hwndItem);
             if (ha != g_hoverAnim.end()) hoverProg = ha->second;
             if (hoverProg > 0) {
-                COLORREF bgb = BlendCol(g_chromeActive, g_chromeTextOn, 7 * hoverProg / 100);
-                HRGN hr = CreateRoundRectRgn(r.left + D(2), r.top + D(3), r.right - D(2), r.bottom - D(3), D(6), D(6));
+                bool pressed = (ds->itemState & ODS_SELECTED) != 0;
+                COLORREF bgb = pressed ? BlendCol(g_chromeActive, g_chromeTextOn, 14)
+                                       : BlendCol(g_chromeActive, g_chromeTextOn, 9 * hoverProg / 100);
+                HRGN hr = CreateRoundRectRgn(r.left + D(3), r.top + D(4), r.right - D(3), r.bottom - D(4), D(8), D(8));
                 HBRUSH bmb = CreateSolidBrush(bgb);
                 FillRgn(dc, hr, bmb);
                 DeleteObject(bmb);
@@ -3360,8 +3362,10 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
 #define WM_APP_TAB_MENU  (WM_APP + 35)  // 右键标签 → Chrome 风格标签菜单（wp=标签索引）
 #define WM_APP_BM_OPEN_NEW (WM_APP + 37) // 收藏中键 → 新标签页打开（wp=控件 id）
 #define WM_APP_BM_FOLDER_DROP (WM_APP + 38) // 文件夹单击 → Chrome 风格下拉（wp=收藏 id）
+#define WM_APP_BM_EMPTY_MENU (WM_APP + 39) // 收藏栏空白处右键（Chrome：添加网页/文件夹/管理器/显示书签栏）
 // 收藏栏拖拽排序状态
 static int  g_dragBmId = 0;        // 被拖 bookmark id（0=无）
+static bool g_bmBarShown = true;   // 书签栏是否显示（Chrome：显示书签栏）
 static int  g_bmClipId = 0;        // 收藏剪贴板（Chrome 剪切/复制/粘贴）
 static bool g_bmClipCut = false;   // 是否为剪切（粘贴后清空）
 static int  g_dragStartX = 0;      // 按下时按钮内 x
@@ -4089,6 +4093,15 @@ public:
 static void RefreshBookmarkBar() {
     // 销毁收藏项/工作台图标（5000-5100）—— 5110/5111 截图保存已移至工具栏行，不属于收藏栏
     std::vector<HWND> toKill;
+    if (!g_bmBarShown) {                 // 隐藏态：清空收藏栏控件，不再布局
+        for (HWND h = GetWindow(g_hwnd, GW_CHILD); h; h = GetWindow(h, GW_HWNDNEXT)) {
+            int id = GetDlgCtrlID(h);
+            if ((id >= ID_BM_BASE && id <= ID_BTN_WORKBENCH && id != ID_BM_STREAM_EN) || id == ID_BM_MORE)
+                toKill.push_back(h);
+        }
+        for (HWND h : toKill) DestroyWindow(h);
+        return;
+    }
     for (HWND h = GetWindow(g_hwnd, GW_CHILD); h; h = GetWindow(h, GW_HWNDNEXT)) {
         int id = GetDlgCtrlID(h);
         // 5092 启用复选框位于右栏面板（非收藏栏）——刷新收藏栏时保留
@@ -4912,7 +4925,7 @@ static void SetLayout() {
     // 收藏栏最右：信息流开关（»/« 信息流）始终贴窗口右缘
     HWND mg = GetDlgItem(g_hwnd, ID_BM_MANAGE);
     if (mg) MW(mg, rc.right - 32, 63, 24, 24, TRUE);   // 圆形信息图标（24x24）
-    const int top = 90;   // 标签栏 30 + 工具栏 30 + 收藏栏 30
+    const int top = g_bmBarShown ? 90 : 60;   // 标签栏 30 + 工具栏 30 (+ 收藏栏 30)
     int w = rc.right - rc.left, h = rc.bottom - top;
 
     const bool isPanel = g_consoleMode != 0;
@@ -7691,6 +7704,11 @@ void HandlePanelMessage(const std::string& msg) {
         st.set("msg", Json::makeStr("预警推送设置已保存" + std::string(g_notifyOn ? "（开启）" : "（关闭）")));
         SendPanel("browse", st);
         PushState();
+    } else if (cmd == "bm_toggle") {
+        g_bmBarShown = !g_bmBarShown;
+        IniSetLine("bm_bar", g_bmBarShown ? "1" : "0");
+        RefreshBookmarkBar(); SetLayout(); InvalidateRect(g_hwnd, nullptr, TRUE);
+        MobileDebug(("bm-bar: shown=" + std::string(g_bmBarShown ? "1" : "0")).c_str());
     } else if (cmd == "bm_manager") {
         ShowBmManager();          // 书签管理器（Chrome 结构）
     } else if (cmd == "bm_export") {
@@ -9876,6 +9894,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         RegisterHotKey(hwnd, kHotkeyFocusAddr, MOD_CONTROL, 'L');  // Ctrl+L 聚焦地址栏
         SetTimer(hwnd, ID_TIP_TIMER, 400, nullptr);
         {
+            { std::string v = IniGetLine("bm_bar"); if (v == "0") g_bmBarShown = false; }
             std::string v = IniGetLine("tab_sleep_min");
             if (!v.empty()) { try { g_tabSleepMin = std::stoi(v); } catch (...) {} }
             SetTimer(hwnd, ID_TAB_SLEEP_TIMER, 60000, nullptr);   // 标签休眠巡检
@@ -10187,14 +10206,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         HBRUSH b = CreateSolidBrush(g_chromeBar);
         FillRect(dc, &tb, b);
         DeleteObject(b);
-        // 工具栏/收藏栏区 36-106：激活标签同色（视觉连通成一片）
-        RECT mid = { 0, D(30), rc.right, D(90) };
+        // 工具栏(+收藏栏)区：激活标签同色（视觉连通成一片）
+        int midBottom = g_bmBarShown ? D(90) : D(60);
+        RECT mid = { 0, D(30), rc.right, midBottom };
         HBRUSH bm = CreateSolidBrush(g_chromeActive);
         FillRect(dc, &mid, bm);
         DeleteObject(bm);
-        // 收藏栏与网页浏览区分隔线（设计 y=89 处 1px，随主题）
+        // 与网页浏览区分隔线（1px，随主题）
         HBRUSH sep0 = CreateSolidBrush(g_themeSep);
-        RECT sr = { 0, D(89), rc.right, D(90) };
+        RECT sr = { 0, midBottom - D(1), rc.right, midBottom };
         FillRect(dc, &sr, sep0);
         DeleteObject(sep0);
         return 1;
@@ -10591,6 +10611,45 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
         if (pt.y < D(30)) { CreateTab(u8to16(platformHomeUrl(AppCore::inst().activePlatform))); SetConsoleMode(false); return 0; }
         break;
+    }
+    case WM_RBUTTONUP: {             // 收藏栏空白处右键 → Chrome 同款菜单
+        POINT pt = { GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+        if (pt.y >= D(60) && pt.y < D(90)) {
+            PostMessageW(hwnd, WM_APP_BM_EMPTY_MENU, 0, 0);
+            return 0;
+        }
+        break;
+    }
+    case WM_APP_BM_EMPTY_MENU: {
+        HMENU m = CreatePopupMenu();
+        AppendMenuW(m, MF_STRING, 1, L"添加网页…");
+        AppendMenuW(m, MF_STRING, 2, L"添加文件夹…");
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(m, MF_STRING, 3, L"打开书签管理器");
+        AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
+        AppendMenuW(m, MF_STRING | (g_bmBarShown ? MF_CHECKED : 0), 4, L"显示书签栏");
+        POINT pt; GetCursorPos(&pt);
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, hwnd, nullptr);
+        DestroyMenu(m);
+        if (r == 1) AddCurrentToBookmarks();
+        else if (r == 2) {
+            BmDlgCtx rf = ShowBmDlg(hwnd, L"添加文件夹", L"新建文件夹", L"", 0);
+            if (rf.ok) {
+                std::wstring nm = TrimWs(rf.name);
+                if (nm.empty()) nm = L"新建文件夹";
+                AppCore::inst().addFolder(u16to8(nm), rf.folderId);
+                RefreshBookmarkBar();
+                PushState();
+            }
+        } else if (r == 3) ShowBmManager();
+        else if (r == 4) {
+            g_bmBarShown = !g_bmBarShown;
+            IniSetLine("bm_bar", g_bmBarShown ? "1" : "0");
+            RefreshBookmarkBar();
+            SetLayout();
+            InvalidateRect(hwnd, nullptr, TRUE);
+        }
+        return 0;
     }
     case WM_MOUSEMOVE: {             // 窗口控制按钮 hover 高亮（Chrome：关闭键红底白叉）
         int old = g_winBtnHover;
