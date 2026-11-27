@@ -2606,6 +2606,8 @@ static void HoverKick(HWND h) {
 }
 
 // WM_DRAWITEM：标签 / × / ＋ / 窗口按钮（最小化/最大化/关闭）
+static COLORREF AddrPillColor();   // 地址栏胶囊底色（定义在后）
+
 static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
     HDC dc = ds->hDC;
     RECT r = ds->rcItem;
@@ -2944,7 +2946,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             DeleteObject(hr);
         }
         int cy = (r.top + r.bottom) / 2;
-        DrawWorkbenchIcon(dc, r.left + D(14), cy, 8, g_chromeAcc, g_chromeActive);  // 精美 dashboard 图标（放大）
+        DrawWorkbenchIcon(dc, r.left + D(14), cy, 8, g_chromeTextOff, g_chromeActive);  // 单色线性图标（与收藏栏统一）
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, g_chromeTextOn);
         HFONT of = (HFONT)SelectObject(dc, GetFontBm());
@@ -3118,6 +3120,41 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
         HFONT f = (HFONT)SendMessageW(ds->hwndItem, WM_GETFONT, 0, 0);  // 按钮自身字体（工具按钮为大图标字体）
         if (!f) f = (HFONT)UiFont();
         HFONT of = (HFONT)SelectObject(dc, f);
+        if (id == ID_BTN_ADDBM) {
+            // Chrome：收藏 ★ 位于地址栏胶囊右端内部，底色与胶囊一致
+            COLORREF pillC = AddrPillColor();
+            HBRUSH pb2 = CreateSolidBrush(pillC);
+            FillRect(dc, &r, pb2);
+            DeleteObject(pb2);
+            int hor2 = 0;
+            auto ha2 = g_hoverAnim.find(ds->hwndItem);
+            if (ha2 != g_hoverAnim.end()) hor2 = ha2->second;
+            int cx2 = (r.left + r.right) / 2, cy2 = (r.top + r.bottom) / 2;
+            if (hor2 > 0) {
+                COLORREF hc = BlendCol(pillC, g_chromeTextOn, 9 * hor2 / 100);
+                HBRUSH hb2 = CreateSolidBrush(hc);
+                HPEN hp2 = CreatePen(PS_SOLID, 1, hc);
+                HGDIOBJ o1 = SelectObject(dc, hb2), o2 = SelectObject(dc, hp2);
+                int rad = D(12);
+                Ellipse(dc, cx2 - rad, cy2 - rad, cx2 + rad + 1, cy2 + rad + 1);
+                SelectObject(dc, o1); SelectObject(dc, o2);
+                DeleteObject(hb2); DeleteObject(hp2);
+            }
+            SetBkMode(dc, TRANSPARENT);
+            SetTextColor(dc, hor2 > 0 ? g_chromeTextOn : g_chromeTextOff);
+            HFONT of3 = (HFONT)SelectObject(dc, GetFontBar());
+            bool starred = false;
+            {
+                const std::wstring cur = (g_activeTab >= 0 && g_activeTab < (int)g_tabs.size()) ? g_tabs[g_activeTab].url : L"";
+                if (!cur.empty()) {
+                    for (auto& bk : AppCore::inst().listBookmarks())
+                        if (!bk.isFolder && u8to16(bk.url) == cur) { starred = true; break; }   // UTF-8 → wstring 比较，避免截断误判
+                }
+            }
+            DrawTextW(dc, starred ? L"★" : L"☆", -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+            SelectObject(dc, of3);
+            return true;
+        }
         if (id == ID_BTN_REC) {
             RbDrawIcon(dc, r);            // 鼠标图标：与相邻工具栏按钮共用同一底色，不再单独取样
             SelectObject(dc, of);
@@ -4834,8 +4871,8 @@ static void SetLayout() {
         if (addrW < 200) addrW = 200;  // 极小窗口保底宽度
         // 内缩进胶囊内（父窗自绘的胶囊边缘得以露出 → 圆角稳定）
         // 胶囊内宽：与父窗绘制的胶囊(152 .. rc.right-132)内缩 8px，避免遮住两端圆弧
-        int pillW = rc.right - D(204) - D(112);   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
-        int ew = pillW - D(16);
+        int pillW = rc.right - D(160) - D(112);   // 右端包住收藏 ★（Chrome：★ 在胶囊内）   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
+        int ew = pillW - D(16) - D(34);           // 让出胶囊内 ★ 的位置
         if (ew < D(60)) ew = D(60);
         MW(g_addrEdit, 112 + 8, 35, ew, 20, TRUE);
         {
@@ -8906,7 +8943,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         // 地址栏无边框圆角胶囊底（Edit 内缩绘制其上，同色 → 视觉即胶囊；不依赖窗口区域）
         {
-            int px = D(112), py = D(32), pw = rc.right - D(204) - D(112), ph = D(26);   // 与 SetLayout 的 pillW 保持一致
+            int px = D(112), py = D(32), pw = rc.right - D(160) - D(112), ph = D(26);   // 与 SetLayout 的 pillW 保持一致
             if (pw > D(80)) {
                 HRGN pill = CreateRoundRectRgn(px, py, px + pw, py + ph, ph, ph);   // 椭圆=高 → 两端半圆
                 HBRUSH pb = CreateSolidBrush(AddrPillColor());
