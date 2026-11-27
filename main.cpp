@@ -2642,12 +2642,24 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             FillRect(dc, &bt, br2);
             DeleteObject(br2);
         }
-        // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现
+        // Chrome：✕ 只在「激活标签」或「鼠标真在该标签上」时显现；hover 带圆形底
         bool tabHot = false;
         if (HWND ownerTab = GetDlgItem(g_hwnd, ID_TAB_WORKBENCH))
             tabHot = GetPropW(ownerTab, L"ME_HOT") != nullptr;
-        if (active || tabHot)
-            DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);   // 注意 DrawX 内部自动 D()
+        if (active || tabHot) {
+            int ccx = (r.left + r.right) / 2, ccy = (r.top + r.bottom) / 2;
+            if (tabHot) {
+                int rr2 = D(9);
+                COLORREF hbg = BlendCol(active ? g_chromeActive : g_chromeBar, g_chromeTextOn, 12);
+                HBRUSH hb = CreateSolidBrush(hbg);
+                HPEN hpn = CreatePen(PS_SOLID, 1, hbg);
+                HGDIOBJ o1 = SelectObject(dc, hb), o2 = (HGDIOBJ)SelectObject(dc, hpn);
+                Ellipse(dc, ccx - rr2, ccy - rr2, ccx + rr2 + 1, ccy + rr2 + 1);
+                SelectObject(dc, o1); SelectObject(dc, o2);
+                DeleteObject(hb); DeleteObject(hpn);
+            }
+            DrawX(dc, ccx, ccy, 4, g_chromeIcon);
+        }
         return true;
     }
     if (id >= 3000 && id < 4000) {
@@ -2689,20 +2701,30 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
                 CombineRgn(frg, frg, fq, RGN_OR);
                 DeleteObject(fq);
             }
-            FillRgn(dc, frg, br);
-            DeleteObject(frg);
             DeleteObject(br);
             HBRUSH br2 = CreateSolidBrush(bg);
             RECT bt = { r.left, r.bottom - D(4), r.right, r.bottom };
             FillRect(dc, &bt, br2);
             DeleteObject(br2);
         }
-        {   // Chrome：✕ 只在激活标签或鼠标真在该标签上时显现
+        {   // Chrome：✕ 只在激活标签或鼠标真在该标签上时显现；hover 时带圆形底
             bool tabHot2 = false;
             if (HWND ownerTab2 = GetDlgItem(g_hwnd, 3000 + idx))
                 tabHot2 = GetPropW(ownerTab2, L"ME_HOT") != nullptr;
-            if (active || tabHot2)
-                DrawX(dc, (r.left + r.right) / 2, (r.top + r.bottom) / 2, 4, g_chromeIcon);   // 注意 DrawX 内部自动 D()
+            if (active || tabHot2) {
+                int ccx = (r.left + r.right) / 2, ccy = (r.top + r.bottom) / 2;
+                if (tabHot2) {
+                    int rr2 = D(9);
+                    COLORREF hbg = BlendCol(active ? g_chromeActive : g_chromeBar, g_chromeTextOn, 12);
+                    HBRUSH hb = CreateSolidBrush(hbg);
+                    HPEN hpn = CreatePen(PS_SOLID, 1, hbg);
+                    HGDIOBJ o1 = SelectObject(dc, hb), o2 = (HGDIOBJ)SelectObject(dc, hpn);
+                    Ellipse(dc, ccx - rr2, ccy - rr2, ccx + rr2 + 1, ccy + rr2 + 1);
+                    SelectObject(dc, o1); SelectObject(dc, o2);
+                    DeleteObject(hb); DeleteObject(hpn);
+                }
+                DrawX(dc, ccx, ccy, 4, g_chromeIcon);
+            }
         }
         return true;
     }
@@ -2946,7 +2968,7 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             DeleteObject(hr);
         }
         int cy = (r.top + r.bottom) / 2;
-        DrawWorkbenchIcon(dc, r.left + D(14), cy, 8, g_chromeTextOff, g_chromeActive);  // 单色线性图标（与收藏栏统一）
+        DrawWorkbenchIcon(dc, r.left + D(14), cy, 8, g_chromeAcc, g_chromeActive);  // 彩色品牌青（用户要求：一眼可辨）
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, g_chromeTextOn);
         HFONT of = (HFONT)SelectObject(dc, GetFontBm());
@@ -3121,10 +3143,16 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
         if (!f) f = (HFONT)UiFont();
         HFONT of = (HFONT)SelectObject(dc, f);
         if (id == ID_BTN_ADDBM) {
-            // Chrome：收藏 ★ 位于地址栏胶囊右端内部，底色与胶囊一致
+            // Chrome：收藏 ★ 位于地址栏胶囊右端内部，底色与胶囊一致（高度也必须是胶囊高度）
             COLORREF pillC = AddrPillColor();
+            HBRUSH wb2 = CreateSolidBrush(g_chromeActive);      // 上下留白与工具栏同色
+            FillRect(dc, &r, wb2);
+            DeleteObject(wb2);
+            // 注意：这里是「按钮自身坐标系」（原点=按钮左上），不是窗口坐标系
+            const int off = D(2);                                    // 按钮 y=30，胶囊 y=32 → 局部偏移 2
+            RECT pr2 = { r.left, r.top + off, r.right, r.top + off + D(26) };
             HBRUSH pb2 = CreateSolidBrush(pillC);
-            FillRect(dc, &r, pb2);
+            FillRect(dc, &pr2, pb2);
             DeleteObject(pb2);
             int hor2 = 0;
             auto ha2 = g_hoverAnim.find(ds->hwndItem);
@@ -8817,15 +8845,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                                     rcR - 160, 42, 30, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_REC, nullptr, nullptr);
             SendMessageW(rcb, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(rcb);
-            HWND sb = CW(L"BUTTON", L"▤", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND sb = CW(L"BUTTON", L"💾", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 124, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_SAVEPAGE, nullptr, nullptr);
             SendMessageW(sb, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(sb);
-            HWND cp = CW(L"BUTTON", L"▣", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND cp = CW(L"BUTTON", L"📷", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 84, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_CAPTURE, nullptr, nullptr);
             SendMessageW(cp, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(cp);
-            HWND dlt = CW(L"BUTTON", L"⇩", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+            HWND dlt = CW(L"BUTTON", L"📥", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                     rcR - 44, 42, 38, 30, hwnd, (HMENU)(INT_PTR)ID_BTN_DOWNLOAD, nullptr, nullptr);
             SendMessageW(dlt, WM_SETFONT, (WPARAM)GetFontBar(), TRUE);
             EnableHover(dlt);
@@ -8975,15 +9003,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 DeleteObject(bg);
                 COLORREF glyph = (hov && i == 2) ? RGB(255, 255, 255) : RGB(32, 33, 36);   // Chrome #202124
                 int cx = (br.left + br.right) / 2, cy = (br.top + br.bottom) / 2;
-                if (i == 0) {  // 最小化 —（Chrome：约 10px 横线、2px 笔画）
-                    HPEN p = CreatePen(PS_SOLID, max(2, D(2)), glyph);
+                if (i == 0) {  // 最小化 —（细线，不加粗）
+                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
                     MoveToEx(dc, cx - D(5), cy, nullptr);
                     LineTo(dc, cx + D(5), cy);
                     SelectObject(dc, op);
                     DeleteObject(p);
                 } else if (i == 1) {  // 最大化 □（最大化时画还原双框）
-                    HPEN p = CreatePen(PS_SOLID, max(2, D(2)), glyph);
+                    HPEN p = CreatePen(PS_SOLID, max(1, D(1)), glyph);
                     HPEN op = (HPEN)SelectObject(dc, p);
                     HBRUSH ob = (HBRUSH)SelectObject(dc, (HBRUSH)GetStockObject(NULL_BRUSH));
                     if (IsZoomed(hwnd)) {   // 还原：Chrome 是前后两个错位小方框
