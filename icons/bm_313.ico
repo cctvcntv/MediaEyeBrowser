@@ -15,7 +15,7 @@
     <meta name="description" content="ModelScope" />
     <meta name="robots" content="index,follow" />
     <link rel="canonical" href="https://www.modelscope.cn/apple-touch-icon.png" />
-    <script nonce="2SV9jZePLCp/bEhEbXiGug==">!function(){var c={"def":"index,follow","rules":[["/my","prefix","noindex,nofollow"],["/search","prefix","noindex,nofollow"],["/login","prefix","noindex,nofollow"],["/register","prefix","noindex,nofollow"],["/error","exact","noindex,nofollow"],["/404","exact","noindex,nofollow"],["/500","exact","noindex,nofollow"],["/nopermission","exact","noindex,nofollow"],["/spotlight/search","exact","noindex,nofollow"]]},m=document.querySelector('meta[name="robots"]');if(!m)return;function v(p){for(var i=0;i<c.rules.length;i++){var r=c.rules[i],x=r[0];if(r[1]=="prefix"?p==x||p.indexOf(x+"/")==0:p==x||p==x+"/")return r[2]}return c.def}function s(){m.setAttribute("content",v(location.pathname))}var h=history;["pushState","replaceState"].forEach(function(k){var o=h[k];if(typeof o!="function")return;h[k]=function(){var r=o.apply(this,arguments);try{s()}catch(e){}return r}});window.addEventListener("popstate",s)}();</script>
+    <script nonce="GB2vo7uPK2gnw3XimmePqg==">!function(){var c={"def":"index,follow","rules":[["/my","prefix","noindex,nofollow"],["/search","prefix","noindex,nofollow"],["/login","prefix","noindex,nofollow"],["/register","prefix","noindex,nofollow"],["/error","exact","noindex,nofollow"],["/404","exact","noindex,nofollow"],["/500","exact","noindex,nofollow"],["/nopermission","exact","noindex,nofollow"],["/spotlight/search","exact","noindex,nofollow"]]},m=document.querySelector('meta[name="robots"]');if(!m)return;function v(p){for(var i=0;i<c.rules.length;i++){var r=c.rules[i],x=r[0];if(r[1]=="prefix"?p==x||p.indexOf(x+"/")==0:p==x||p==x+"/")return r[2]}return c.def}function s(){m.setAttribute("content",v(location.pathname))}var h=history;["pushState","replaceState"].forEach(function(k){var o=h[k];if(typeof o!="function")return;h[k]=function(){var r=o.apply(this,arguments);try{s()}catch(e){}return r}});window.addEventListener("popstate",s)}();</script>
     <meta property="og:title" content="ModelScope" />
     <meta property="og:url" content="https://www.modelscope.cn/apple-touch-icon.png" />
     <meta property="og:image" content="//img.alicdn.com/imgextra/i4/O1CN01fvt4it25rEZU4Gjso_!!6000000007579-2-tps-128-128.png" />
@@ -31,8 +31,8 @@
       rel="stylesheet"
       href="//g.alicdn.com/sail-web/maas/2.13.188/umi.css"
     />
-    <script src="//o.alicdn.com/frontend-lib/common-lib/jquery.min.js" nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
-    <script nonce="2SV9jZePLCp/bEhEbXiGug==">
+    <script src="//o.alicdn.com/frontend-lib/common-lib/jquery.min.js" nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
+    <script nonce="GB2vo7uPK2gnw3XimmePqg==">
       window.routerBase = "/";
       window.publicPath = "//g.alicdn.com/sail-web/maas/2.13.188/";
       window.__detail_data__ = "";
@@ -40,20 +40,20 @@
       window.MODELSCOPE_DEMO_SCHEMA_VERSION = "0.0.2";
       window.MODELSCOPE_WEB_PROXY_URL = ["/register","/reset","/aigc","/civision","/profile/share","/campaign","/oauth/authorize","/oauth/login","/events","/competition","/studios","/spotlight","/posts","/magicube/usage","/organizations","/organization"];
     </script>
-    <script nonce="2SV9jZePLCp/bEhEbXiGug==">
+    <script nonce="GB2vo7uPK2gnw3XimmePqg==">
       //! umi version: 3.5.26
     </script>
     <script
       src="//g.alicdn.com/alilog/mlog/aplus_v2.js"
       id="beacon-aplus"
-      nonce="2SV9jZePLCp/bEhEbXiGug=="
+      nonce="GB2vo7uPK2gnw3XimmePqg=="
     ></script>
-    <script src="//g.alicdn.com/vip/havana-login/0.3.2/js/mini-login-embedder-min.js" crossorigin="anonymous" nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
-    <script src="//o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js" crossorigin="anonymous" async nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
-    <script src="//lang.alicdn.com/mcms/modelscope-fe/0.0.271/modelscope-fe.json" crossorigin="anonymous" nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
+    <script src="//g.alicdn.com/vip/havana-login/0.3.2/js/mini-login-embedder-min.js" crossorigin="anonymous" nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
+    <script src="//o.alicdn.com/captcha-frontend/aliyunCaptcha/AliyunCaptcha.js" crossorigin="anonymous" async nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
+    <script src="//lang.alicdn.com/mcms/modelscope-fe/0.0.271/modelscope-fe.json" crossorigin="anonymous" nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
     <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-K9CSTSKFC5" nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
-    <script nonce="2SV9jZePLCp/bEhEbXiGug==">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-K9CSTSKFC5" nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
+    <script nonce="GB2vo7uPK2gnw3XimmePqg==">
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
@@ -62,6 +62,6 @@
   </head>
   <body>
     <div id="root"></div>
-    <script src="//g.alicdn.com/sail-web/maas/2.13.188/umi.js" crossorigin="anonymous" nonce="2SV9jZePLCp/bEhEbXiGug=="></script>
+    <script src="//g.alicdn.com/sail-web/maas/2.13.188/umi.js" crossorigin="anonymous" nonce="GB2vo7uPK2gnw3XimmePqg=="></script>
   </body>
 </html>
