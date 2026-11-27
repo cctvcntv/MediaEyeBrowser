@@ -8952,6 +8952,13 @@ static HWND g_bmmList = nullptr;
 static HWND g_bmmSearch = nullptr;
 static HWND g_bmmCrumb = nullptr;
 static HWND g_bmmMore = nullptr;
+static int  g_bmmHotRow = -1;         // hover 行（Chrome：行尾浮出 ⋮）
+static int  g_bmmDragRow = -1;        // 拖动源行
+static POINT g_bmmDragStart{};
+static bool g_bmmDragging = false;
+static WNDPROC g_bmmListOrig = nullptr;
+static LRESULT CALLBACK BmmListProc(HWND h, UINT m, WPARAM w, LPARAM l);
+static void BmmListMenu(int row);   // 定义在后
 static int  g_bmmFolder = 0;            // 当前文件夹 id（0 = 书签栏根）
 static std::wstring g_bmmQuery;         // 搜索词（非空 = 全库搜索）
 
@@ -9095,6 +9102,86 @@ static bool BmmRowBookmark(int row, Bookmark& out) {
     return false;
 }
 
+// 行尾 ⋮ 的点击区（Chrome：行右侧 40px 内）
+static bool BmmHitMore(HWND h, int x) {
+    RECT rc; GetClientRect(h, &rc);
+    return x >= rc.right - D(44);
+}
+
+static LRESULT CALLBACK BmmListProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    switch (m) {
+    case WM_MOUSEMOVE: {
+        if (g_bmmDragRow >= 0 && (w & MK_LBUTTON) && !g_bmmDragging) {
+            int dy = GET_Y_LPARAM(l) - g_bmmDragStart.y;
+            if (abs(dy) > D(6)) { g_bmmDragging = true; SetCursor(LoadCursorW(nullptr, IDC_SIZENS)); }
+        }
+        if (!g_bmmDragging) {
+            LVHITTESTINFO ht = {};
+            ht.pt.x = GET_X_LPARAM(l); ht.pt.y = GET_Y_LPARAM(l);
+            int row = (int)SendMessageW(h, LVM_HITTEST, 0, (LPARAM)&ht);
+            if (row != g_bmmHotRow) { g_bmmHotRow = row; InvalidateRect(h, nullptr, FALSE); }
+            TRACKMOUSEEVENT tme = { sizeof(tme), TME_LEAVE, h, 0 };
+            TrackMouseEvent(&tme);
+        }
+        break;
+    }
+    case WM_MOUSELEAVE:
+        if (g_bmmHotRow != -1) { g_bmmHotRow = -1; InvalidateRect(h, nullptr, FALSE); }
+        break;
+    case WM_PAINT: {
+        LRESULT r = g_bmmListOrig ? CallWindowProcW(g_bmmListOrig, h, m, w, l) : DefWindowProcW(h, m, w, l);
+        if (g_bmmHotRow >= 0) {
+            RECT ir = {}; ir.left = LVIR_BOUNDS;
+            if (SendMessageW(h, LVM_GETITEMRECT, (WPARAM)g_bmmHotRow, (LPARAM)&ir)) {
+                RECT rc; GetClientRect(h, &rc);
+                RECT mr = { rc.right - D(40), ir.top, rc.right - D(8), ir.bottom };
+                HDC dc = GetDC(h);
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, g_chromeTextOff);
+                HFONT of = (HFONT)SelectObject(dc, GetFontAddr());
+                DrawTextW(dc, L"⋮", -1, &mr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+                SelectObject(dc, of);
+                ReleaseDC(h, dc);
+            }
+        }
+        return r;
+    }
+    case WM_LBUTTONDOWN: {
+        LVHITTESTINFO ht = {};
+        ht.pt.x = GET_X_LPARAM(l); ht.pt.y = GET_Y_LPARAM(l);
+        int row = (int)SendMessageW(h, LVM_HITTEST, 0, (LPARAM)&ht);
+        if (row >= 0 && BmmHitMore(h, ht.pt.x)) {          // 点行尾 ⋮ → 该行菜单
+            SendMessageW(h, LVM_SETITEMSTATE, (WPARAM)-1, 0);
+            LVITEMW si = {}; si.mask = LVIF_STATE; si.state = LVIS_SELECTED | LVIS_FOCUSED; si.stateMask = si.state;
+            si.iItem = row; SendMessageW(h, LVM_SETITEMSTATE, row, (LPARAM)&si);
+            BmmListMenu(row);
+            return 0;
+        }
+        if (row >= 0) { g_bmmDragRow = row; g_bmmDragStart.x = ht.pt.x; g_bmmDragStart.y = ht.pt.y; g_bmmDragging = false; }
+        break;
+    }
+    case WM_LBUTTONUP: {
+        int from = g_bmmDragRow; bool dragged = g_bmmDragging;
+        g_bmmDragRow = -1; g_bmmDragging = false;
+        if (dragged && from >= 0) {
+            LVHITTESTINFO ht = {};
+            ht.pt.x = GET_X_LPARAM(l); ht.pt.y = GET_Y_LPARAM(l);
+            int to = (int)SendMessageW(h, LVM_HITTEST, 0, (LPARAM)&ht);
+            if (to >= 0 && to != from) {
+                Bookmark a, b2;
+                if (BmmRowBookmark(from, a) && BmmRowBookmark(to, b2)) {
+                    AppCore::inst().moveBookmark(a.id, b2.sort, b2.parentId);   // 落到目标位置
+                    BmmFillTree(); BmmFillList(); RefreshBookmarkBar(); PushState();
+                }
+            }
+            return 0;
+        }
+        break;
+    }
+    }
+    return g_bmmListOrig ? CallWindowProcW(g_bmmListOrig, h, m, w, l) : DefWindowProcW(h, m, w, l);
+}
+
 static void BmmOpenSelected() {
     int row = (int)SendMessageW(g_bmmList, LVM_GETNEXTITEM, (WPARAM)-1, LVNI_SELECTED);
     Bookmark b;
@@ -9220,6 +9307,9 @@ static LRESULT CALLBACK BmmProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             SendMessageW(g_bmmList, LVM_INSERTCOLUMNW, 0, (LPARAM)&c1);
             LVCOLUMNW c2 = {}; c2.mask = LVCF_TEXT | LVCF_WIDTH; c2.pszText = (LPWSTR)L"网址"; c2.cx = D(620);
             SendMessageW(g_bmmList, LVM_INSERTCOLUMNW, 1, (LPARAM)&c2);
+        }
+        if (g_bmmList && !g_bmmListOrig) {
+            g_bmmListOrig = (WNDPROC)SetWindowLongPtrW(g_bmmList, GWLP_WNDPROC, (LONG_PTR)BmmListProc);
         }
         BmmFillTree();
         BmmFillList();
