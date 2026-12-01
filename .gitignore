@@ -48,3 +48,11 @@ tests/factory/_panel_probe.html
 tests/factory/_panel_check.js
 _dev/chk/
 tests/factory/_panel_check.js
+
+# 发布打包产物（由 _dist/build_release.py 生成，不入库）
+_dist/stage/
+_dist/out/
+_dist/install_*.log
+tools/MouseDash/dist/
+tools/MouseDash/build/
+tools/MouseDash/*.spec

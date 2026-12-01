@@ -1,0 +1,35 @@
+feat(p236): Windows 安装包构建链（Inno Setup）+ 发布版依赖修复
+
+## 新增：一键出安装包
+`python _dist/build_release.py`（先用 build.bat 编主程序）→
+`_dist/out/MediaEyeBrowser-Setup-<ver>.exe`（当前 1.1.0，33.8 MB）
+
+流程：清理重建 `_dist/stage`（= 安装后目录布局）→ 铺主程序/面板/鼠标大师打包版/文档/默认配置
+→ 调 Inno Setup（`_dist/build_installer.iss`）编译 → 打印体积与 SHA256。
+
+## 安装包特性
+- 按用户安装到 `{autopf}\MediaEyeBrowser`（= %LOCALAPPDATA%\Programs，无需管理员；
+  安装目录可写，数据库/日志/WebView2 数据都在程序目录内，符合原程序的数据布局假设）
+- 开始菜单 + 桌面快捷方式（可选）+ 标准卸载项（卸载保留 mediaeye.db 与 mediaeye.ini，避免误删数据）
+- `mediaeye.ini` 出厂默认值：`onlyifdoesntexist` —— 升级不覆盖用户配置；不再写 kw/sens 预置标记，
+  保证全新机器首次启动自动播种涉军敏感词库（实测 248 条）与涉军检索关键词
+- WebView2 离线引导器随包携带（`_redist\`），缺运行库时后台静默安装；已有则跳过
+
+## 打包过程中修掉的 4 个真问题
+1. `WebView2Loader.dll` 未随包 → 装完双击无反应、进程秒退（开发目录里有该 DLL，故本地永不复现）
+2. WebView2 检测只查 `EdgeUpdate\Clients\{F3017226…}` 注册表键 → 本机 WebView2 随 Edge/系统更新安装，
+   该键不存在，检测恒 False；补文件系统兜底（扫 `…\EdgeWebView\Application\*\msedgewebview2.exe`）
+3. 检测函数路径拼接丢分隔符（`Base + '' + Name`）→ 同样恒 False，已修
+4. 引导器 `waituntilterminated` 联网安装把安装流程卡住 6.6 分钟 → 改 `nowait runhidden`，安装降到 3 秒
+
+## main.cpp
+- `RbLaunchHelper()` 三级回退：`tools\MouseDash\MouseDash.exe`（发布版，PyInstaller 免 Python）
+  → `tools\MouseDash\dist\MouseDash\MouseDash.exe`（开发构建）→ `.venv\pythonw.exe main.py`（开发态）
+
+## 验证证据（全新安装目录实测）
+- 静默安装 `rc=0 / 3 秒`；卸载 `rc=0`
+- 首启：主窗口可见 3840×2300、`mediaeye.db`/`webview2-data`/`mobile_debug.log` 自动创建、
+  敏感词库播种 248 条（Lv1 6 / Lv2 11 / Lv3 80 / Lv4 100 / Lv5 51）、`kw_preset_v2=1`
+- 安装包体积 33.8 MB，SHA256 b95a76b9…d17e9ec
+- 已知限制：未做代码签名（SmartScreen 会提示未知发布者）；「缺运行库→引导器静默安装」分支
+  因本机已装 WebView2，仅做了逻辑修正与检测验证，未在无 WebView2 的空机演练

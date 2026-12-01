@@ -8875,13 +8875,27 @@ static void RbLaunchHelper() {
         if (k != std::wstring::npos) dir = dir.substr(0, k);
         const wchar_t sep = (wchar_t)92;
         std::wstring home = dir + sep + L"tools" + sep + L"MouseDash";
-        std::wstring py = home + sep + L".venv" + sep + L"Scripts" + sep + L"pythonw.exe";
         const wchar_t qt = (wchar_t)34;
-        std::wstring cmd = std::wstring(1, qt) + py + std::wstring(1, qt) + L" " + std::wstring(1, qt) + home + sep + L"main.py" + std::wstring(1, qt);
+        // 发布版优先：PyInstaller 打包入口 tools\MouseDash\MouseDash.exe（安装包内无 .venv）
+        // 开发版回退：tools\MouseDash\dist\MouseDash\MouseDash.exe，再退 .venv\pythonw.exe main.py
+        std::wstring exePack = home + sep + L"MouseDash.exe";
+        std::wstring exeDist = home + sep + L"dist" + sep + L"MouseDash" + sep + L"MouseDash.exe";
+        std::wstring py = home + sep + L".venv" + sep + L"Scripts" + sep + L"pythonw.exe";
+        std::wstring app, cmd, workDir;
+        if (GetFileAttributesW(exePack.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            app = exePack; workDir = home;
+            cmd = std::wstring(1, qt) + exePack + std::wstring(1, qt);
+        } else if (GetFileAttributesW(exeDist.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            app = exeDist; workDir = home + sep + L"dist" + sep + L"MouseDash";
+            cmd = std::wstring(1, qt) + exeDist + std::wstring(1, qt);
+        } else {
+            app = py; workDir = home;
+            cmd = std::wstring(1, qt) + py + std::wstring(1, qt) + L" " + std::wstring(1, qt) + home + sep + L"main.py" + std::wstring(1, qt);
+        }
         STARTUPINFOW si = { sizeof(si) };
         PROCESS_INFORMATION pi = {};
-        if (CreateProcessW(py.c_str(), &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-                           nullptr, home.c_str(), &si, &pi)) {
+        if (CreateProcessW(app.c_str(), &cmd[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+                           nullptr, workDir.c_str(), &si, &pi)) {
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
             MobileDebug("helper: launched");
