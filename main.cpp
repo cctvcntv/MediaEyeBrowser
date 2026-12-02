@@ -3738,7 +3738,7 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
 #define WM_APP_TAB_MENU  (WM_APP + 35)  // 右键标签 → Chrome 风格标签菜单（wp=标签索引）
 #define WM_APP_BM_OPEN_NEW (WM_APP + 37) // 收藏中键 → 新标签页打开（wp=控件 id）
 #define WM_APP_BM_FOLDER_DROP (WM_APP + 38) // 文件夹单击 → Chrome 风格下拉（wp=收藏 id）
-#define WM_APP_BM_EMPTY_MENU (WM_APP + 39) // 收藏栏空白处右键（Chrome：添加网页/文件夹/管理器/显示书签栏）
+#define WM_APP_BM_EMPTY_MENU (WM_APP + 39) // 收藏栏空白处右键（添加书签/文件夹/管理器/显示书签栏）
 // 收藏栏拖拽排序状态
 static int  g_dragBmId = 0;        // 被拖 bookmark id（0=无）
 static bool g_bmBarShown = true;   // 书签栏是否显示（Chrome：显示书签栏）
@@ -10880,7 +10880,7 @@ static void BmmListMenu(int row) {
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(m, MF_STRING, 130, L"删除");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 140, L"添加网页…");
+        AppendMenuW(m, MF_STRING, 140, L"添加书签");
         AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
     } else if (ok && b.isFolder) {
         AppendMenuW(m, MF_STRING, 160, L"打开全部书签");
@@ -10892,10 +10892,10 @@ static void BmmListMenu(int row) {
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(m, MF_STRING, 130, L"删除");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 140, L"添加网页…");
+        AppendMenuW(m, MF_STRING, 140, L"添加书签");
         AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
     } else {
-        AppendMenuW(m, MF_STRING, 140, L"添加网页…");
+        AppendMenuW(m, MF_STRING, 140, L"添加书签");
         AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
     }
     POINT pt;
@@ -11714,7 +11714,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendOwned(m, 21, L"添加网页…");
+            AppendOwned(m, 21, L"添加书签");
             AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 14, L"打开我的收藏");
@@ -11731,7 +11731,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendOwned(m, 21, L"添加网页…");
+            AppendOwned(m, 21, L"添加书签");
             AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 14, L"打开我的收藏");
@@ -11789,7 +11789,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
         } else if (r == 14) {                                   // 打开我的收藏（工作台栏目）
             OpenPanelCollect();
-        } else if (r == 21) {                                   // 添加网页…：直接走当前页收藏对话框
+        } else if (r == 21) {                                   // 添加书签：直接走当前页收藏对话框
             AddCurrentToBookmarks();
         } else if (r == 13) {                                   // 添加文件夹
             BmDlgCtx rf = ShowBmDlg(g_hwnd, L"添加文件夹", L"新建文件夹", L"", b.isFolder ? b.id : b.parentId);
@@ -11950,7 +11950,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_APP_BM_EMPTY_MENU: {
         HMENU m = CreatePopupMenu();
-        AppendOwned(m, 1, L"添加网页…");
+        AppendOwned(m, 1, L"添加书签");
         AppendOwned(m, 2, L"添加文件夹…");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendOwned(m, 3, L"打开书签管理器");
