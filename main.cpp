@@ -2647,6 +2647,31 @@ static void HoverKick(HWND h) {
 // WM_DRAWITEM：标签 / × / ＋ / 窗口按钮（最小化/最大化/关闭）
 static COLORREF AddrPillColor();   // 地址栏胶囊底色（定义在后）
 
+// 自绘块的双缓冲：全部画进内存 DC，最后一次性 BitBlt（避免逐元素绘制被采到中间态 → 闪）
+struct ChromeBuf {
+    HDC target = nullptr, mem = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ oldBmp = nullptr;
+    RECT r = {};
+    void begin(HDC t, const RECT& rc) {
+        target = t; r = rc;
+        mem = CreateCompatibleDC(t);
+        bmp = CreateCompatibleBitmap(t, rc.right - rc.left, rc.bottom - rc.top);
+        oldBmp = SelectObject(mem, bmp);
+        // 视口原点平移：让内部代码继续用「控件坐标」绘制
+        SetViewportOrgEx(mem, -rc.left, -rc.top, nullptr);
+    }
+    void end() {
+        if (!mem) return;
+        SetViewportOrgEx(mem, 0, 0, nullptr);
+        BitBlt(target, r.left, r.top, r.right - r.left, r.bottom - r.top, mem, 0, 0, SRCCOPY);
+        SelectObject(mem, oldBmp);
+        DeleteObject(bmp);
+        DeleteDC(mem);
+        mem = nullptr;
+    }
+};
+
 static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
     HDC dc = ds->hDC;
     RECT r = ds->rcItem;
@@ -2776,6 +2801,15 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
     }
     if (id >= ID_BM_BASE && id < ID_BM_MANAGE) {
         // 收藏项（Chrome 书签样式）：favicon/文件夹矢量图标 + 名称（紧凑 12px）
+        // 整块双缓冲：hover 渐变逐帧重绘时不会闪（内存 DC 画完再一次性 BitBlt）
+        ChromeBuf cbuf;
+        cbuf.begin(dc, r);
+        HDC dcReal = dc;
+        dc = cbuf.mem;
+        struct BufFlush {   // 作用域退出时天然刷屏（含提前 return 的分支）
+            ChromeBuf* b; HDC t; RECT r;
+            ~BufFlush() { if (b->mem) { b->target = t; b->r = r; b->end(); } }
+        } flush{ &cbuf, dcReal, r };
         int idx = id - ID_BM_BASE;
         auto all = AppCore::inst().listBookmarks();
         std::vector<Bookmark> bms;  // 根级过滤（与 RefreshBookmarkBar 一致）
