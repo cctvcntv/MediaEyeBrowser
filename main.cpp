@@ -3301,6 +3301,7 @@ struct BmDlgCtx {
     HWND edFolder = nullptr;
     bool ok = false;
     std::wstring name, url;
+    bool folderMode = false;   // true=文件夹模式（不显示网址行）
     int folderId = 0;  // 选择的父文件夹（0=根"收藏夹"）
 };
 static BmDlgCtx g_bmDlg;
@@ -3310,21 +3311,26 @@ static LRESULT CALLBACK BmDlgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_CREATE: {
         HFONT f = GetFontBar();
-        HWND ln = CW(L"STATIC", L"名称：", WS_CHILD | WS_VISIBLE, 16, 22, 58, 22, h, (HMENU)200, nullptr, nullptr);
+        HWND ln = CW(L"STATIC", L"名称：", WS_CHILD | WS_VISIBLE, 16, 22, 72, 22, h, (HMENU)200, nullptr, nullptr);
         SendMessageW(ln, WM_SETFONT, (WPARAM)f, TRUE);
         g_bmDlg.edName = CW(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL,
                                        84, 19, 304, 25, h, (HMENU)201, nullptr, nullptr);
         SendMessageW(g_bmDlg.edName, WM_SETFONT, (WPARAM)f, TRUE);
-        HWND lu = CW(L"STATIC", L"网址：", WS_CHILD | WS_VISIBLE, 16, 62, 58, 22, h, (HMENU)202, nullptr, nullptr);
-        SendMessageW(lu, WM_SETFONT, (WPARAM)f, TRUE);
-        g_bmDlg.edUrl = CW(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL,
-                                      84, 59, 304, 25, h, (HMENU)203, nullptr, nullptr);
-        SendMessageW(g_bmDlg.edUrl, WM_SETFONT, (WPARAM)f, TRUE);
+        // 文件夹模式下不创建「网址」行（文件夹没有网址）
+        const bool fm = g_bmDlg.folderMode;
+        const int yFolder = fm ? 62 : 100;     // 文件夹行的 y
+        if (!fm) {
+            HWND lu = CW(L"STATIC", L"网址：", WS_CHILD | WS_VISIBLE, 16, 62, 72, 22, h, (HMENU)202, nullptr, nullptr);
+            SendMessageW(lu, WM_SETFONT, (WPARAM)f, TRUE);
+            g_bmDlg.edUrl = CW(L"EDIT", L"", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_TABSTOP | ES_AUTOHSCROLL,
+                                          84, 59, 304, 25, h, (HMENU)203, nullptr, nullptr);
+            SendMessageW(g_bmDlg.edUrl, WM_SETFONT, (WPARAM)f, TRUE);
+        }
         // 文件夹：下拉选择父文件夹（0 = 根"收藏夹"）
-        HWND lf = CW(L"STATIC", L"文件夹：", WS_CHILD | WS_VISIBLE, 16, 100, 58, 22, h, (HMENU)204, nullptr, nullptr);
+        HWND lf = CW(L"STATIC", L"文件夹：", WS_CHILD | WS_VISIBLE, 16, yFolder, 72, 22, h, (HMENU)204, nullptr, nullptr);
         SendMessageW(lf, WM_SETFONT, (WPARAM)f, TRUE);
         g_bmDlg.edFolder = CW(L"COMBOBOX", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | CBS_DROPDOWNLIST | WS_VSCROLL,
-                                         84, 97, 304, 160, h, (HMENU)205, nullptr, nullptr);
+                                         84, yFolder - 3, 304, 160, h, (HMENU)205, nullptr, nullptr);
         SendMessageW(g_bmDlg.edFolder, WM_SETFONT, (WPARAM)f, TRUE);
         int sel = 0;
         for (int i = 0; i < (int)g_bmFolders.size(); i++) {
@@ -3333,14 +3339,15 @@ static LRESULT CALLBACK BmDlgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (g_bmFolders[i].first == g_bmDlg.folderId) sel = i;
         }
         SendMessageW(g_bmDlg.edFolder, CB_SETCURSEL, (WPARAM)sel, 0);
+        const int yBtn = fm ? 104 : 148;       // 按钮行随模式上移，布局统一
         HWND ok = CW(L"BUTTON", L"确定", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
-                                190, 148, 88, 30, h, (HMENU)IDOK, nullptr, nullptr);
+                                190, yBtn, 88, 30, h, (HMENU)IDOK, nullptr, nullptr);
         HWND cancel = CW(L"BUTTON", L"取消", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
-                                    288, 148, 88, 30, h, (HMENU)IDCANCEL, nullptr, nullptr);
+                                    288, yBtn, 88, 30, h, (HMENU)IDCANCEL, nullptr, nullptr);
         SendMessageW(ok, WM_SETFONT, (WPARAM)f, TRUE);
         SendMessageW(cancel, WM_SETFONT, (WPARAM)f, TRUE);
         SetWindowTextW(g_bmDlg.edName, g_bmDlg.name.c_str());
-        SetWindowTextW(g_bmDlg.edUrl, g_bmDlg.url.c_str());
+        if (g_bmDlg.edUrl) SetWindowTextW(g_bmDlg.edUrl, g_bmDlg.url.c_str());
         SendMessageW(g_bmDlg.edName, EM_SETSEL, 0, -1);
         SetFocus(g_bmDlg.edName);
         return 0;
@@ -3349,11 +3356,9 @@ static LRESULT CALLBACK BmDlgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (LOWORD(w) == IDOK) {
             wchar_t nb[2048] = {}, ub[2048] = {};
             GetWindowTextW(g_bmDlg.edName, nb, 2048);
-            GetWindowTextW(g_bmDlg.edUrl, ub, 2048);
+            if (g_bmDlg.edUrl) GetWindowTextW(g_bmDlg.edUrl, ub, 2048);
             std::wstring nm = TrimWs(nb), ur = TrimWs(ub);
-            wchar_t tb[64] = {};
-            GetWindowTextW(h, tb, 64);
-            bool isFolderDlg = (wcsstr(tb, L"文件夹") != nullptr);
+            bool isFolderDlg = g_bmDlg.folderMode;   // 用模式而不是标题猜（标题一变就误判）
             if (nm.empty()) {                       // 名称必填（避免无名条目）
                 ToastMsg(isFolderDlg ? "请输入文件夹名称" : "请输入名称");
                 SetFocus(g_bmDlg.edName);
@@ -3393,6 +3398,8 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
     g_bmDlg.name = name;
     g_bmDlg.url = url;
     g_bmDlg.folderId = curFolderId;
+    // 模式统一：标题含「文件夹」= 文件夹模式（无网址行）——所有调用点自动生效
+    g_bmDlg.folderMode = (title.find(L"文件夹") != std::wstring::npos);
     // 收集文件夹下拉项（根 + 全部子文件夹，缩进显示层级）
     g_bmFolders.clear();
     g_bmFolders.push_back({ 0, L"收藏夹（根）" });
@@ -3419,7 +3426,8 @@ static BmDlgCtx ShowBmDlg(HWND parent, const std::wstring& title, const std::wst
         RegisterClassW(&wc);
         registered = true;
     }
-    const int DW = 406, DH = 250;  // 设计像素
+    const int DW = 406;
+    const int DH = g_bmDlg.folderMode ? 208 : 250;   // 文件夹模式少一行网址 → 窗口更矮
     const int dw = D(DW), dh = D(DH);   // 物理尺寸（对话框真实大小）
     HWND d = CreateWindowExW(WS_EX_DLGMODALFRAME, L"MEBmDlgClass", title.c_str(),
                              WS_POPUP | WS_CAPTION | WS_SYSMENU,
@@ -11439,7 +11447,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendOwned(m, 6, L"添加网页…");
+            AppendOwned(m, 21, L"添加网页…");
             AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 14, L"打开我的收藏");
@@ -11456,7 +11464,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendOwned(m, 6, L"添加网页…");
+            AppendOwned(m, 21, L"添加网页…");
             AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
             AppendOwned(m, 14, L"打开我的收藏");
@@ -11514,6 +11522,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
         } else if (r == 14) {                                   // 打开我的收藏（工作台栏目）
             OpenPanelCollect();
+        } else if (r == 21) {                                   // 添加网页…：直接走当前页收藏对话框
+            AddCurrentToBookmarks();
         } else if (r == 13) {                                   // 添加文件夹
             BmDlgCtx rf = ShowBmDlg(g_hwnd, L"添加文件夹", L"新建文件夹", L"", b.isFolder ? b.id : b.parentId);
             if (rf.ok) {
