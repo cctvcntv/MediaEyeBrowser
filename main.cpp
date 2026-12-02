@@ -4348,6 +4348,20 @@ static void BuildBmMenu(HMENU parent, int folderId) {
         }
     }
 }
+// 打开工作台并切到「我的收藏」栏目
+static void OpenPanelCollect() {
+    SetConsoleMode(true);
+    if (!g_panelWebview) return;
+    const wchar_t* js =
+        L"(function(){var t='\u6211\u7684\u6536\u85cf';"
+        L"var all=document.querySelectorAll('*');"
+        L"for(var i=0;i<all.length;i++){var el=all[i];"
+        L"if(el.children.length===0&&(el.textContent||'').trim()===t){"
+        L"var p=el;for(var k=0;k<3&&p;k++){p.click();p=p.parentElement;}return 'ok';}}"
+        L"return 'nf';})()";
+    g_panelWebview->ExecuteScript(js, nullptr);
+    MobileDebug("panel: goto collect");
+}
 static void OpenBmById(int bid) {
     auto all = AppCore::inst().listBookmarks();
     for (auto& b : all) if (b.id == bid) {
@@ -4364,7 +4378,7 @@ static void OpenFolderMenu(int folderId) {
     if (GetMenuItemCount(m) == 0) { DestroyMenu(m); return; }
     POINT pt; GetCursorPos(&pt);
     SetForegroundWindow(g_hwnd);
-    int r = MeMenuRunFrom(m, pt);
+    int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     if (r >= BM_MENU_ID) OpenBmById(r - BM_MENU_ID);
 }
@@ -4388,7 +4402,7 @@ static void OpenOverflowMenu() {
     if (GetMenuItemCount(m) == 0) { DestroyMenu(m); return; }
     POINT pt; GetCursorPos(&pt);
     SetForegroundWindow(g_hwnd);
-    int r = MeMenuRunFrom(m, pt);   // 自绘右键菜单（圆角卡片 + hover 药丸）
+    int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     if (r >= BM_MENU_ID) OpenBmById(r - BM_MENU_ID);
 }
@@ -7571,10 +7585,41 @@ static int MeMenuRun(std::vector<MeMenuItem> items, POINT pt) {
     UpdateWindow(g_meWnd);
     SetCapture(g_meWnd);
     SetFocus(g_meWnd);
-    MSG msg;
-    while (!g_meDone && GetMessageW(&msg, nullptr, 0, 0)) {
-        TranslateMessage(&msg);
-        DispatchMessageW(&msg);
+    // ---- 轮询驱动：不依赖捕获/消息路由（曾出现「菜单弹出但点不中」）----
+    bool prevDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    while (!g_meDone) {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) { g_meResult = 0; g_meDone = true; break; }
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        if (g_meDone) break;
+        if (GetAsyncKeyState(VK_ESCAPE) & 0x8000) { g_meResult = 0; break; }
+        POINT cp; GetCursorPos(&cp);
+        RECT wr; GetWindowRect(g_meWnd, &wr);
+        bool inside = (cp.x >= wr.left && cp.x < wr.right && cp.y >= wr.top && cp.y < wr.bottom);
+        int idx = -1;
+        if (inside) {
+            int yy = cp.y - wr.top, cur = D(MEMENU_PAD);
+            for (int i = 0; i < (int)g_meItems.size(); i++) {
+                int hh = g_meItems[i].sep ? D(9) : D(MEMENU_ROWH);
+                if (yy >= cur && yy < cur + hh) {
+                    if (!g_meItems[i].sep && g_meItems[i].enabled) idx = i;
+                    break;
+                }
+                cur += hh;
+            }
+        }
+        if (idx != g_meHot) { g_meHot = idx; InvalidateRect(g_meWnd, nullptr, FALSE); }
+        bool down = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+        if (down && !prevDown && !inside) { g_meResult = 0; break; }      // 按在外侧 → 取消
+        if (!down && prevDown) {                                          // 抬起 → 命中判定
+            g_meResult = (inside && idx >= 0) ? g_meItems[idx].id : 0;
+            break;
+        }
+        prevDown = down;
+        Sleep(8);
     }
     if (GetCapture() == g_meWnd) ReleaseCapture();
     DestroyWindow(g_meWnd);
@@ -7877,21 +7922,19 @@ static LRESULT CALLBACK BmPopProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             AppendMenuW(m, MF_STRING, 7, L"在此文件夹新建子文件夹…");
         }
         g_bmPopMenuOpen = true;            // 菜单期间保持弹窗存活
-        int cmd = MeMenuRunFrom(m, pt);    // 自绘右键菜单（圆角卡片 + hover 药丸）
+        int cmd = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         g_bmPopMenuOpen = false;
         DestroyMenu(m);
         if (cmd != 0) BmPopHide();   // 取消（Esc/点空白）时保留弹窗；真选了项才关闭
         if (cmd == 1) {
             OpenBmById(b.id);
-        } else if (cmd == 2) {
+        } else if (cmd == 2) {                     // 在新标签页中打开（复用 OpenBmById 已验证路径）
             if (b.isFolder) {
                 auto all2 = AppCore::inst().listBookmarks();
-                for (auto& x : all2) if (x.parentId == b.id && !x.isFolder)
-                    CreateTab(u8to16(x.url), x.platform, x.id, true);
+                for (auto& x : all2) if (x.parentId == b.id && !x.isFolder) OpenBmById(x.id);
             } else {
-                CreateTab(u8to16(b.url), b.platform, b.id);
+                OpenBmById(b.id);
             }
-            SetConsoleMode(false);
         } else if (cmd == 3) {
             std::wstring wu = u8to16(b.url);
             if (!wu.empty() && OpenClipboard(g_hwnd)) {
@@ -9354,7 +9397,7 @@ static void ShowTrayMenu(HWND hwnd) {
     POINT pt;
     GetCursorPos(&pt);
     SetForegroundWindow(hwnd);
-    int r = MeMenuRunFrom(m, pt);   // 自绘右键菜单（圆角卡片 + hover 药丸）
+    int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     // 菜单命令统一投递到消息队列（延迟处理，避免在菜单/托盘消息中直接销毁窗口）
     if (r == ID_TRAY_OPEN || r == ID_TRAY_NEWTAB || r == ID_TRAY_HOME ||
@@ -11324,7 +11367,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_STRING, 6, L"添加网页…");
             AppendMenuW(m, MF_STRING, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 14, L"打开书签管理器");
+            AppendMenuW(m, MF_STRING, 14, L"打开我的收藏");
         } else {
             AppendMenuW(m, MF_STRING, 1, L"打开");
             AppendMenuW(m, MF_STRING, 9, L"在新标签页中打开");
@@ -11341,12 +11384,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             AppendMenuW(m, MF_STRING, 6, L"添加网页…");
             AppendMenuW(m, MF_STRING, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 14, L"打开书签管理器");
+            AppendMenuW(m, MF_STRING, 14, L"打开我的收藏");
         }
         POINT pt;
         GetCursorPos(&pt);
         SetForegroundWindow(hwnd);
-        int r = MeMenuRunFrom(m, pt);   // 自绘右键菜单（圆角卡片 + hover 药丸）
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) {
             if (b.isFolder) {
@@ -11393,8 +11436,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 RefreshBookmarkBar();
                 PushState();
             }
-        } else if (r == 14) {                                   // 打开书签管理器
-            ShowBmManager();
+        } else if (r == 14) {                                   // 打开我的收藏（工作台栏目）
+            OpenPanelCollect();
         } else if (r == 13) {                                   // 添加文件夹
             BmDlgCtx rf = ShowBmDlg(g_hwnd, L"添加文件夹", L"新建文件夹", L"", b.isFolder ? b.id : b.parentId);
             if (rf.ok) {
@@ -11504,7 +11547,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         AppendMenuW(m, MF_STRING, 3, L"关闭标签页");
         AppendMenuW(m, MF_STRING, 4, L"关闭其他标签页");
         AppendMenuW(m, MF_STRING, 5, L"关闭右侧标签页");
-        int r = MeMenuRunFrom(m, pt);          // 自绘菜单（同一套视觉）
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) { if (g_tabs[idx].webview) g_tabs[idx].webview->Reload(); }
         else if (r == 2) { CreateTab(g_tabs[idx].url, g_tabs[idx].platform, g_tabs[idx].bmId); SetConsoleMode(false); }
@@ -11560,7 +11603,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(m, MF_STRING | (g_bmBarShown ? MF_CHECKED : 0), 4, L"显示书签栏");
         POINT pt; GetCursorPos(&pt);
-        int r = MeMenuRunFrom(m, pt);   // 自绘右键菜单（圆角卡片 + hover 药丸）
+        int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) AddCurrentToBookmarks();
         else if (r == 2) {
