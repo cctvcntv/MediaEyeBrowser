@@ -1,0 +1,18 @@
+fix(p241): 弹窗内条目右键时弹窗自己消失
+
+## 根因
+WM_RBUTTONUP 里调自绘菜单 MeMenuRunFrom()，而该菜单会 SetFocus/SetCapture 拿走焦点；
+弹窗 BmPopProc 里 WM_KILLFOCUS / WM_ACTIVATE(WA_INACTIVE) 都无条件 BmPopHide() →
+右键一按，弹窗先把自己销毁，菜单才弹出。用户看到的就是「右键 → 菜单消失」。
+
+## 改法
+- 新增 g_bmPopMenuOpen 状态：弹菜单前置位、菜单返回后复位；
+  WM_KILLFOCUS / WM_ACTIVATE 加 `&& !g_bmPopMenuOpen` 守卫
+- 菜单取消（Esc / 点空白，cmd==0）时**保留**弹窗（Chrome 行为：取消右键菜单不关上级菜单）；
+  真正选中某项后才关闭弹窗
+
+## 验证（真机鼠标事件，_dev/verify_p241.py）
+- 打开文件夹弹窗 (1615,225) 466x185
+- 右键第 1 行 → 弹窗存在且可见 ✅ ｜ 自绘菜单存在且可见 ✅ ｜ 系统菜单不存在 ✅
+- Esc 关菜单后 → 弹窗仍在 ✅
+- tests/factory C 组 13/13；编译零错误零警告

@@ -7604,6 +7604,7 @@ static int  g_bmPopTop = 0;                          // 内容区首个条目在
 static std::vector<int> g_bmPopStack;                // 进入子文件夹的导航栈（空=当前即入口文件夹）
 static std::vector<int> g_bmPopListIds;               // 列表模式：显式 id 列表（» 溢出菜单用）
 static bool g_bmPopListMode = false;
+static bool g_bmPopMenuOpen = false;   // 弹窗内正在弹自绘菜单：此时失焦/失活不得关弹窗
 
 static const int BMPOP_ROWH = 30;      // 行高（设计像素）
 static const int BMPOP_PAD  = 6;       // 内边距
@@ -7875,9 +7876,11 @@ static LRESULT CALLBACK BmPopProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             AppendMenuW(m, MF_STRING, 6, L"在此文件夹新建书签…");
             AppendMenuW(m, MF_STRING, 7, L"在此文件夹新建子文件夹…");
         }
-        int cmd = MeMenuRunFrom(m, pt);   // 自绘右键菜单（圆角卡片 + hover 药丸）
+        g_bmPopMenuOpen = true;            // 菜单期间保持弹窗存活
+        int cmd = MeMenuRunFrom(m, pt);    // 自绘右键菜单（圆角卡片 + hover 药丸）
+        g_bmPopMenuOpen = false;
         DestroyMenu(m);
-        BmPopHide();
+        if (cmd != 0) BmPopHide();   // 取消（Esc/点空白）时保留弹窗；真选了项才关闭
         if (cmd == 1) {
             OpenBmById(b.id);
         } else if (cmd == 2) {
@@ -7950,10 +7953,11 @@ static LRESULT CALLBACK BmPopProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_LBUTTONDBLCLK:
         return 0;
     case WM_ACTIVATE:
-        if (LOWORD(w) == WA_INACTIVE) BmPopHide();
+        // 弹窗内右键会弹出自绘菜单（它要拿走焦点/捕获）→ 此时不得把自己关掉
+        if (LOWORD(w) == WA_INACTIVE && !g_bmPopMenuOpen) BmPopHide();
         return 0;
     case WM_KILLFOCUS:
-        BmPopHide();
+        if (!g_bmPopMenuOpen) BmPopHide();
         return 0;
     case WM_DESTROY:
         if (g_bmPopWnd == h) g_bmPopWnd = nullptr;
