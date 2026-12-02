@@ -1,0 +1,27 @@
+feat(p245): 右键菜单改为 MF_OWNERDRAW —— 系统负责弹出与输入，我们只负责画
+
+## 背景
+p240 的自绘菜单（独立弹窗 MEBMenu）在「收藏夹弹窗内二级菜单」场景点击始终不生效，
+p242 回退成系统原生菜单（能点但难看）。本次改走 ownerdraw：菜单仍由 TrackPopupMenu 弹出
+（输入处理、键盘导航、模态行为全部由系统负责，必然可点），但每一项由我们绘制。
+
+## 实现
+- `AppendOwned(HMENU,id,text,enabled)`：以 MF_OWNERDRAW 追加，itemID→文案存 `g_owText`（菜单销毁即清空，无泄漏）
+- `OwnedMenuMeasure`：按字体实测文本宽度 + D(64) 内边距，行高 D(30)
+- `OwnedMenuDraw`：主题底色 + hover 圆角药丸（ODS_SELECTED）+ 灰化（ODS_GRAYED）+ 单行省略
+- `StyleMenu`：`SetMenuInfo(MIM_BACKGROUND|MIM_APPLYTOSUBMENUS)` 让弹出菜单外围用主题底色
+- 主窗口 proc：新增 WM_MEASUREITEM；WM_DRAWITEM 里先试菜单绘制，再落回原有按钮自绘
+- 只转换 4 个主窗口菜单（收藏栏条目 / 标签 / 空白处 / 收藏夹弹窗条目）共 37 项；
+  书签管理器等其它窗口的菜单保持原生 MF_STRING，避免出现空白项
+
+## 「打开书签管理器」→「打开我的收藏」
+`ShowBmManager()` → `OpenPanelCollect()`：`SetConsoleMode(true)` + `switchPage('bookmarks')`
+（复用面板既有切页函数，不再靠点 DOM 猜测）
+
+## 验证（真机真实鼠标事件）
+- 菜单外观：p245_menu.png —— 打开/在新标签页中打开/─/修改…/─/剪切/复制/粘贴(灰)/─/删除/
+  ─/添加网页…/添加文件夹…/─/打开我的收藏，主题底色、灰化正确、无缺字
+- 点击生效：用 `MN_GETHMENU` + `GetMenuItemRect` 精确定位末项并点击 →
+  工作台打开、左侧「我的收藏」高亮、主区标题「我的收藏 · 收藏夹 · 文件夹 · 层级管理」、
+  列出 39 项收藏（p246_collect.png）✅
+- 编译零错误零警告

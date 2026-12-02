@@ -1627,6 +1627,9 @@ static void RefreshTabBar();
 static void UpdateAddressBar();
 static void DetectLogin(ICoreWebView2* wv, const std::string& platform, const std::string& url);
 static int MeMenuRunFrom(HMENU m, POINT pt);   // 自绘右键菜单（定义于文件后部）
+static void StyleMenu(HMENU m);                                    // ownerdraw 菜单主题（定义于文件后部）
+static bool OwnedMenuDraw(LPDRAWITEMSTRUCT dis);                   // ownerdraw 菜单项绘制
+
 static void EnableHover(HWND h);  // 按钮 hover 微动效（定义于文件后部）
 
 // Chrome 交互所需的前置声明与消息（定义见文件后部）
@@ -4352,15 +4355,8 @@ static void BuildBmMenu(HMENU parent, int folderId) {
 static void OpenPanelCollect() {
     SetConsoleMode(true);
     if (!g_panelWebview) return;
-    const wchar_t* js =
-        L"(function(){var t='\u6211\u7684\u6536\u85cf';"
-        L"var all=document.querySelectorAll('*');"
-        L"for(var i=0;i<all.length;i++){var el=all[i];"
-        L"if(el.children.length===0&&(el.textContent||'').trim()===t){"
-        L"var p=el;for(var k=0;k<3&&p;k++){p.click();p=p.parentElement;}return 'ok';}}"
-        L"return 'nf';})()";
-    g_panelWebview->ExecuteScript(js, nullptr);
-    MobileDebug("panel: goto collect");
+    g_panelWebview->ExecuteScript(L"switchPage('bookmarks')", nullptr);   // 我的收藏栏目
+    MobileDebug("panel: goto bookmarks");
 }
 static void OpenBmById(int bid) {
     auto all = AppCore::inst().listBookmarks();
@@ -4377,7 +4373,8 @@ static void OpenFolderMenu(int folderId) {
     BuildBmMenu(m, folderId);
     if (GetMenuItemCount(m) == 0) { DestroyMenu(m); return; }
     POINT pt; GetCursorPos(&pt);
-    SetForegroundWindow(g_hwnd);
+    SetForegroundWindow(g_hwnd);    StyleMenu(m);
+
     int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     if (r >= BM_MENU_ID) OpenBmById(r - BM_MENU_ID);
@@ -4401,7 +4398,8 @@ static void OpenOverflowMenu() {
     }
     if (GetMenuItemCount(m) == 0) { DestroyMenu(m); return; }
     POINT pt; GetCursorPos(&pt);
-    SetForegroundWindow(g_hwnd);
+    SetForegroundWindow(g_hwnd);    StyleMenu(m);
+
     int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     if (r >= BM_MENU_ID) OpenBmById(r - BM_MENU_ID);
@@ -7438,6 +7436,75 @@ static void MeMenuFromHMENU(HMENU m, std::vector<MeMenuItem>& out) {
     }
 }
 
+
+// ==================== 自绘菜单项（MF_OWNERDRAW）：系统管输入，我们管画 ====================
+static std::map<UINT, std::wstring> g_owText;      // itemID → 文案（菜单销毁后清空）
+static HBRUSH g_owMenubg = nullptr;                // 弹出菜单外围底色
+static void OwClear() { g_owText.clear(); }
+
+static void OwEnsureBrush() {
+    if (!g_owMenubg) g_owMenubg = CreateSolidBrush(g_chromeActive);
+}
+
+// 追加一个自绘菜单项（enabled=false → 灰化）
+static void AppendOwned(HMENU m, int id, const wchar_t* text, bool enabled = true) {
+    g_owText[(UINT)id] = text;
+    AppendMenuW(m, MF_OWNERDRAW | (enabled ? 0 : MF_GRAYED), (UINT_PTR)id, (LPCWSTR)(ULONG_PTR)id);
+}
+
+// 菜单外围底色跟主题一致（消除系统灰边）
+static void StyleMenu(HMENU m) {
+    OwEnsureBrush();
+    MENUINFO mi = { sizeof(mi) };
+    mi.fMask = MIM_BACKGROUND | MIM_APPLYTOSUBMENUS;
+    mi.hbrBack = g_owMenubg;
+    SetMenuInfo(m, &mi);
+}
+
+static bool OwnedMenuMeasure(LPMEASUREITEMSTRUCT mis) {
+    if (!mis || mis->CtlType != ODT_MENU) return false;
+    auto it = g_owText.find((UINT)mis->itemID);
+    if (it == g_owText.end()) return false;
+    HDC dc = GetDC(g_hwnd ? g_hwnd : GetActiveWindow());
+    HFONT of = (HFONT)SelectObject(dc, GetFontBm());
+    SIZE sz = {};
+    GetTextExtentPoint32W(dc, it->second.c_str(), (int)it->second.size(), &sz);
+    SelectObject(dc, of);
+    ReleaseDC(g_hwnd, dc);
+    mis->itemWidth = sz.cx + D(64);      // 左右内边距
+    mis->itemHeight = D(30);
+    return true;
+}
+
+static bool OwnedMenuDraw(LPDRAWITEMSTRUCT dis) {
+    if (!dis || dis->CtlType != ODT_MENU) return false;
+    auto it = g_owText.find((UINT)dis->itemID);
+    if (it == g_owText.end()) return false;
+    HDC dc = dis->hDC;
+    RECT r = dis->rcItem;
+    bool sel = (dis->itemState & ODS_SELECTED) != 0;
+    bool grey = (dis->itemState & (ODS_GRAYED | ODS_DISABLED)) != 0;
+    OwEnsureBrush();
+    FillRect(dc, &r, g_owMenubg);
+    if (sel) {
+        int pad = D(2);
+        HRGN hr = CreateRoundRectRgn(r.left + D(4), r.top + pad, r.right - D(4), r.bottom - pad, D(10), D(10));
+        HBRUSH hb = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeTextOn, 8));
+        FillRgn(dc, hr, hb);
+        DeleteObject(hb);
+        DeleteObject(hr);
+    }
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, grey ? BlendCol(g_chromeTextOn, g_chromeActive, 55) : g_chromeTextOn);
+    HFONT of = (HFONT)SelectObject(dc, GetFontBm());
+    RECT tr = r;
+    tr.left += D(16);
+    tr.right -= D(12);
+    DrawTextW(dc, it->second.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(dc, of);
+    return true;
+}
+
 static LRESULT CALLBACK MeMenuProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_ERASEBKGND: return 1;
@@ -7909,19 +7976,20 @@ static LRESULT CALLBACK BmPopProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         Bookmark b = g_bmPopItems[idx];
         POINT pt; GetCursorPos(&pt);
         HMENU m = CreatePopupMenu();
-        AppendMenuW(m, MF_STRING, 1, L"打开");
-        AppendMenuW(m, MF_STRING, 2, L"在新标签页中打开");
-        if (!b.isFolder && !b.url.empty()) AppendMenuW(m, MF_STRING, 3, L"复制网址");
-        else AppendMenuW(m, MF_STRING | MF_GRAYED, 3, L"复制网址");
+        AppendOwned(m, 1, L"打开");
+        AppendOwned(m, 2, L"在新标签页中打开");
+        if (!b.isFolder && !b.url.empty()) AppendOwned(m, 3, L"复制网址");
+        else AppendOwned(m, 3, L"复制网址");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 4, L"修改…");
-        AppendMenuW(m, MF_STRING, 5, L"删除");
+        AppendOwned(m, 4, L"修改…");
+        AppendOwned(m, 5, L"删除");
         if (b.isFolder) {
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 6, L"在此文件夹新建书签…");
-            AppendMenuW(m, MF_STRING, 7, L"在此文件夹新建子文件夹…");
+            AppendOwned(m, 6, L"在此文件夹新建书签…");
+            AppendOwned(m, 7, L"在此文件夹新建子文件夹…");
         }
-        g_bmPopMenuOpen = true;            // 菜单期间保持弹窗存活
+        g_bmPopMenuOpen = true;            // 菜单期间保持弹窗存活        StyleMenu(m);
+
         int cmd = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         g_bmPopMenuOpen = false;
         DestroyMenu(m);
@@ -9396,7 +9464,8 @@ static void ShowTrayMenu(HWND hwnd) {
     AppendMenuW(m, MF_STRING, ID_TRAY_EXIT, L"退出");
     POINT pt;
     GetCursorPos(&pt);
-    SetForegroundWindow(hwnd);
+    SetForegroundWindow(hwnd);    StyleMenu(m);
+
     int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
     DestroyMenu(m);
     // 菜单命令统一投递到消息队列（延迟处理，避免在菜单/托盘消息中直接销毁窗口）
@@ -10555,7 +10624,8 @@ static void BmmListMenu(int row) {
         AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
     }
     POINT pt;
-    GetCursorPos(&pt);
+    GetCursorPos(&pt);    StyleMenu(m);
+
     int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_bmmWnd, nullptr);
     DestroyMenu(m);
     if (!r) return;
@@ -11125,6 +11195,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     case WM_DRAWITEM: {
+        if (OwnedMenuDraw((LPDRAWITEMSTRUCT)lp)) return TRUE;   // 自绘菜单项（MF_OWNERDRAW）
         // Chrome 自绘：标签 / × / ＋ / 窗口按钮 / 扁平功能按钮
         DRAWITEMSTRUCT* ds = (DRAWITEMSTRUCT*)lp;
         if (ds && ChromeDrawItem(ds->CtlID, ds)) return TRUE;
@@ -11340,6 +11411,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_UAB:
         UpdateAddressBarForce();  // 导航命令后的地址栏强制刷新
         return 0;
+    case WM_MEASUREITEM: {                     // 自绘菜单项：量尺寸（ownerdraw 菜单）
+        if (OwnedMenuMeasure((LPMEASUREITEMSTRUCT)lp)) return TRUE;
+        break;
+    }
     case WM_APP_BM_MENU: {
         // 收藏栏右键菜单：打开/修改/复制/删除 + 新建文件夹/重命名（文件夹与网站菜单区分）
         int idx = (int)wp - ID_BM_BASE;
@@ -11351,44 +11426,45 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         HMENU m = CreatePopupMenu();
         if (b.isFolder) {
             // Chrome 文件夹菜单：打开全部 → 重命名 → 剪切/复制/粘贴 → 删除 → 添加 → 管理器
-            AppendMenuW(m, MF_STRING, 7, L"打开全部书签");
-            AppendMenuW(m, MF_STRING, 8, L"在新窗口中打开全部书签");
+            AppendOwned(m, 7, L"打开全部书签");
+            AppendOwned(m, 8, L"在新窗口中打开全部书签");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 1, L"打开文件夹");
-            AppendMenuW(m, MF_STRING, 5, L"重命名…");
+            AppendOwned(m, 1, L"打开文件夹");
+            AppendOwned(m, 5, L"重命名…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 10, L"剪切");
-            AppendMenuW(m, MF_STRING, 11, L"复制");
-            AppendMenuW(m, MF_STRING, 12, L"粘贴");
+            AppendOwned(m, 10, L"剪切");
+            AppendOwned(m, 11, L"复制");
+            AppendOwned(m, 12, L"粘贴");
             if (!g_bmClipId) EnableMenuItem(m, 12, MF_BYCOMMAND | MF_GRAYED);
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 4, L"删除");
+            AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 6, L"添加网页…");
-            AppendMenuW(m, MF_STRING, 13, L"添加文件夹…");
+            AppendOwned(m, 6, L"添加网页…");
+            AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 14, L"打开我的收藏");
+            AppendOwned(m, 14, L"打开我的收藏");
         } else {
-            AppendMenuW(m, MF_STRING, 1, L"打开");
-            AppendMenuW(m, MF_STRING, 9, L"在新标签页中打开");
+            AppendOwned(m, 1, L"打开");
+            AppendOwned(m, 9, L"在新标签页中打开");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 2, L"修改…");
+            AppendOwned(m, 2, L"修改…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 10, L"剪切");
-            AppendMenuW(m, MF_STRING, 11, L"复制");
-            AppendMenuW(m, MF_STRING, 12, L"粘贴");
+            AppendOwned(m, 10, L"剪切");
+            AppendOwned(m, 11, L"复制");
+            AppendOwned(m, 12, L"粘贴");
             if (!g_bmClipId) EnableMenuItem(m, 12, MF_BYCOMMAND | MF_GRAYED);
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 4, L"删除");
+            AppendOwned(m, 4, L"删除");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 6, L"添加网页…");
-            AppendMenuW(m, MF_STRING, 13, L"添加文件夹…");
+            AppendOwned(m, 6, L"添加网页…");
+            AppendOwned(m, 13, L"添加文件夹…");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 14, L"打开我的收藏");
+            AppendOwned(m, 14, L"打开我的收藏");
         }
         POINT pt;
         GetCursorPos(&pt);
-        SetForegroundWindow(hwnd);
+        SetForegroundWindow(hwnd);        StyleMenu(m);
+
         int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) {
@@ -11541,12 +11617,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (idx < 0 || idx >= (int)g_tabs.size()) return 0;
         POINT pt; GetCursorPos(&pt);
         HMENU m = CreatePopupMenu();
-        AppendMenuW(m, MF_STRING, 1, L"重新加载");
-        AppendMenuW(m, MF_STRING, 2, L"复制标签页");
+        AppendOwned(m, 1, L"重新加载");
+        AppendOwned(m, 2, L"复制标签页");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 3, L"关闭标签页");
-        AppendMenuW(m, MF_STRING, 4, L"关闭其他标签页");
-        AppendMenuW(m, MF_STRING, 5, L"关闭右侧标签页");
+        AppendOwned(m, 3, L"关闭标签页");
+        AppendOwned(m, 4, L"关闭其他标签页");
+        AppendOwned(m, 5, L"关闭右侧标签页");        StyleMenu(m);
+
         int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) { if (g_tabs[idx].webview) g_tabs[idx].webview->Reload(); }
@@ -11596,13 +11673,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_APP_BM_EMPTY_MENU: {
         HMENU m = CreatePopupMenu();
-        AppendMenuW(m, MF_STRING, 1, L"添加网页…");
-        AppendMenuW(m, MF_STRING, 2, L"添加文件夹…");
+        AppendOwned(m, 1, L"添加网页…");
+        AppendOwned(m, 2, L"添加文件夹…");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 3, L"打开书签管理器");
+        AppendOwned(m, 3, L"打开书签管理器");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendMenuW(m, MF_STRING | (g_bmBarShown ? MF_CHECKED : 0), 4, L"显示书签栏");
-        POINT pt; GetCursorPos(&pt);
+        POINT pt; GetCursorPos(&pt);        StyleMenu(m);
+
         int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
         DestroyMenu(m);
         if (r == 1) AddCurrentToBookmarks();
