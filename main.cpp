@@ -3594,10 +3594,12 @@ static LRESULT CALLBACK BmDlgProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     case WM_CTLCOLOREDIT: {
         HDC dc = (HDC)w;
-        SetBkColor(dc, BlendCol(g_chromeActive, g_chromeTextOn, 5));
+        COLORREF fc = BlendCol(g_chromeActive, g_chromeTextOn, 5);
+        SetBkColor(dc, fc);
         SetTextColor(dc, g_chromeTextOn);
         static HBRUSH br = nullptr;
-        if (!br) br = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeTextOn, 5));
+        static COLORREF brc = 0xFFFFFFFF;
+        if (!br || brc != fc) { if (br) DeleteObject(br); br = CreateSolidBrush(fc); brc = fc; }
         return (LRESULT)br;
     }
     case WM_MOUSEMOVE: {
@@ -7715,16 +7717,25 @@ static void MeMenuFromHMENU(HMENU m, std::vector<MeMenuItem>& out) {
 // ==================== 自绘菜单项（MF_OWNERDRAW）：系统管输入，我们管画 ====================
 static std::map<UINT, std::wstring> g_owText;      // itemID → 文案（菜单销毁后清空）
 static HBRUSH g_owMenubg = nullptr;                // 弹出菜单外围底色
+static COLORREF g_owMenubgCol = 0xFFFFFFFF;        // 该画刷对应的颜色（切主题后重建）
 static void OwClear() { g_owText.clear(); }
 
 static void OwEnsureBrush() {
-    if (!g_owMenubg) g_owMenubg = CreateSolidBrush(g_chromeActive);
+    if (!g_owMenubg || g_owMenubgCol != g_chromeActive) {
+        if (g_owMenubg) DeleteObject(g_owMenubg);
+        g_owMenubg = CreateSolidBrush(g_chromeActive);
+        g_owMenubgCol = g_chromeActive;
+    }
 }
 
 // 追加一个自绘菜单项（enabled=false → 灰化）
-static void AppendOwned(HMENU m, int id, const wchar_t* text, bool enabled = true) {
+static void AppendOwned(HMENU m, int id, const wchar_t* text, bool enabled = true, bool checked = false) {
     g_owText[(UINT)id] = text;
-    AppendMenuW(m, MF_OWNERDRAW | (enabled ? 0 : MF_GRAYED), (UINT_PTR)id, (LPCWSTR)(ULONG_PTR)id);
+    UINT fl = MF_OWNERDRAW;
+    if (!enabled) fl |= MF_GRAYED;
+    if (checked)  fl |= MF_CHECKED;
+    AppendMenuW(m, fl, (UINT_PTR)id, (LPCWSTR)(ULONG_PTR)id);
+    StyleMenu(m);                       // 每个菜单都设主题底色（覆盖所有弹出点，幂等）
 }
 
 // 菜单外围底色跟主题一致（消除系统灰边）
@@ -7774,6 +7785,11 @@ static bool OwnedMenuDraw(LPDRAWITEMSTRUCT dis) {
     HFONT of = (HFONT)SelectObject(dc, GetFontBm());
     RECT tr = r;
     tr.left += D(16);
+    if (dis->itemState & ODS_CHECKED) {      // 勾选项：左侧画 ✓
+        RECT cr = { r.left + D(6), r.top, r.left + D(20), r.bottom };
+        DrawTextW(dc, L"\x2713", -1, &cr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        tr.left += D(14);
+    }
     tr.right -= D(12);
     DrawTextW(dc, it->second.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     SelectObject(dc, of);
@@ -10871,32 +10887,32 @@ static void BmmListMenu(int row) {
     bool ok = BmmRowBookmark(row, b);
     HMENU m = CreatePopupMenu();
     if (ok && !b.isFolder) {
-        AppendMenuW(m, MF_STRING, 101, L"在新标签页中打开");
-        AppendMenuW(m, MF_STRING, 102, L"在新窗口中打开");
+        AppendOwned(m, 101, L"在新标签页中打开");
+        AppendOwned(m, 102, L"在新窗口中打开");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 110, L"修改…");
+        AppendOwned(m, 110, L"修改…");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 121, L"复制");
+        AppendOwned(m, 121, L"复制");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 130, L"删除");
+        AppendOwned(m, 130, L"删除");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 140, L"添加书签");
-        AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
+        AppendOwned(m, 140, L"添加书签");
+        AppendOwned(m, 141, L"添加文件夹…");
     } else if (ok && b.isFolder) {
-        AppendMenuW(m, MF_STRING, 160, L"打开全部书签");
-        AppendMenuW(m, MF_STRING, 161, L"在新窗口中打开全部书签");
+        AppendOwned(m, 160, L"打开全部书签");
+        AppendOwned(m, 161, L"在新窗口中打开全部书签");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 111, L"重命名…");
+        AppendOwned(m, 111, L"重命名…");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 121, L"复制");
+        AppendOwned(m, 121, L"复制");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 130, L"删除");
+        AppendOwned(m, 130, L"删除");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING, 140, L"添加书签");
-        AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
+        AppendOwned(m, 140, L"添加书签");
+        AppendOwned(m, 141, L"添加文件夹…");
     } else {
-        AppendMenuW(m, MF_STRING, 140, L"添加书签");
-        AppendMenuW(m, MF_STRING, 141, L"添加文件夹…");
+        AppendOwned(m, 140, L"添加书签");
+        AppendOwned(m, 141, L"添加文件夹…");
     }
     POINT pt;
     GetCursorPos(&pt);    StyleMenu(m);
@@ -10935,6 +10951,12 @@ static void BmmListMenu(int row) {
 
 static LRESULT CALLBACK BmmProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
+    case WM_MEASUREITEM:
+        if (OwnedMenuMeasure((LPMEASUREITEMSTRUCT)l)) return TRUE;
+        break;
+    case WM_DRAWITEM:
+        if (OwnedMenuDraw((LPDRAWITEMSTRUCT)l)) return TRUE;
+        break;
     case WM_CREATE: {
         HFONT fb = GetFontBm();
         g_bmmCrumb = CW(L"STATIC", L"书签栏", WS_CHILD | WS_VISIBLE, 0, 0, 10, 10, h, nullptr, nullptr, nullptr);
@@ -11099,12 +11121,12 @@ static LRESULT CALLBACK BmmProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         int id = LOWORD(w);
         if (id == 9004) {   // ⋮ 菜单
             HMENU m = CreatePopupMenu();
-            AppendMenuW(m, MF_STRING, 1, L"添加新书签");
-            AppendMenuW(m, MF_STRING, 2, L"添加新文件夹");
+            AppendOwned(m, 1, L"添加新书签");
+            AppendOwned(m, 2, L"添加新文件夹");
             AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(m, MF_STRING, 4, L"导入书签（HTML）…");
-            AppendMenuW(m, MF_STRING, 5, L"导出书签（HTML）…");
-            AppendMenuW(m, MF_STRING, 3, L"返回书签栏");
+            AppendOwned(m, 4, L"导入书签（HTML）…");
+            AppendOwned(m, 5, L"导出书签（HTML）…");
+            AppendOwned(m, 3, L"返回书签栏");
             RECT br; GetWindowRect(g_bmmMore, &br);
             int r = (int)TrackPopupMenu(m, TPM_LEFTBUTTON | TPM_RETURNCMD, br.left, br.bottom, 0, h, nullptr);
             DestroyMenu(m);
@@ -11615,16 +11637,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 auto& C = AppCore::inst();
                 if (row >= 0 && row < (int)C.streamBuf.size()) {
                     HMENU m = CreatePopupMenu();
-                    AppendMenuW(m, MF_STRING, 1, L"⚠ 添加预警");
+                    AppendOwned(m, 1, L"⚠ 添加预警");
                     const Post& sp = C.streamBuf[row];
                     if (sp.url.empty())
-                        AppendMenuW(m, MF_STRING | MF_GRAYED, 2, L"网址加入过滤（该条无链接）");
+                        AppendOwned(m, 2, L"网址加入过滤（该条无链接）");
                     else
-                        AppendMenuW(m, MF_STRING, 2, L"🔗 网址加入过滤");
+                        AppendOwned(m, 2, L"🔗 网址加入过滤");
                     std::wstring mi3 = L"标题加入过滤：" + u8to16(sp.title.substr(0, 18));
                     AppendMenuW(m, MF_STRING, 3, mi3.c_str());
                     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-                    AppendMenuW(m, MF_STRING, 4, L"🗑 清空列表");
+                    AppendOwned(m, 4, L"🗑 清空列表");
                     POINT mpt;
                     GetCursorPos(&mpt);
                     SetForegroundWindow(hwnd);
@@ -11654,13 +11676,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 auto alerts = AppCore::inst().listAlerts();
                 if (row >= 0 && row < (int)alerts.size()) {
                     HMENU m = CreatePopupMenu();
-                    AppendMenuW(m, MF_STRING, 1, L"移出预警");
-                    AppendMenuW(m, MF_STRING, 2, L"打开预警管理");
+                    AppendOwned(m, 1, L"移出预警");
+                    AppendOwned(m, 2, L"打开预警管理");
                     const Alert& sa = alerts[row];
                     if (sa.url.empty())
-                        AppendMenuW(m, MF_STRING | MF_GRAYED, 3, L"网址加入过滤（该条无链接）");
+                        AppendOwned(m, 3, L"网址加入过滤（该条无链接）");
                     else
-                        AppendMenuW(m, MF_STRING, 3, L"🔗 网址加入过滤");
+                        AppendOwned(m, 3, L"🔗 网址加入过滤");
                     std::wstring am4 = L"标题加入过滤：" + u8to16(sa.title.substr(0, 18));
                     AppendMenuW(m, MF_STRING, 4, am4.c_str());
                     POINT mpt;
@@ -11955,7 +11977,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
         AppendOwned(m, 3, L"打开书签管理器");
         AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-        AppendMenuW(m, MF_STRING | (g_bmBarShown ? MF_CHECKED : 0), 4, L"显示书签栏");
+        AppendOwned(m, 4, L"显示书签栏", true, g_bmBarShown);
         POINT pt; GetCursorPos(&pt);        StyleMenu(m);
 
         int r = (int)TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD, pt.x, pt.y, 0, g_hwnd, nullptr);   // 原生菜单（保证可点）
