@@ -4570,22 +4570,29 @@ static void RefreshBookmarkBar() {
         if (w > 210) w = 210;
         return w;
     };
-    // 第一遍：先只留「信息流」按钮，判断收藏是否全部放得下
-    int limitFull = rc.right - 32 - 4;
-    int tx = 86;
+    // 迭代求稳定解：先按「不预留 »」试排，放不下才预留 34px 再排，直到结论不再变化
+    // （旧实现固定按 12 项封顶 → 最大化时最后一项与 » 之间留出大片空白）
+    const int limitFull = rc.right - 32 - 4;
+    const int limitMore = limitFull - 34;
     bool needMore = false;
-    for (auto& b : bms) {
-        int w = bmW(b);
-        if (tx + w > limitFull) { needMore = true; break; }
-        tx += w + 6;
+    for (int iter = 0; iter < 4; iter++) {
+        int lim = needMore ? limitMore : limitFull;
+        int x2 = 86, cnt = 0;
+        for (auto& b : bms) {
+            int w = bmW(b);
+            if (x2 + w > lim) break;
+            x2 += w + 6; cnt++;
+        }
+        bool overflow = (cnt < (int)bms.size());
+        if (overflow == needMore) break;
+        needMore = overflow;
     }
-    // 第二遍：需要 ">>" 时再让出 34px；不需要则不预留（收藏栏顶满前不显示更多图标）
-    int rightLimit = needMore ? (rc.right - 32 - 4 - 34) : limitFull;
+    int rightLimit = needMore ? limitMore : limitFull;
     int x = 86;
     int shown = 0;
     for (auto& b : bms) {
         int w = bmW(b);
-        if (x + w > rightLimit || shown >= 12) { g_bmOverflow.push_back(b.id); continue; }  // 放不下或超出 12 项 → 收入 ">>" 菜单
+        if (x + w > rightLimit || shown >= 80) { g_bmOverflow.push_back(b.id); continue; }  // 放不下 → 收入 » 菜单
         // Chrome 书签按钮：自绘（图标 + 名称），右键菜单
         HWND bm = CW(L"BUTTON", u8to16(b.name).c_str(), WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
                                 x, 62, w, 26, g_hwnd, (HMENU)(INT_PTR)(ID_BM_BASE + shown), nullptr, nullptr);
