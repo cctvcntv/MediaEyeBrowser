@@ -25,21 +25,17 @@ MediaEyeBrowser 自身为专有软件（见 [LICENSE](LICENSE)）。下列第三
 | winotify ≥ 1.1.0 | MIT | Windows 通知 |
 | pywin32 ≥ 312 | PSF License | Win32 API 绑定 |
 
-### ⚠️ 许可证风险提示（PyQt5）
+### PyQt5 许可说明（已合规）
 
-PyQt5 采用 **GPL v3 / 商业许可** 双许可。若以 GPL v3 方式分发 MouseDash 的二进制，
-则需要同时提供**完整对应源代码**并允许接收者依 GPL v3 再分发；这与本项目"专有软件"
-的定位存在冲突。
+PyQt5 采用 **GPL v3 / 商业许可** 双许可。本项目**整体以 GPL-3.0 发布**（见 [LICENSE](LICENSE)），
+与 PyQt5 的 GPL v3 条款兼容，因此可以合法地分发包含 MouseDash（PyQt5 构建）的安装包，
+条件是：分发时一并提供**完整对应源代码**并保留 GPL v3 权利声明（本仓库即为此来源）。
 
-三种合规路径：
+补充说明：
 
-1. **仅内部自用，不对外分发** —— 不构成 GPL 意义上的"分发"，风险最低（当前状态）；
-2. **购买 Riverbank 的 PyQt 商业许可** —— 可闭源分发；
-3. **迁移到 PySide6（LGPL v3）** —— 可闭源分发（动态链接 + 声明 + 允许替换库），但需改造
-   `PyQt5`→`PySide6` 的导入与少量 API（`pyqtSignal`→`Signal` 等）。
-
-对外分发安装包前必须先选定其中一条。若走路径 1，则 `LICENSE` 中"对外分发"相关条款
-在实际执行层面不应发生。
+- 若日后希望对 MouseDash 部分**闭源分发**，需购买 Riverbank 的 PyQt 商业许可，
+  或迁移到 PySide6（LGPL v3，可闭源动态链接）。
+- 本项目的 GPL-3.0 授权不改变各第三方组件自身的许可证。
 
 ## 三、仅开发期使用（不随产品分发）
 

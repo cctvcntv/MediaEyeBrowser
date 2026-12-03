@@ -316,7 +316,11 @@ Windows 10 1809+ / Windows 11；WebView2 运行库（安装包内置引导器，
 
 ## 许可证
 
-本仓库为**私有 / 专有软件**，非开源发布。完整条款见 [LICENSE](LICENSE)（All Rights Reserved）；
-随附第三方组件（SQLite / WebView2 / PyQt5 等）依其各自许可证授权，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+本项目以 **GNU General Public License v3.0（GPL-3.0）** 开源发布，全文见 [LICENSE](LICENSE)，
+著作权与来源声明见 [NOTICE](NOTICE)。
 
-> ⚠️ 对外分发安装包前需先确认 PyQt5 的许可路径（内部自用 / 商业许可 / 迁移 PySide6），详见 THIRD-PARTY-NOTICES.md。
+- 你可以自由使用、修改、再分发本项目，**但衍生作品须同样以 GPL-3.0 开放源代码**。
+- 随附的第三方组件（SQLite / WebView2 / PyQt5 等）依各自许可证授权，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+- 采用 GPL-3.0 同时解决了 MouseDash 依赖 PyQt5（GPL v3）的分发合规问题。
+
+> 商业闭源集成需要另行取得授权（著作权人保留商业许可权利）。

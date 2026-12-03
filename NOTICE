@@ -1,0 +1,22 @@
+MediaEyeBrowser —— 全网媒体智能监测平台（桌面版）
+
+Copyright (C) 2026 cctvcntv <88389917@qq.com>
+
+本程序为自由软件：你可以依据自由软件基金会发布的 GNU 通用公共许可证
+（第 3 版或你选择的任何更新版本）的条款重新分发和/或修改它。
+
+本程序分发时希望其有用，但不提供任何担保，甚至不提供适销性或特定用途
+适用性的默示担保。详见 GNU 通用公共许可证。
+
+你应当已随本程序收到 GNU 通用公共许可证的副本；若没有，见
+<https://www.gnu.org/licenses/>。
+
+源代码仓库：https://github.com/cctvcntv/MediaEyeBrowser
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE.  See the GNU General Public License for more details.
