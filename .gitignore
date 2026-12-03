@@ -66,3 +66,11 @@ _dev/exe_*.bak
 
 # 测试报告为生成产物
 tests/factory/reports/
+
+# MiniMT：本地翻译服务的虚拟环境/模型/下载缓存不入库（用 tools/MiniMT/fetch_models.py 获取）
+tools/MiniMT/.venv/
+tools/MiniMT/models/
+tools/MiniMT/_dl/
+*.argosmodel
+_dev/ini_backup*.ini
+_dev/*.argosmodel
