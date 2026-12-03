@@ -56,3 +56,10 @@ _dist/install_*.log
 tools/MouseDash/dist/
 tools/MouseDash/build/
 tools/MouseDash/*.spec
+mediaeye.ini
+logs/
+crash/
+*.dmp
+*.log.*
+_dev/ini_backup.ini
+_dev/exe_*.bak
