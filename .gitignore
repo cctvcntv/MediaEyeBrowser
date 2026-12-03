@@ -63,3 +63,6 @@ crash/
 *.log.*
 _dev/ini_backup.ini
 _dev/exe_*.bak
+
+# 测试报告为生成产物
+tests/factory/reports/
