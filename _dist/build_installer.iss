@@ -57,6 +57,11 @@ Source: "stage\tools\MouseDash\docs\*"; DestDir: "{app}\tools\MouseDash\docs"; F
 Source: "stage\tools\MouseDash\config\config.json"; DestDir: "{app}\tools\MouseDash\config"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "stage\tools\MouseDash\macros\*.json"; DestDir: "{app}\tools\MouseDash\macros"; Flags: onlyifdoesntexist
 Source: "stage\tools\MouseDash\README.md"; DestDir: "{app}\tools\MouseDash"; Flags: ignoreversion skipifsourcedoesntexist
+; ---- 本地离线翻译服务（MiniMT，含内置 en->zh 模型）----
+Source: "stage\tools\MiniMT\MiniMT.exe"; DestDir: "{app}\tools\MiniMT"; Flags: ignoreversion
+Source: "stage\tools\MiniMT\*.py"; DestDir: "{app}\tools\MiniMT"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "stage\tools\MiniMT\README.md"; DestDir: "{app}\tools\MiniMT"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "stage\tools\MiniMT\models\*"; DestDir: "{app}\tools\MiniMT\models"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; 默认配置：仅在不存在时写入（升级不覆盖用户配置，不覆盖数据库）
 Source: "stage\mediaeye.ini"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall

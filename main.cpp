@@ -1723,7 +1723,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261203b";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261203c";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -3286,24 +3286,23 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
             //   关闭 = 主题图标色（与邻位图标同色）；开启 = 主题主色 + 淡主色药丸底
             bool hotT = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
             COLORREF ink = g_trOn ? g_chromeAcc : (hotT || pressed ? g_chromeTextOn : g_chromeIcon);
+            // 与其余四个图标一致：无底色方形块；仅 hover 时极淡的圆形反馈
             int hoverT = 0;
             {
                 auto ht = g_hoverAnim.find(ds->hwndItem);
                 if (ht != g_hoverAnim.end()) hoverT = ht->second;
             }
-            COLORREF bgT = g_chromeActive;
-            if (pressed) bgT = BlendCol(g_chromeActive, g_chromeAcc, 16);
-            else if (g_trOn) bgT = BlendCol(g_chromeActive, g_chromeAcc, 14);
-            else if (hoverT > 0) bgT = BlendCol(g_chromeActive, g_chromeTextOn, 7 * hoverT / 100);
-            HBRUSH bk = CreateSolidBrush(bgT);
-            FillRect(dc, &r, bk);
-            DeleteObject(bk);
-            if (g_trOn) {   // 开启态：药丸底 + 主色下缘，视觉与主题一致（不引入新色）
-                HBRUSH pb2 = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeAcc, 14));
-                HRGN pr2 = CreateRoundRectRgn(r.left + D(2), r.top + D(3), r.right - D(2), r.bottom - D(2), D(8), D(8));
-                FillRgn(dc, pr2, pb2);
-                DeleteObject(pr2);
-                DeleteObject(pb2);
+            int cxT = (r.left + r.right) / 2, cyT = (r.top + r.bottom) / 2;
+            int radT = (std::min)((r.right - r.left), (r.bottom - r.top)) * 36 / 100;   // 圆框半径（与邻位图标等大）
+            // 与其余四个图标一致：不画任何底色/悬停块，仅靠颜色表达悬停与开关状态
+            if (hoverT > 0 && !g_trOn) ink = g_chromeTextOn;
+            {   // 圆框：关闭=主题图标色，开启=主题主色（与本图标文字同色）
+                HPEN pen = CreatePen(PS_SOLID, (std::max)(1, D(1)), ink);   // 与邻位图标同线宽
+                HGDIOBJ op = SelectObject(dc, pen);
+                HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+                Ellipse(dc, cxT - radT, cyT - radT, cxT + radT, cyT + radT);
+                SelectObject(dc, ob); SelectObject(dc, op);
+                DeleteObject(pen);
             }
             SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, ink);
@@ -3311,7 +3310,7 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
                 HFONT base = GetFontBar();
                 LOGFONTW lf = {};
                 if (base && GetObjectW(base, sizeof(lf), &lf)) {
-                    lf.lfHeight = -(int)D(15);
+                    lf.lfHeight = -(int)D(12);
                     lf.lfWeight = FW_NORMAL;
                     g_trIconFont = CreateFontIndirectW(&lf);
                 }
@@ -3331,10 +3330,16 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
             DeleteObject(wb2);
             // 注意：这里是「按钮自身坐标系」（原点=按钮左上），不是窗口坐标系
             const int off = D(2);                                    // 按钮 y=30，胶囊 y=32 → 局部偏移 2
-            RECT pr2 = { r.left, r.top + off, r.right, r.top + off + D(26) };
-            HBRUSH pb2 = CreateSolidBrush(pillC);
-            FillRect(dc, &pr2, pb2);
-            DeleteObject(pb2);
+            // 左方右圆：与父窗胶囊右端圆角拼合，避免右端变成直角
+            {
+                const int ph2 = D(26), rad2 = ph2 / 2;
+                HRGN g1 = CreateRoundRectRgn(r.left + 1, r.top + off, r.right + 1, r.top + off + ph2, ph2, ph2);
+                HRGN g2 = CreateRectRgn(r.left, r.top + off, r.right - rad2, r.top + off + ph2);
+                CombineRgn(g1, g1, g2, RGN_OR);
+                HBRUSH pb2 = CreateSolidBrush(pillC);
+                FillRgn(dc, g1, pb2);
+                DeleteObject(pb2); DeleteObject(g1); DeleteObject(g2);
+            }
             int hor2 = 0;
             auto ha2 = g_hoverAnim.find(ds->hwndItem);
             if (ha2 != g_hoverAnim.end()) hor2 = ha2->second;
@@ -5451,7 +5456,7 @@ static void SetLayout() {
         if (addrW < 200) addrW = 200;  // 极小窗口保底宽度
         // 内缩进胶囊内（父窗自绘的胶囊边缘得以露出 → 圆角稳定）
         // 胶囊内宽：与父窗绘制的胶囊(152 .. rc.right-132)内缩 8px，避免遮住两端圆弧
-        int pillW = rc.right - D(204) - D(112);   // 右端包住收藏 ★（Chrome：★ 在胶囊内）   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
+        int pillW = rc.right - D(206) - D(112);   // 右端包住收藏 ★（Chrome：★ 在胶囊内）   // 右端让到工具栏图标按钮（★ 起始 right-200）左侧，避免胶囊灰底从按钮缝隙里漏出来
         int ew = pillW - D(16) - D(34);           // 让出胶囊内 ★ 的位置
         if (ew < D(60)) ew = D(60);
         MW(g_addrEdit, 112 + 8, 35, ew, 20, TRUE);
@@ -10104,6 +10109,7 @@ static LRESULT CALLBACK HoverBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_ERASEBKGND) {
         int cid = GetDlgCtrlID(h);
         if (cid >= ID_BM_BASE && cid < ID_BM_MANAGE) return 1;   // 收藏项：自绘已铺满，禁止擦背景
+        if (cid == ID_BTN_TRANS) return 1;                        // 翻译图标：透明底，露出工具栏背景
     }
     if (m == WM_RBUTTONUP && GetDlgCtrlID(h) == ID_BTN_TRANS) {
         PostMessageW(g_hwnd, WM_APP_TRANS_MENU, 0, 0);   // 翻译图标右键 → 设置菜单
@@ -12056,7 +12062,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         // 地址栏无边框圆角胶囊底（Edit 内缩绘制其上，同色 → 视觉即胶囊；不依赖窗口区域）
         {
-            int px = D(112), py = D(32), pw = rc.right - D(204) - D(112), ph = D(26);   // 与 SetLayout 的 pillW 保持一致（右端让出 ★/译 两个图标）
+            int px = D(112), py = D(32), pw = rc.right - D(206) - D(112), ph = D(26);   // 与 SetLayout 的 pillW 保持一致（右端让出 ★/译 两个图标）
             if (pw > D(80)) {
                 HRGN pill = CreateRoundRectRgn(px, py, px + pw, py + ph, ph, ph);   // 椭圆=高 → 两端半圆
                 HBRUSH pb = CreateSolidBrush(AddrPillColor());

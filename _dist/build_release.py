@@ -87,6 +87,25 @@ def main():
         if name.lower().endswith('.md'):
             shutil.copy2(os.path.join(ROOT, 'docs', name), docs)
 
+    # ---- 本地离线翻译服务（MiniMT）：冻结 exe + 内置 en->zh 模型（约 81MB）----
+    mt = os.path.join(ROOT, 'tools', 'MiniMT')
+    mtst = os.path.join(STAGE, 'tools', 'MiniMT')
+    os.makedirs(mtst, exist_ok=True)
+    mt_exe = os.path.join(mt, 'MiniMT.exe')
+    if not os.path.isfile(mt_exe):
+        fail('缺少 tools/MiniMT/MiniMT.exe（先跑 tools/MiniMT/build_exe.bat）')
+    shutil.copy2(mt_exe, mtst)
+    for extra in ('server.py', 'fetch_models.py', 'README.md'):
+        src2 = os.path.join(mt, extra)
+        if os.path.isfile(src2):
+            shutil.copy2(src2, mtst)
+    mdir = os.path.join(mt, 'models', 'en-zh')
+    if not os.path.isfile(os.path.join(mdir, 'model', 'model.bin')):
+        fail('缺少模型 tools/MiniMT/models/en-zh/model/model.bin（先跑 fetch_models.py install en-zh）')
+    copy_tree(mdir, os.path.join(mtst, 'models', 'en-zh'))
+    print('      内置翻译模型 en-zh: %.1f MB' % (
+        sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(mdir) for f in fs) / 1048576))
+
     mdst = os.path.join(STAGE, 'tools', 'MouseDash')
     os.makedirs(mdst, exist_ok=True)
     shutil.copy2(os.path.join(MD_DIST, 'MouseDash.exe'), mdst)
