@@ -298,3 +298,18 @@ dpr 2、mobile=true）+ 触摸模拟，抖音实测切换为移动端两列瀑�
 2. 窗口任意缩放控件自动重排（地址栏弹性伸缩、标签/收藏栏防抖重建）；最大化不遮任务栏
 3. 过滤词升级为「过滤词或广告链接」；情报流全文字逐条不漏；敏感词条目入库带原文链接；**单击情报流/预警条目 → 新标签打开原文**
 4. 任务中心下滑采集引擎（`TaskScrollTick`）；原拟人化自动浏览引擎已于 v2.1 整体下线
+
+---
+
+## 安装包与出厂默认库（分发说明）
+
+- **安装包**：`_dist/out/MediaEyeBrowser-Setup-<版本>.exe`（Inno Setup 构建，免管理员，装到 `%LOCALAPPDATA%\Programs\MediaEyeBrowser`）
+  构建命令：`python _dist/build_release.py`
+- **出厂默认库**：`_dist/mediaeye.default.db`（收藏 10 条 / 敏感词 248 条 / 账户中心 0 行 / 帖子 0 条 / 预警 0 条）
+  安装后首次启动会以 `mediaeye.ini` 的 `onlyifdoesntexist` 策略落盘，不覆盖升级用户的数据。
+- **配置模板**：`_dist/mediaeye.default.ini`（不含任何密钥；`llm_key`、`sync_token` 为空，需在「系统设置」里自行填写）
+- **不入库项**（见 `.gitignore`）：`mediaeye.ini`、`mediaeye.db`、`logs/`、`crash/`、`backup/` —— 运行期数据与凭据一律不提交。
+
+## 目标机依赖
+
+Windows 10 1809+ / Windows 11；WebView2 运行库（安装包内置引导器，缺失时自动静默安装）。不需要 Python、.NET 或任何外部服务。
