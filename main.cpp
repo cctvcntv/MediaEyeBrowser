@@ -645,9 +645,24 @@ public:
 void HandlePanelMessage(const std::string& msg);
 // 出厂测试入口：从 _dev/panel_cmd.json 读取 {"cmd":..,"params":{..}} 并交给面板命令分发器
 static void RunTestPanelCmd() {
-    if (!getenv("MEB_TEST_PANEL_CMD")) return;
+    // 触发条件：环境变量 MEB_TEST_PANEL_CMD 或 exe 同级 _dev\test_cmd.on 标记文件（不依赖环境传递）
+    static int hookOn = -1;
+    static std::wstring cmdPath;
+    if (hookOn < 0) {
+        wchar_t me[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, me, MAX_PATH);
+        std::wstring base = me;
+        size_t sl = base.find_last_of((wchar_t)92);
+        if (sl != std::wstring::npos) base = base.substr(0, sl);
+        cmdPath = base + L"/_dev/panel_cmd.json";
+        std::wstring flag = base + L"/_dev/test_cmd.on";
+        bool byEnv = getenv("MEB_TEST_PANEL_CMD") != nullptr;
+        bool byFile = (GetFileAttributesW(flag.c_str()) != INVALID_FILE_ATTRIBUTES);
+        hookOn = (byEnv || byFile) ? 1 : 0;
+    }
+    if (hookOn != 1) return;
     FILE* f = nullptr;
-    if (_wfopen_s(&f, L"_dev\\panel_cmd.json", L"rb") != 0 || !f) return;
+    if (_wfopen_s(&f, cmdPath.c_str(), L"rb") != 0 || !f) return;
     std::string js;
     char buf[4096];
     size_t n = fread(buf, 1, sizeof(buf) - 1, f);
@@ -6913,8 +6928,32 @@ static void InitPanel() {
 // ================= 大模型接入（OpenAI 兼容 chat/completions，WinHTTP 同步 POST） =================
 // ---- 面板消息下发助手（type + data JSON）----
 static void PanelSendJson(const std::string& type, const std::string& dataJson) {
-    if (!g_panelWebview) return;
     std::string s = "{\"type\":\"" + type + "\",\"data\":" + (dataJson.empty() ? "null" : dataJson) + "}";
+    // 自动化测试：MEB_PANEL_DUMP=1 时把每条下发消息落到 _dev/panel_dump.jsonl
+    // （放在面板存在性判断之前，保证无面板时也能被测试观测）
+    {   // 自动化测试出口：exe 同级 _dev\panel_dump.on 存在时才落盘（避免依赖环境变量）
+        static int dumpOn = -1;
+        static std::wstring dumpPath;
+        if (dumpOn < 0) {
+            wchar_t me[MAX_PATH] = {};
+            GetModuleFileNameW(nullptr, me, MAX_PATH);
+            std::wstring base = me;
+            size_t sl = base.find_last_of((wchar_t)92);
+            if (sl != std::wstring::npos) base = base.substr(0, sl);
+            dumpPath = base + L"/_dev/panel_dump.jsonl";
+            std::wstring flag = base + L"/_dev/panel_dump.on";
+            dumpOn = (GetFileAttributesW(flag.c_str()) != INVALID_FILE_ATTRIBUTES) ? 1 : 0;
+        }
+        if (dumpOn == 1) {
+            FILE* f = nullptr;
+            if (_wfopen_s(&f, dumpPath.c_str(), L"ab") == 0 && f) {
+                fwrite(s.data(), 1, s.size(), f);
+                fputc(10, f);
+                fclose(f);
+            }
+        }
+    }
+    if (!g_panelWebview) return;
     g_panelWebview->PostWebMessageAsJson(u8to16(s).c_str());
 }
 
@@ -7056,6 +7095,83 @@ static bool HttpPostJson(const std::string& url, const std::string& body, int se
     return ok;
 }
 // 单次对话：返回 choices[0].message.content
+// 与 HttpPostJson 相同，但额外返回 HTTP 状态码（0 = 连接/发送失败），便于把错误原因透给用户
+static bool HttpPostJsonSt(const std::string& url, const std::string& body, int sec,
+                           std::string& resp, int* outStatus) {
+    if (outStatus) *outStatus = 0;
+    std::string scheme = "https", hostn, path = "/";
+    size_t p = url.find("://");
+    if (p != std::string::npos) { scheme = url.substr(0, p); p += 3; } else p = 0;
+    size_t q = url.find('/', p);
+    if (q == std::string::npos) { hostn = url.substr(p); } else { hostn = url.substr(p, q - p); path = url.substr(q); }
+    INTERNET_PORT port = (scheme == "http") ? 80 : 443;
+    size_t colon = hostn.find(':');          // ★ host:port 必须解析端口（否则连 80 失败）
+    if (colon != std::string::npos) {
+        port = (INTERNET_PORT)atoi(hostn.c_str() + colon + 1);
+        hostn = hostn.substr(0, colon);
+    }
+    bool tls = (scheme != "http");
+    HINTERNET hs = WinHttpOpen(L"MediaEyeBrowser/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                               WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hs) return false;
+    HINTERNET hc = WinHttpConnect(hs, u8to16(hostn).c_str(), port, 0);
+    if (!hc) { WinHttpCloseHandle(hs); return false; }
+    HINTERNET hr = WinHttpOpenRequest(hc, L"POST", u8to16(path).c_str(), nullptr,
+                                      WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                      tls ? WINHTTP_FLAG_SECURE : 0);
+    if (!hr) { WinHttpCloseHandle(hc); WinHttpCloseHandle(hs); return false; }
+    DWORD fl = SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
+               SECURITY_FLAG_IGNORE_CERT_CN_INVALID | SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
+    WinHttpSetOption(hr, WINHTTP_OPTION_SECURITY_FLAGS, &fl, sizeof(fl));
+    WinHttpSetTimeouts(hr, sec * 1000, sec * 1000, sec * 1000, sec * 1000);
+    std::wstring hdr = L"Content-Type: application/json\r\n";
+    if (!g_llmKey.empty()) hdr += L"Authorization: Bearer " + u8to16(g_llmKey) + L"\r\n";
+    bool sent = false;
+    if (WinHttpSendRequest(hr, hdr.c_str(), (DWORD)-1L, (LPVOID)body.data(), (DWORD)body.size(), (DWORD)body.size(), 0) &&
+        WinHttpReceiveResponse(hr, nullptr)) {
+        DWORD code = 0, sz = sizeof(code);
+        WinHttpQueryHeaders(hr, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                            WINHTTP_HEADER_NAME_BY_INDEX, &code, &sz, WINHTTP_NO_HEADER_INDEX);
+        if (outStatus) *outStatus = (int)code;
+        DWORD avail = 0, total = 0;
+        char buf[16384];
+        while (WinHttpQueryDataAvailable(hr, &avail) && avail > 0) {
+            DWORD rd = 0;
+            if (WinHttpReadData(hr, buf, avail < sizeof(buf) ? avail : (DWORD)sizeof(buf), &rd) && rd > 0) {
+                resp.append(buf, rd); total += rd;
+            }
+            if (total > 4000000) break;
+        }
+        sent = !resp.empty();
+    }
+    WinHttpCloseHandle(hr); WinHttpCloseHandle(hc); WinHttpCloseHandle(hs);
+    return sent;
+}
+
+// 清洗大模型译文：去掉 ``` 代码块围栏、"译文："前缀、首尾成对引号
+static std::string LlmCleanOutput(const std::string& in) {
+    std::string s = in;
+    while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+    while (!s.empty() && (s.front() == '\n' || s.front() == '\r' || s.front() == ' ')) s.erase(s.begin());
+    if (s.rfind("```", 0) == 0) {                       // ```lang\n ... \n```
+        size_t nl = s.find('\n');
+        if (nl != std::string::npos) s = s.substr(nl + 1);
+        size_t f = s.rfind("```");
+        if (f != std::string::npos) s = s.substr(0, f);
+    }
+    auto stripPrefix = [&](const std::string& pfx) {
+        if (s.rfind(pfx, 0) == 0) s = s.substr(pfx.size());
+    };
+    for (const char* pfx : { "\xe8\xaf\x91\xe6\x96\x87\xef\xbc\x9a", "\xe8\xaf\x91\xe6\x96\x87:", "Translation:", "\xe4\xb8\xad\xe6\x96\x87\xef\xbc\x9a" })
+        stripPrefix(pfx);                                // 译文： / 译文: / Translation: / 中文：
+    while (!s.empty() && (s.front() == ' ' || s.front() == '\n')) s.erase(s.begin());
+    if (s.size() >= 2) {                                 // 首尾成对引号
+        char a = s.front(), b = s.back();
+        if ((a == '"' && b == '"') || (a == '\'' && b == '\'')) s = s.substr(1, s.size() - 2);
+    }
+    return s;
+}
+
 static bool LlmChatOnce(const std::string& sys, const std::string& user, std::string& out) {
     if (g_llmBase.empty() || g_llmModel.empty()) return false;
     std::string url = g_llmBase;
@@ -7088,6 +7204,51 @@ static bool LlmChatOnce(const std::string& sys, const std::string& user, std::st
     out = c->str;
     return !out.empty();
 }
+// 带错误详情的一次调用：status=HTTP 状态（0=网络/发送失败），err=可读原因
+static bool LlmChatOnceEx(const std::string& sys, const std::string& user, std::string& out,
+                          std::string& err, int timeoutSec) {
+    if (g_llmBase.empty()) { err = "未配置接口地址（模型渠道）"; return false; }
+    if (g_llmModel.empty()) { err = "当前渠道未选择默认模型"; return false; }
+    if (g_llmKey.empty()) { err = "当前渠道未填写 API Key"; return false; }
+    std::string url = g_llmBase;
+    if (url.find("/chat/completions") == std::string::npos) {
+        if (url.back() != '/') url += '/';
+        url += "chat/completions";
+    }
+    Json msgs = Json::makeArr();
+    Json s1 = Json::makeObj(); s1.set("role", Json::makeStr("system")); s1.set("content", Json::makeStr(sys)); msgs.push(s1);
+    Json s2 = Json::makeObj(); s2.set("role", Json::makeStr("user"));   s2.set("content", Json::makeStr(user)); msgs.push(s2);
+    Json body = Json::makeObj();
+    body.set("model", Json::makeStr(g_llmModel));
+    body.set("messages", msgs);
+    std::string resp;
+    int status = 0;
+    bool sent = HttpPostJsonSt(url, body.dump(), timeoutSec, resp, &status);
+    if (!sent) {
+        err = (status == 0) ? "网络不可达或超时（检查接口地址 / 代理 / 防火墙）"
+                            : ("HTTP " + std::to_string(status));
+        if (!resp.empty() && resp.size() < 300) err += "：" + resp;
+        return false;
+    }
+    Json j = Json::parse(resp);
+    if (j.type == Json::OBJ) {
+        const Json* e = j.get("error");
+        if (e) {                                   // OpenAI 兼容错误体
+            const Json* m = (e->type == Json::OBJ) ? e->get("message") : nullptr;
+            err = "接口返回错误：" + std::string(m && m->type == Json::STR ? m->str : resp.substr(0, 200));
+            return false;
+        }
+        const Json* ch = j.get("choices");
+        if (ch && ch->type == Json::ARR && !ch->arr.empty()) {
+            const Json* msg = ch->arr[0].get("message");
+            const Json* c = msg ? msg->get("content") : nullptr;
+            if (c && c->type == Json::STR) { out = LlmCleanOutput(c->str); return !out.empty(); }
+        }
+    }
+    err = "响应格式异常：" + resp.substr(0, 200);
+    return false;
+}
+
 // 异步大模型请求：后台线程调用，完成回主线程 WM_APP_LLM_DONE(kind, id)
 static void LlmAskAsync(int kind, int id, const std::string& sys, const std::string& user) {
     std::thread([kind, id, sys, user]() {
@@ -9370,12 +9531,39 @@ void HandlePanelMessage(const std::string& msg) {
                     std::string req = "{\"text\":\"" + esc + "\",\"to\":\"" +
                                       (target == "en" ? "en" : "zh") + "\"}";
                     std::string resp;
-                    bool ok = HttpPostJson("http://127.0.0.1:18460/translate_text", req, 60, resp);
-                    std::string outU8;
-                    if (ok && !resp.empty()) { std::wstring w = TrimWs(u8to16(resp)); outU8 = u16to8(w); }
-                    d.set("ok", Json::makeBool(ok && !outU8.empty()));
-                    if (!outU8.empty()) d.set("text", Json::makeStr(outU8));
-                    else d.set("msg", Json::makeStr(ok ? "本地服务无返回" : "本地翻译请求失败"));
+                    int status = 0;
+                    bool sent = HttpPostJsonSt("http://127.0.0.1:18460/translate_text", req, 120, resp, &status);
+                    std::wstring w = TrimWs(u8to16(resp));
+                    std::string bodyU8 = u16to8(w);
+                    if (!sent) {
+                        d.set("ok", Json::makeBool(false));
+                        d.set("msg", Json::makeStr("本地翻译服务无响应（端口 18460）"));
+                    } else if (status < 200 || status >= 300) {
+                        // 关键：错误响应体不能当译文（历史缺陷：面板把它显示成"译文"）
+                        // 服务端错误体可能是非 UTF-8（历史 GBK 残留），此时用固定可读文案兜底
+                        bool utf8ok = true;
+                        for (size_t i = 0; i < bodyU8.size();) {
+                            unsigned char ch = (unsigned char)bodyU8[i];
+                            int n = (ch < 0x80) ? 1 : ((ch >> 5) == 6 ? 2 : ((ch >> 4) == 14 ? 3 : ((ch >> 3) == 30 ? 4 : 0)));
+                            if (n == 0 || i + n > bodyU8.size()) { utf8ok = false; break; }
+                            i += n;
+                        }
+                        if (!utf8ok || bodyU8.empty()) {
+                            bodyU8 = (status == 409 || status == 400)
+                                ? "本地引擎缺少该语言对模型（当前仅 en→zh，ja/ru 经英语中转）；可在「翻译引擎」改用大模型"
+                                : ("本地引擎返回 HTTP " + std::to_string(status));
+                        } else {
+                            bodyU8 += "（HTTP " + std::to_string(status) + "）";
+                        }
+                        d.set("ok", Json::makeBool(false));
+                        d.set("msg", Json::makeStr(bodyU8));
+                    } else if (bodyU8.empty()) {
+                        d.set("ok", Json::makeBool(false));
+                        d.set("msg", Json::makeStr("本地引擎返回空译文"));
+                    } else {
+                        d.set("ok", Json::makeBool(true));
+                        d.set("text", Json::makeStr(bodyU8));
+                    }
                 }
                 d.set("ms", Json::makeNum((double)(GetTickCount64() - t0)));
                 PanelSendThreadSafe("tr_llm", d.dump());
@@ -9383,20 +9571,53 @@ void HandlePanelMessage(const std::string& msg) {
         }
     } else if (cmd == "tr_llm") {
         std::string text = P("text"), target = P("target");
-        if (text.empty()) { PanelSendJson("tr_llm", "{\"ok\":false,\"msg\":\"请先输入要翻译的文本\"}"); }
+        if (text.empty()) { PanelSendJson("tr_llm", "{\"ok\":false,\"engine\":\"llm\",\"msg\":\"请先输入要翻译的文本\"}"); }
         else {
             auto t0 = GetTickCount64();
             std::string sys = "你是专业翻译引擎。把用户给出的文本准确、通顺地翻译成" +
-                              std::string(target == "en" ? "英文" : "简体中文") +
-                              "。要求：只输出译文，不要解释、不要加引号、保留原文换行与专有名词。";
+                              std::string(target == "en" ? "English" : "简体中文") +
+                              "。硬性要求：只输出译文，不要任何解释、前后缀、引号或 Markdown 代码块；"
+                              "保留原文的段落分隔与专有名词。";
             std::thread([text, sys, t0]() {
-                std::string out;
-                bool ok = LlmChatOnce(sys, text, out);
+                // 长文本分段：每段 ≤3000 字符，按空行/换行切，避免超出上下文或超时
+                std::vector<std::string> segs;
+                {
+                    std::string cur;
+                    size_t i = 0;
+                    while (i < text.size()) {
+                        size_t nl = text.find('\n', i);
+                        std::string line = text.substr(i, (nl == std::string::npos ? text.size() : nl) - i);
+                        if (!cur.empty() && cur.size() + line.size() + 1 > 3000) { segs.push_back(cur); cur.clear(); }
+                        if (line.size() > 3000) {                 // 单行超长：硬切
+                            if (!cur.empty()) { segs.push_back(cur); cur.clear(); }
+                            for (size_t k = 0; k < line.size(); k += 3000) segs.push_back(line.substr(k, 3000));
+                        } else {
+                            cur += (cur.empty() ? "" : "\n") + line;
+                        }
+                        i = (nl == std::string::npos) ? text.size() : nl + 1;
+                    }
+                    if (!cur.empty()) segs.push_back(cur);
+                }
+                std::string outAll, errMsg;
+                bool allOk = true;
+                for (auto& seg : segs) {
+                    if (seg.empty()) continue;
+                    std::string part, err;
+                    int tmo = 30 + (int)(seg.size() / 40);         // 动态超时：3k 字 ≈ 105s 上限
+                    if (tmo > 180) tmo = 180;
+                    bool ok = LlmChatOnceEx(sys, seg, part, err, tmo);
+                    if (!ok) { allOk = false; errMsg = err; break; }
+                    if (!outAll.empty()) outAll += "\n";
+                    outAll += part;
+                }
                 Json d = Json::makeObj();
-                d.set("ok", Json::makeBool(ok && !out.empty()));
-                if (!ok || out.empty()) d.set("msg", Json::makeStr("大模型调用失败：检查「模型设置」里的渠道与 API Key"));
-                d.set("text", Json::makeStr(out));
-                Json nums = Json::makeArr();
+                d.set("engine", Json::makeStr("llm"));
+                d.set("ok", Json::makeBool(allOk && !outAll.empty()));
+                if (!allOk || outAll.empty())
+                    d.set("msg", Json::makeStr(errMsg.empty() ? "大模型返回空译文" : errMsg));
+                else
+                    d.set("text", Json::makeStr(LlmCleanOutput(outAll)));
+                d.set("segs", Json::makeNum((double)segs.size()));
                 d.set("ms", Json::makeNum((double)(GetTickCount64() - t0)));
                 PanelSendThreadSafe("tr_llm", d.dump());
             }).detach();

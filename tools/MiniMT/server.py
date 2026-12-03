@@ -260,6 +260,8 @@ class Handler(BaseHTTPRequestHandler):
             threading.Thread(target=lambda: (time.sleep(0.2), os._exit(0)), daemon=True).start()
             return
         if self.path.startswith("/translate_text"):
+            # 注意：本端点成功返回 text/plain 译文；失败返回 4xx + text/plain 错误说明。
+            # 客户端必须按 HTTP 状态码判断，绝不能把响应体当译文（历史缺陷）。
             # 纯文本端点（供 C++/面板代理调用，省去 JSON 解析）
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -281,6 +283,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("X-MiniMT-From", from_code)
                 self.send_header("X-MiniMT-Pivot", "1" if pivot else "0")
                 self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            except KeyError as e:
+                body = ("本地引擎未安装该语言对：%s。可在工作台「翻译引擎」里改用大模型，"
+                        "或运行 tools/MiniMT/fetch_models.py 安装对应模型。" % str(e)).encode("utf-8")
+                self.send_response(409)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
             except Exception as e:
@@ -327,6 +337,8 @@ class Handler(BaseHTTPRequestHandler):
             out, pivot = self.engine.translate(texts, from_code, to_code)
             self._send(200, {"ok": True, "texts": out, "from": from_code, "to": to_code,
                              "pivot": pivot, "ms": int((time.time() - t0) * 1000)})
+        except ValueError as e:
+            self._send(400, {"ok": False, "error": str(e)})
         except KeyError as e:
             self._send(409, {"ok": False, "error": str(e)})
         except Exception as e:

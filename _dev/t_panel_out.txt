@@ -1,0 +1,18 @@
+hwnd 25103072
+  面板通道已就绪（第 1 次探测）
+=== 1 本地引擎
+  PASS 本地 英→中                                     {'engine': 'local', 'ok': True, 'text': '海军部确认了海军演习。', 'ms': 282}
+  PASS 本地 6000 字长文                                2704
+  PASS 本地 中→英（应明确提示缺模型）                           "缺少 zh->en 的模型（可用: [('en', 'zh'), ('ja', 'en'), ('ru', 'en')]）"（HTTP 400）
+  PASS 本地 空输入（应提示）                                请先输入要翻译的文本
+=== 2 大模型
+  PASS 大模型 英→中                                    该部证实了此次海上演习。
+  PASS 大模型 中→英                                    The Ministry of National Defense confirmed the naval exercise today.
+  PASS 大模型 长文分段（≥2 段）                             segs=2 ms=31297
+=== 3 错误路径（临时改坏默认渠道，测完恢复）
+  PASS 大模型 地址不可达（应明确报错）                           网络不可达或超时（检查接口地址 / 代理 / 防火墙）
+  PASS 大模型 Key 无效（应含 HTTP/错误详情）                   接口返回错误：Authentication Fails, Your api key: ****test is invalid (request_id: ae5ae6a6-74b5-420f-ad1f-14e661f3a464)
+  恢复渠道配置…
+  已恢复 base/model/key_enc
+
+=== 汇总: 通过 9 / 失败 0

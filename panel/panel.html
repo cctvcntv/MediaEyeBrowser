@@ -865,7 +865,7 @@ a.alink:hover{opacity:.85}
       <button type="button" id="btnTranslate" style="background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 22px;font-weight:600;cursor:pointer">翻译</button>
       <button type="button" class="ghost" id="btnTrClear">清空</button>
       <button type="button" class="ghost" id="btnTrCopy">复制译文</button>
-      <span class="dim" style="font-size:12px">本地引擎需浏览器工具栏「译」图标已启动服务（127.0.0.1:18460）；此处翻译不写库、不留痕。</span>
+      <span class="dim" style="font-size:12px">本地引擎需浏览器工具栏「译」图标已启动服务（127.0.0.1:18460）；此处翻译不写库、不留痕。<br>引擎选择只作用于本页「左右对照翻译」；浏览器<b>整页翻译</b>固定用本地模型（速度优先，避免整页几十次接口调用）。</span>
     </div>
   </div>
 
@@ -1139,10 +1139,12 @@ function call(cmd, params) {
   if (d.type === 'tr_llm') {
     const x = d.data || {};
     const dst = $('#trDst');
+    clearTimeout(window.__trTimer);
     if (x.ok && x.text) { dst.value = x.text;
       $('#trMeta').textContent = (x.engine === 'local' ? '· 本地模型' : '· 大模型') +
-        ' · ' + (x.ms || 0) + ' ms' + (x.from ? ' · 源语言 ' + x.from : ''); }
-    else { dst.value = ''; showToast(x.msg || '大模型翻译失败'); }
+        ' · ' + (x.ms || 0) + ' ms' + (x.from ? ' · 源语言 ' + x.from : '') +
+        (x.segs > 1 ? ' · ' + x.segs + ' 段' : ''); }
+    else { dst.value = ''; showToast((x.engine === 'llm' ? '大模型翻译失败：' : '本地翻译失败：') + (x.msg || '未知错误')); }
     $('#trOutCount').textContent = (dst.value || '').length;
     const b = $('#btnTranslate'); if (b) { b.textContent = '翻译'; b.disabled = false; }
   }
@@ -1552,6 +1554,11 @@ async function doTranslate() {
   // 两种引擎都经 C++ 代理（面板 https 源直连本地 http 会触发 PNA/CORS 限制）
   call(eng === 'llm' ? 'tr_llm' : 'tr_local', { text: src, target });
   btn.__t0 = t0;
+  // 兜底：120s 无回复则恢复按钮（避免网络卡死时按钮永久禁用）
+  clearTimeout(window.__trTimer);
+  window.__trTimer = setTimeout(function () {
+    if (btn.disabled) { btn.disabled = false; btn.textContent = '翻译'; showToast('翻译超时（120s 无响应），请检查模型渠道或本地服务'); }
+  }, 120000);
 }
 
 window.switchPage = switchPage;
