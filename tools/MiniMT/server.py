@@ -259,6 +259,38 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, {"ok": True})
             threading.Thread(target=lambda: (time.sleep(0.2), os._exit(0)), daemon=True).start()
             return
+        if self.path.startswith("/translate_text"):
+            # 纯文本端点（供 C++/面板代理调用，省去 JSON 解析）
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n).decode("utf-8")) if n > 0 else {}
+                text = str(req.get("text") or "")
+                to_code = (req.get("to") or "zh").lower()
+                if not text.strip():
+                    raise ValueError("text 不能为空")
+                from_code = detect_lang(text) or "en"
+                if from_code == to_code:
+                    out, pivot = text, False
+                else:
+                    out, pivot = self.engine.translate([text[:MAX_CHARS]], from_code, to_code)
+                    out = out[0] if out else ""
+                body = out.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-MiniMT-From", from_code)
+                self.send_header("X-MiniMT-Pivot", "1" if pivot else "0")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as e:
+                body = str(e).encode("utf-8")
+                self.send_response(400)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            return
         if not self.path.startswith("/translate"):
             self._send(404, {"ok": False, "error": "not found"})
             return

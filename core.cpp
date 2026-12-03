@@ -326,7 +326,9 @@ struct AppCore::Impl {
             "sentiment TEXT, note TEXT, time TEXT, url TEXT, severity INTEGER DEFAULT 3);"
             "CREATE TABLE IF NOT EXISTS keywords(id INTEGER PRIMARY KEY AUTOINCREMENT, word TEXT UNIQUE, type TEXT DEFAULT 'filter', ctime TEXT);"
             "CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT, title TEXT, platform TEXT, time TEXT);"
-            "CREATE TABLE IF NOT EXISTS judge_log(id INTEGER PRIMARY KEY AUTOINCREMENT, alert_id INTEGER DEFAULT 0, platform TEXT, title TEXT, sentiment TEXT, severity INTEGER DEFAULT 0, note TEXT, model TEXT, created_at TEXT);";
+            "CREATE TABLE IF NOT EXISTS judge_log(id INTEGER PRIMARY KEY AUTOINCREMENT, alert_id INTEGER DEFAULT 0, platform TEXT, title TEXT, sentiment TEXT, severity INTEGER DEFAULT 0, note TEXT, model TEXT, created_at TEXT);"
+            "CREATE TABLE IF NOT EXISTS llm_channels(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, base TEXT,"
+            " key_enc TEXT, model TEXT, models TEXT, is_default INTEGER DEFAULT 0, sort INTEGER DEFAULT 0);";
         if (sqlite3_exec(db, sql, nullptr, nullptr, nullptr) != SQLITE_OK) return false;
         // 旧库兼容：alerts 缺 content 列则补
         // 平台规范化（幂等）：把历史遗留的空平台 / 裸域名纠正为正式平台 id
@@ -1353,6 +1355,122 @@ static std::string nowTimeStr() {
     localtime_s(&lt, &t);
     strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M", &lt);
     return buf;
+}
+
+// ---------------- 大模型渠道 ----------------
+std::vector<AppCore::LlmChannel> AppCore::listLlmChannels() {
+    std::vector<LlmChannel> out;
+    if (!m) return out;
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db,
+            "SELECT id,name,base,key_enc,model,COALESCE(models,''),is_default FROM llm_channels "
+            "ORDER BY is_default DESC, sort ASC, id ASC", -1, &st, nullptr) != SQLITE_OK) return out;
+    while (sqlite3_step(st) == SQLITE_ROW) {
+        LlmChannel c;
+        c.id = sqlite3_column_int(st, 0);
+        c.name = ColStr(st, 1);
+        c.base = ColStr(st, 2);
+        c.key = DpapiOpen(ColStr(st, 3));      // 解密失败返回空串
+        c.model = ColStr(st, 4);
+        c.models = ColStr(st, 5);
+        c.isDefault = sqlite3_column_int(st, 6) != 0;
+        out.push_back(c);
+    }
+    sqlite3_finalize(st);
+    return out;
+}
+
+int AppCore::saveLlmChannel(int id, const std::string& name, const std::string& base,
+                            const std::string& key, const std::string& model,
+                            const std::string& models) {
+    if (!m || base.empty()) return 0;
+    sqlite3_stmt* st = nullptr;
+    if (id > 0) {
+        if (key.empty()) {
+            if (sqlite3_prepare_v2(m->db,
+                    "UPDATE llm_channels SET name=?,base=?,model=?,models=? WHERE id=?",
+                    -1, &st, nullptr) != SQLITE_OK) return 0;
+            sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 2, base.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 3, model.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 4, models.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_int(st, 5, id);
+        } else {
+            std::string enc = DpapiSeal(key);
+            if (sqlite3_prepare_v2(m->db,
+                    "UPDATE llm_channels SET name=?,base=?,key_enc=?,model=?,models=? WHERE id=?",
+                    -1, &st, nullptr) != SQLITE_OK) return 0;
+            sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 2, base.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 3, enc.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 4, model.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_text(st, 5, models.c_str(), -1, SQLITE_TRANSIENT);
+            sqlite3_bind_int(st, 6, id);
+        }
+        bool ok = sqlite3_step(st) == SQLITE_DONE;
+        sqlite3_finalize(st);
+        return ok ? id : 0;
+    }
+    std::string enc = DpapiSeal(key);
+    if (sqlite3_prepare_v2(m->db,
+            "INSERT INTO llm_channels(name,base,key_enc,model,models,is_default,sort) "
+            "VALUES(?,?,?,?,?,0,(SELECT COALESCE(MAX(sort),0)+1 FROM llm_channels))",
+            -1, &st, nullptr) != SQLITE_OK) return 0;
+    sqlite3_bind_text(st, 1, name.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 2, base.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 3, enc.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 4, model.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(st, 5, models.c_str(), -1, SQLITE_TRANSIENT);
+    int nid = 0;
+    if (sqlite3_step(st) == SQLITE_DONE) nid = (int)sqlite3_last_insert_rowid(m->db);
+    sqlite3_finalize(st);
+    if (nid > 0) {
+        // 第一个渠道自动成为默认
+        sqlite3_stmt* c2 = nullptr;
+        if (sqlite3_prepare_v2(m->db, "SELECT COUNT(*) FROM llm_channels WHERE is_default=1", -1, &c2, nullptr) == SQLITE_OK) {
+            if (sqlite3_step(c2) == SQLITE_ROW && sqlite3_column_int(c2, 0) == 0) setDefaultLlmChannel(nid);
+            sqlite3_finalize(c2);
+        }
+    }
+    return nid;
+}
+
+bool AppCore::delLlmChannel(int id) {
+    if (!m || id <= 0) return false;
+    int wasDefault = 0;
+    sqlite3_stmt* q = nullptr;
+    if (sqlite3_prepare_v2(m->db, "SELECT is_default FROM llm_channels WHERE id=?", -1, &q, nullptr) == SQLITE_OK) {
+        sqlite3_bind_int(q, 1, id);
+        if (sqlite3_step(q) == SQLITE_ROW) wasDefault = sqlite3_column_int(q, 0);
+        sqlite3_finalize(q);
+    }
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "DELETE FROM llm_channels WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    if (ok && wasDefault) {   // 删掉默认渠道后，把剩下的第一个设为默认
+        auto rest = listLlmChannels();
+        if (!rest.empty()) setDefaultLlmChannel(rest.front().id);
+    }
+    return ok;
+}
+
+bool AppCore::setDefaultLlmChannel(int id) {
+    if (!m || id <= 0) return false;
+    sqlite3_exec(m->db, "UPDATE llm_channels SET is_default=0", nullptr, nullptr, nullptr);
+    sqlite3_stmt* st = nullptr;
+    if (sqlite3_prepare_v2(m->db, "UPDATE llm_channels SET is_default=1 WHERE id=?", -1, &st, nullptr) != SQLITE_OK) return false;
+    sqlite3_bind_int(st, 1, id);
+    bool ok = sqlite3_step(st) == SQLITE_DONE;
+    sqlite3_finalize(st);
+    return ok;
+}
+
+AppCore::LlmChannel AppCore::defaultLlmChannel() {
+    LlmChannel c;
+    for (auto& x : listLlmChannels()) if (x.isDefault) { c = x; break; }
+    return c;
 }
 
 std::vector<Alert> AppCore::listAlerts() {

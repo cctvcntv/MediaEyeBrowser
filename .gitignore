@@ -79,3 +79,5 @@ _dev/*.argosmodel
 tools/MiniMT/MiniMT.exe
 tools/MiniMT/dist/
 tools/MiniMT/_pyi_build/
+tools/MiniMT/_sc.log
+tools/MiniMT/_frozen*.log

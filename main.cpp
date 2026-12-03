@@ -115,10 +115,13 @@ static HFONT UiFont() {
 }
 // WebView2 高清渲染：RasterizationScale 位于 ICoreWebView2Controller3
 static void ToastMsg(const std::string& msg);   // 定义于本文件后部（非阻塞提示条）
+static bool MtEnsure(bool quiet);   // 本地翻译服务守护（定义于文件后部）
 
 // ---- 一键网页翻译（本地离线 MiniMT）：状态 ----
 static bool  g_trOn = false;        // 翻译开关（图标亮=开）
-static bool  g_trAuto = false;      // 自动翻译其他语种页面
+static HFONT g_trIconFont = nullptr;   // 「译」图标字体（按图标高度定制，保证与邻位图标等大）
+static bool  g_trAuto = false;      // 旧版自动翻译开关（已下线，仅保留读取兼容）
+static std::string g_trEngine = "local";   // 翻译引擎：local=本地 MiniMT / llm=大模型
 static DWORD g_mtPid = 0;           // 由本进程拉起的本地翻译服务 PID（0=不是本进程起的）
 static bool  g_mtStarting = false;  // 启动中（防并发重复拉起）
 static void ApplyRasterScale(ICoreWebView2Controller* c) {
@@ -258,6 +261,7 @@ static const int kHotkeyFocusAddr = 0xC0D1;   // Ctrl+L 聚焦地址栏
 #define WM_APP_RESTORE_CURSOR (WM_APP + 34)  // OLE 拖放结束后恢复鼠标光标（延迟收尾）
 #define WM_APP_TRANS_MENU (WM_APP + 41)   // 翻译图标右键菜单
 #define WM_APP_TRANS_AUTO (WM_APP + 42)   // 导航完成 → 自动翻译（wParam=标签 id）
+#define WM_APP_PANEL_SEND (WM_APP + 43)   // 后台线程 → 主线程转发面板消息（lParam=PanelPending*）
 #define WM_APP_ICON_READY (WM_APP + 17)    // favicon 下载完成 → 刷新收藏栏
 #define WM_APP_DELAY_EXTRACT (WM_APP + 18) // 导航完成 → 延迟提取（等 SPA 首屏渲染）
 
@@ -771,6 +775,23 @@ static Json BuildState() {
     }
     st.set("aiJudge", Json::makeBool(g_aiJudge));
     st.set("llmFilterPrompt", Json::makeStr(g_llmFilterPrompt));
+    st.set("trEngine", Json::makeStr(g_trEngine));
+    {
+        Json chs = Json::makeArr();
+        for (auto& c : AppCore::inst().listLlmChannels()) {
+            Json o = Json::makeObj();
+            o.set("id", Json::makeNum(c.id));
+            o.set("name", Json::makeStr(c.name));
+            o.set("base", Json::makeStr(c.base));
+            o.set("model", Json::makeStr(c.model));
+            o.set("models", Json::makeStr(c.models));
+            o.set("keyMasked", Json::makeStr(c.key.empty() ? "" : (c.key.substr(0, 5) + "****" + c.key.substr(c.key.size() > 9 ? c.key.size() - 4 : c.key.size()))));
+            o.set("hasKey", Json::makeBool(!c.key.empty()));
+            o.set("isDefault", Json::makeBool(c.isDefault));
+            chs.push(o);
+        }
+        st.set("llmChannels", chs);
+    }
     st.set("aiGate", Json::makeStr(g_gateStatus));
     st.set("notifyOn", Json::makeBool(g_notifyOn));
     st.set("notifyMin", Json::makeNum(g_notifyMin));
@@ -1702,7 +1723,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261127h";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261203b";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -1846,13 +1867,6 @@ static void CreateTab(const std::wstring& url, const std::string& platform = "",
                             // 登录态自动检测：平台登录后 → 加入账号中心
                             DetectLogin(w, g_extractPlatform, u16to8(curUrl));
                             ProbeLoginWall(w, g_extractPlatform);   // 登录墙检测（快手/小红书类静默失败）
-                            // 自动翻译：开关+自动均开启时，等首屏渲染完再翻（其他语种才翻，中文页静默跳过）
-                            if (g_trOn && g_trAuto) {
-                                std::thread([tabId]() {
-                                    Sleep(1200);
-                                    if (g_hwnd) PostMessageW(g_hwnd, WM_APP_TRANS_AUTO, (WPARAM)tabId, 0);
-                                }).detach();
-                            }
                             g_acctRecheckTab = tabId;                                  // 2.6s 后再判一次：登录弹层常晚于 load
                             SetTimer(g_hwnd, ID_ACCT_RECHECK_TIMER, 2600, nullptr);
                             // 加载动画结束
@@ -3268,28 +3282,45 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
         if (!f) f = (HFONT)UiFont();
         HFONT of = (HFONT)SelectObject(dc, f);
         if (id == ID_BTN_TRANS) {
-            // 「文A」合成图标：左侧「文」右侧「A」，开启=主色+淡主色底，关闭=灰
-            COLORREF ink = g_trOn ? g_chromeAcc : g_chromeTextOff;
-            int cy = (r.top + r.bottom) / 2;
-            if (g_trOn) {
-                HBRUSH ab = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeAcc, 16));
-                HRGN ar = CreateRoundRectRgn(r.left + D(2), r.top + D(3), r.right - D(2), r.bottom - D(3), D(7), D(7));
-                FillRgn(dc, ar, ab);
-                DeleteObject(ar);
-                DeleteObject(ab);
+            // 单字「译」：尺寸与 🖱/💾/📷/📥 同位图标一致；颜色全部跟随当前主题
+            //   关闭 = 主题图标色（与邻位图标同色）；开启 = 主题主色 + 淡主色药丸底
+            bool hotT = GetPropW(ds->hwndItem, L"ME_HOT") != nullptr;
+            COLORREF ink = g_trOn ? g_chromeAcc : (hotT || pressed ? g_chromeTextOn : g_chromeIcon);
+            int hoverT = 0;
+            {
+                auto ht = g_hoverAnim.find(ds->hwndItem);
+                if (ht != g_hoverAnim.end()) hoverT = ht->second;
             }
-            HFONT f1 = GetFontBar();
-            HFONT of1 = (HFONT)SelectObject(dc, f1);
+            COLORREF bgT = g_chromeActive;
+            if (pressed) bgT = BlendCol(g_chromeActive, g_chromeAcc, 16);
+            else if (g_trOn) bgT = BlendCol(g_chromeActive, g_chromeAcc, 14);
+            else if (hoverT > 0) bgT = BlendCol(g_chromeActive, g_chromeTextOn, 7 * hoverT / 100);
+            HBRUSH bk = CreateSolidBrush(bgT);
+            FillRect(dc, &r, bk);
+            DeleteObject(bk);
+            if (g_trOn) {   // 开启态：药丸底 + 主色下缘，视觉与主题一致（不引入新色）
+                HBRUSH pb2 = CreateSolidBrush(BlendCol(g_chromeActive, g_chromeAcc, 14));
+                HRGN pr2 = CreateRoundRectRgn(r.left + D(2), r.top + D(3), r.right - D(2), r.bottom - D(2), D(8), D(8));
+                FillRgn(dc, pr2, pb2);
+                DeleteObject(pr2);
+                DeleteObject(pb2);
+            }
             SetBkMode(dc, TRANSPARENT);
             SetTextColor(dc, ink);
-            RECT rw = { r.left, r.top, r.left + (r.right - r.left) * 58 / 100, r.bottom };
-            DrawTextW(dc, L"文", -1, &rw, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            HFONT f2 = GetFontBar();
-            HFONT of2 = (HFONT)SelectObject(dc, f2);
-            RECT ra = { r.left + (r.right - r.left) * 52 / 100, r.top + D(2), r.right - D(3), r.bottom + D(2) };
-            DrawTextW(dc, L"A", -1, &ra, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            SelectObject(dc, of2);
-            SelectObject(dc, of1);
+            if (!g_trIconFont) {   // 以基础 UI 字体为模板，把字高收到图标高度（CJK 字面比 emoji 大，需缩小才等大）
+                HFONT base = GetFontBar();
+                LOGFONTW lf = {};
+                if (base && GetObjectW(base, sizeof(lf), &lf)) {
+                    lf.lfHeight = -(int)D(15);
+                    lf.lfWeight = FW_NORMAL;
+                    g_trIconFont = CreateFontIndirectW(&lf);
+                }
+            }
+            HFONT fT = g_trIconFont ? g_trIconFont : GetFontBar();
+            HFONT ofT = (HFONT)SelectObject(dc, fT);
+            RECT rt2 = r;
+            DrawTextW(dc, L"译", -1, &rt2, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            SelectObject(dc, ofT);
             return true;
         }
         if (id == ID_BTN_ADDBM) {
@@ -5909,8 +5940,8 @@ static std::wstring BtnTipText(int id) {
     else if (id == ID_BTN_ADDBM) return L"添加收藏（Ctrl+D）";
     else if (id == ID_BTN_SAVEPAGE) return L"保存网页";
     else if (id == ID_BTN_REC) return L"自动鼠标 · AI键鼠小助手";
-    else if (id == ID_BTN_TRANS) return g_trOn ? L"网页翻译：已开启（本地离线，点击关闭 · 右键设置）"
-                                               : L"一键翻译为中文（本地离线，点击开启 · 右键设置）";
+    else if (id == ID_BTN_TRANS) return g_trOn ? L"翻译：已开启（本地离线）· 点击关闭"
+                                               : L"一键翻译为中文（本地离线）· 点击开启";
     else if (id == ID_BTN_CAPTURE) return L"网页截图";
     else if (id == ID_BTN_DOWNLOAD) return L"下载（打开下载界面）";
     return L"";
@@ -6852,6 +6883,100 @@ static void InitPanel() {
 }
 
 // ================= 大模型接入（OpenAI 兼容 chat/completions，WinHTTP 同步 POST） =================
+// ---- 面板消息下发助手（type + data JSON）----
+static void PanelSendJson(const std::string& type, const std::string& dataJson) {
+    if (!g_panelWebview) return;
+    std::string s = "{\"type\":\"" + type + "\",\"data\":" + (dataJson.empty() ? "null" : dataJson) + "}";
+    g_panelWebview->PostWebMessageAsJson(u8to16(s).c_str());
+}
+
+// ---- 默认大模型渠道 → 全局 g_llm*（所有 AI 功能沿用原有代码路径）----
+static void ApplyDefaultLlmChannel() {
+    auto ch = AppCore::inst().defaultLlmChannel();
+    if (ch.id > 0) {
+        if (!ch.base.empty()) g_llmBase = ch.base;
+        if (!ch.model.empty()) g_llmModel = ch.model;
+        if (!ch.key.empty()) g_llmKey = ch.key;
+    }
+}
+
+// ---- 旧 ini 单渠道配置 → 首个渠道（幂等迁移，仅当渠道表为空时执行）----
+static void MigrateLlmChannelFromIni() {
+    auto& C = AppCore::inst();
+    if (!C.listLlmChannels().empty()) return;
+    std::string b = IniGetLine("llm_base"), m = IniGetLine("llm_model"), k = IniGetLine("llm_key");
+    if (b.empty() || k.empty()) return;
+    int id = C.saveLlmChannel(0, "默认渠道（由旧配置迁移）", b, k, m, m);
+    if (id > 0) { C.setDefaultLlmChannel(id); ToastMsg("已把原有大模型配置迁移到「模型设置」"); }
+}
+
+// 后台线程专用：WebView2 COM 只能在 UI 线程调用，这里把消息打包投递回主线程再发
+struct PanelPending { std::string type, json; };
+static void PanelSendThreadSafe(const std::string& type, const std::string& json) {
+    if (!g_hwnd) return;
+    auto* pk = new PanelPending{ type, json };
+    if (!PostMessageW(g_hwnd, WM_APP_PANEL_SEND, 0, (LPARAM)pk)) delete pk;
+}
+
+// ---- GET 请求（用于获取模型列表 /v1/models）----
+static bool HttpGetJsonAuth(const std::string& url, const std::string& bearer, int sec, std::string& resp) {
+    std::string scheme = "https", hostn, path = "/";
+    size_t p = url.find("://");
+    if (p != std::string::npos) { scheme = url.substr(0, p); p += 3; } else p = 0;
+    size_t q = url.find('/', p);
+    if (q == std::string::npos) { hostn = url.substr(p); } else { hostn = url.substr(p, q - p); path = url.substr(q); }
+    INTERNET_PORT port = (scheme == "http") ? 80 : 443;
+    bool tls = (scheme != "http");
+    HINTERNET hs = WinHttpOpen(L"MediaEyeBrowser/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                               WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hs) return false;
+    HINTERNET hc = WinHttpConnect(hs, u8to16(hostn).c_str(), port, 0);
+    if (!hc) { WinHttpCloseHandle(hs); return false; }
+    HINTERNET hr = WinHttpOpenRequest(hc, L"GET", u8to16(path).c_str(), nullptr,
+                                      WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                      tls ? WINHTTP_FLAG_SECURE : 0);
+    if (!hr) { WinHttpCloseHandle(hc); WinHttpCloseHandle(hs); return false; }
+    DWORD fl = SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_DATE_INVALID |
+               SECURITY_FLAG_IGNORE_CERT_CN_INVALID | SECURITY_FLAG_IGNORE_CERT_WRONG_USAGE;
+    WinHttpSetOption(hr, WINHTTP_OPTION_SECURITY_FLAGS, &fl, sizeof(fl));
+    WinHttpSetTimeouts(hr, sec * 1000, sec * 1000, sec * 1000, sec * 1000);
+    std::wstring hdr = L"Accept: application/json\r\n";
+    if (!bearer.empty()) hdr += L"Authorization: Bearer " + u8to16(bearer) + L"\r\n";
+    bool ok = false;
+    if (WinHttpSendRequest(hr, hdr.c_str(), (DWORD)-1L, nullptr, 0, 0, 0) &&
+        WinHttpReceiveResponse(hr, nullptr)) {
+        DWORD avail = 0, total = 0;
+        char buf[8192];
+        while (WinHttpQueryDataAvailable(hr, &avail) && avail > 0) {
+            DWORD rd = 0;
+            if (WinHttpReadData(hr, buf, avail < sizeof(buf) ? avail : (DWORD)sizeof(buf), &rd) && rd > 0) {
+                resp.append(buf, rd); total += rd;
+            }
+            if (total > 4000000) break;
+        }
+        ok = !resp.empty();
+    }
+    WinHttpCloseHandle(hr); WinHttpCloseHandle(hc); WinHttpCloseHandle(hs);
+    return ok;
+}
+
+// ---- 从 /v1/models 响应里抽取模型 id 列表（不依赖 JSON 库，兼容各家字段）----
+static std::vector<std::string> ExtractModelIds(const std::string& body) {
+    std::vector<std::string> out;
+    size_t p = 0;
+    while ((p = body.find("\"id\"", p)) != std::string::npos) {
+        size_t c = body.find(':', p);
+        if (c == std::string::npos) break;
+        size_t q1 = body.find('"', c), q2 = (q1 == std::string::npos) ? std::string::npos : body.find('"', q1 + 1);
+        if (q1 == std::string::npos || q2 == std::string::npos) break;
+        std::string id = body.substr(q1 + 1, q2 - q1 - 1);
+        if (!id.empty() && id.size() < 200) out.push_back(id);
+        p = q2 + 1;
+        if (out.size() > 500) break;
+    }
+    return out;
+}
+
 static bool HttpPostJson(const std::string& url, const std::string& body, int sec, std::string& resp) {
     std::string u = url;
     bool tls = (u.compare(0, 8, "https://") == 0);
@@ -9107,6 +9232,147 @@ void HandlePanelMessage(const std::string& msg) {
         // 连通性测试
         if (g_llmBase.empty() || g_llmKey.empty()) { ToastMsg("请先填写大模型地址与 API Key"); }
         else LlmAskAsync(LLM_TEST, 0, "你是连接测试助手", "请只回复两个字：正常");
+    } else if (cmd == "panel_goto") {
+        // 让面板切到指定栏目（供系统设置指引链接 / 自动化测试使用）
+        std::string pg = P("page");
+        if (g_panelWebview && !pg.empty()) {
+            std::string js = "switchPage('" + pg + "')";
+            g_panelWebview->ExecuteScript(u8to16(js).c_str(), nullptr);
+        }
+    } else if (cmd == "llm_ch_list") {
+        Json arr = Json::makeArr();
+        for (auto& c : AppCore::inst().listLlmChannels()) {
+            Json o = Json::makeObj();
+            o.set("id", Json::makeNum(c.id));
+            o.set("name", Json::makeStr(c.name));
+            o.set("base", Json::makeStr(c.base));
+            o.set("model", Json::makeStr(c.model));
+            o.set("models", Json::makeStr(c.models));
+            o.set("hasKey", Json::makeBool(!c.key.empty()));
+            o.set("isDefault", Json::makeBool(c.isDefault));
+            arr.push(o);
+        }
+        PushState();
+    } else if (cmd == "llm_ch_save") {
+        std::string name = P("name"), base = P("base"), key = P("key"), model = P("model"), models = P("models");
+        int id = (int)PN("id");
+        if (base.empty()) { ToastMsg("请填写接口地址（如 https://api.deepseek.com/v1）"); }
+        else {
+            if (name.empty()) name = base;
+            int nid = AppCore::inst().saveLlmChannel(id, name, base, key, model, models);
+            if (nid > 0) { ApplyDefaultLlmChannel(); PushState(); ToastMsg(id > 0 ? "渠道已更新" : "渠道已新增"); }
+            else ToastMsg("渠道保存失败");
+        }
+    } else if (cmd == "llm_ch_del") {
+        int id = (int)PN("id");
+        if (id > 0 && AppCore::inst().delLlmChannel(id)) {
+            ApplyDefaultLlmChannel(); PushState(); ToastMsg("渠道已删除");
+        } else ToastMsg("删除失败");
+    } else if (cmd == "llm_ch_default") {
+        int id = (int)PN("id");
+        if (id > 0 && AppCore::inst().setDefaultLlmChannel(id)) {
+            ApplyDefaultLlmChannel(); PushState();
+            ToastMsg("默认模型已切换：" + g_llmModel);
+        } else ToastMsg("切换失败");
+    } else if (cmd == "llm_models") {
+        // 获取模型列表（GET {base}/models，Key 可来自表单或已保存渠道）
+        std::string base = P("base"), key = P("key");
+        int id = (int)PN("id");
+        if (base.empty() || key.empty()) {
+            for (auto& c : AppCore::inst().listLlmChannels())
+                if (c.id == id) { if (base.empty()) base = c.base; if (key.empty()) key = c.key; }
+        }
+        if (base.empty()) { PanelSendJson("llm_models", "{\"ok\":false,\"msg\":\"请先填写接口地址\"}"); }
+        else {
+            std::string b = base, k = key;
+            std::thread([b, k]() {
+                std::string url = b;
+                if (url.size() && url.back() == '/') url.pop_back();
+                std::string resp;
+                bool ok = HttpGetJsonAuth(url + "/models", k, 20, resp);
+                auto ids = ok ? ExtractModelIds(resp) : std::vector<std::string>();
+                Json d = Json::makeObj();
+                d.set("ok", Json::makeBool(!ids.empty()));
+                if (ids.empty())
+                    d.set("msg", Json::makeStr(ok ? "接口返回里没有模型（检查地址是否以 /v1 结尾）"
+                                                  : "请求失败：检查地址、Key 与网络"));
+                Json arr = Json::makeArr();
+                for (auto& s : ids) arr.push(Json::makeStr(s));
+                d.set("models", arr);
+                PanelSendThreadSafe("llm_models", d.dump());
+            }).detach();
+        }
+    } else if (cmd == "llm_ch_test") {
+        int id = (int)PN("id");
+        for (auto& c : AppCore::inst().listLlmChannels())
+            if (c.id == id) { g_llmBase = c.base; g_llmModel = c.model; g_llmKey = c.key; break; }
+        if (g_llmBase.empty() || g_llmKey.empty()) ToastMsg("请先保存接口地址与 API Key");
+        else LlmAskAsync(LLM_TEST, 0, "你是连接测试助手", "请只回复两个字：正常");
+    } else if (cmd == "tr_engine") {
+        std::string e = P("engine");
+        if (e == "local" || e == "llm") {
+            g_trEngine = e;
+            IniSetLine("translate_engine", e);
+            ToastMsg(e == "local" ? "翻译引擎：本地离线模型" : "翻译引擎：大模型（默认渠道）");
+        }
+    } else if (cmd == "tr_local") {
+        // 面板本地翻译：本进程代理到 127.0.0.1:18460/translate_text（纯文本返回，且避开面板 https→http 的 PNA 限制）
+        std::string text = P("text"), target = P("target");
+        if (text.empty()) {
+            PanelSendJson("tr_llm", "{\"ok\":false,\"engine\":\"local\",\"msg\":\"请先输入要翻译的文本\"}");
+        } else {
+            auto t0 = GetTickCount64();
+            std::thread([text, target, t0]() {
+                Json d = Json::makeObj();
+                d.set("engine", Json::makeStr("local"));
+                if (!MtEnsure(true)) {
+                    d.set("ok", Json::makeBool(false));
+                    d.set("msg", Json::makeStr("本地翻译服务未就绪（缺少 tools/MiniMT 或翻译模型）"));
+                } else {
+                    std::string esc;
+                    for (size_t i = 0; i < text.size(); i++) {
+                        unsigned char ch = (unsigned char)text[i];
+                        if (ch == 34) esc += "\\\"";
+                        else if (ch == 92) esc += "\\\\";
+                        else if (ch == 10) esc += "\n";
+                        else if (ch == 13) {}
+                        else if (ch == 9) esc += "\t";
+                        else esc += (char)ch;
+                    }
+                    std::string req = "{\"text\":\"" + esc + "\",\"to\":\"" +
+                                      (target == "en" ? "en" : "zh") + "\"}";
+                    std::string resp;
+                    bool ok = HttpPostJson("http://127.0.0.1:18460/translate_text", req, 60, resp);
+                    std::string outU8;
+                    if (ok && !resp.empty()) { std::wstring w = TrimWs(u8to16(resp)); outU8 = u16to8(w); }
+                    d.set("ok", Json::makeBool(ok && !outU8.empty()));
+                    if (!outU8.empty()) d.set("text", Json::makeStr(outU8));
+                    else d.set("msg", Json::makeStr(ok ? "本地服务无返回" : "本地翻译请求失败"));
+                }
+                d.set("ms", Json::makeNum((double)(GetTickCount64() - t0)));
+                PanelSendThreadSafe("tr_llm", d.dump());
+            }).detach();
+        }
+    } else if (cmd == "tr_llm") {
+        std::string text = P("text"), target = P("target");
+        if (text.empty()) { PanelSendJson("tr_llm", "{\"ok\":false,\"msg\":\"请先输入要翻译的文本\"}"); }
+        else {
+            auto t0 = GetTickCount64();
+            std::string sys = "你是专业翻译引擎。把用户给出的文本准确、通顺地翻译成" +
+                              std::string(target == "en" ? "英文" : "简体中文") +
+                              "。要求：只输出译文，不要解释、不要加引号、保留原文换行与专有名词。";
+            std::thread([text, sys, t0]() {
+                std::string out;
+                bool ok = LlmChatOnce(sys, text, out);
+                Json d = Json::makeObj();
+                d.set("ok", Json::makeBool(ok && !out.empty()));
+                if (!ok || out.empty()) d.set("msg", Json::makeStr("大模型调用失败：检查「模型设置」里的渠道与 API Key"));
+                d.set("text", Json::makeStr(out));
+                Json nums = Json::makeArr();
+                d.set("ms", Json::makeNum((double)(GetTickCount64() - t0)));
+                PanelSendThreadSafe("tr_llm", d.dump());
+            }).detach();
+        }
     } else if (cmd == "ai_judge") {
         // 单条预警 AI 研判（修正情感/等级/备注）
         int aid = (int)PN("id");
@@ -10155,7 +10421,7 @@ static void TransSetOn(bool on) {
         g_trOn = true;
         IniSetLine("translate_on", "1");
         TransRefreshBtn();
-        ToastMsg(g_trAuto ? "网页翻译已开启（自动翻译：开）" : "网页翻译已开启（本地离线）");
+        ToastMsg("翻译已开启（本地离线模型）");
         TransRunActive(false);
     } else {
         g_trOn = false;
@@ -10171,8 +10437,6 @@ static void TransShowMenu() {
     AppendOwned(m, 1, L"翻译此页", true, false);
     AppendOwned(m, 2, L"还原原文", true, false);
     AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
-    AppendOwned(m, 3, L"自动翻译其他语种页面", true, g_trAuto);
-    AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
     AppendOwned(m, 4, g_trOn ? L"关闭翻译" : L"开启翻译", true, false);
     AppendOwned(m, 5, L"翻译服务：检测状态", true, false);
     POINT pt = {};
@@ -10182,12 +10446,6 @@ static void TransShowMenu() {
     DestroyMenu(m);
     if (cmd == 1) { if (!g_trOn) { g_trOn = true; IniSetLine("translate_on", "1"); TransRefreshBtn(); } TransRunActive(false); }
     else if (cmd == 2) TransRestoreActive();
-    else if (cmd == 3) {
-        g_trAuto = !g_trAuto;
-        IniSetLine("translate_auto", g_trAuto ? "1" : "0");
-        ToastMsg(g_trAuto ? "已开启：打开其他语种页面时自动翻译" : "已关闭自动翻译");
-        if (g_trAuto && !g_trOn) TransSetOn(true);
-    }
     else if (cmd == 4) TransSetOn(!g_trOn);
     else if (cmd == 5) ToastMsg(MtPortOpen() ? "翻译服务运行中：127.0.0.1:18460（本地离线）"
                                              : "翻译服务未运行（点击图标即可拉起）");
@@ -12447,7 +12705,10 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         LoadDefaultTabFromIni();         // 恢复默认新标签页设置
         LoadStreamEnabledFromIni();
     LoadTranslateFromIni();     // 恢复信息流获取开关
-        LoadLlmCfgFromIni();             // 恢复大模型配置与 AI 过滤开关
+        LoadLlmCfgFromIni();
+    MigrateLlmChannelFromIni();   // 旧单渠道 ini → 渠道表（幂等）
+    ApplyDefaultLlmChannel();     // 默认渠道 → g_llm*（所有 AI 功能沿用）
+    g_trEngine = IniGetLine("translate_engine").empty() ? "local" : IniGetLine("translate_engine");             // 恢复大模型配置与 AI 过滤开关
         LoadAlertCfgFromIni();           // 恢复预警推送设置
         LoadSpoofFromIni();               // 恢复浏览器伪装预设
         LoadBrowseFromIni();             // 恢复采集入库开关（旧 ini 键 browse_store 兼容）
@@ -12495,11 +12756,13 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_TEST_CMD:
         RunTestPanelCmd();
         return 0;
+    case WM_APP_PANEL_SEND: {
+        auto* pk = (PanelPending*)lp;
+        if (pk) { PanelSendJson(pk->type, pk->json); delete pk; }
+        return 0;
+    }
     case WM_APP_TRANS_MENU:
         TransShowMenu();
-        return 0;
-    case WM_APP_TRANS_AUTO:
-        if (g_trOn && g_trAuto) TransRunTab((int)wp, true);
         return 0;
     case WM_APP_ICON_READY: {
         if (g_bmPanelHwnd && IsWindowVisible(g_bmPanelHwnd)) InvalidateRect(g_bmPanelHwnd, nullptr, FALSE);

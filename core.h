@@ -182,6 +182,20 @@ public:
     bool delHistory(int id);
     void clearHistory();  // 清空全部历史
 
+    // ---- 大模型渠道（多渠道；API Key 用 DPAPI 加密入库）----
+    struct LlmChannel {
+        int id = 0;
+        std::string name, base, key, model, models;   // key = 解密后的明文；models = 逗号分隔缓存
+        bool isDefault = false;
+    };
+    std::vector<LlmChannel> listLlmChannels();                 // key 已解密（仅内存）
+    int  saveLlmChannel(int id, const std::string& name, const std::string& base,
+                        const std::string& key, const std::string& model,
+                        const std::string& models);            // id<=0 新建；key 为空表示不修改
+    bool delLlmChannel(int id);
+    bool setDefaultLlmChannel(int id);
+    LlmChannel defaultLlmChannel();                            // 无默认则返回 id=0
+
     // ---- 词库（过滤词 / 敏感词）----
     std::vector<Kw> listKeywords();
     int seedMilitaryKeywords();   // 预置涉军敏感词库（幂等：已存在的跳过），返回新增条数
