@@ -124,6 +124,8 @@ static bool  g_trAuto = false;      // 旧版自动翻译开关（已下线，�
 static std::string g_trEngine = "local";   // 翻译引擎：local=本地 MiniMT / llm=大模型
 static DWORD g_mtPid = 0;           // 由本进程拉起的本地翻译服务 PID（0=不是本进程起的）
 static bool  g_mtStarting = false;  // 启动中（防并发重复拉起）
+static std::wstring g_trLastUrl;    // 上次已触发翻译的页面 URL（轮询比对）
+static int   g_trRetryLeft = 0;     // 同页面补翻次数（首屏晚渲染）
 static void ApplyRasterScale(ICoreWebView2Controller* c) {
     if (!c) return;
     if (getenv("MEB_NO_RASTER")) { MobileDebug("raster: skipped by env"); return; }
@@ -271,6 +273,7 @@ static const int kHotkeyFocusAddr = 0xC0D1;   // Ctrl+L 聚焦地址栏
 #define WM_APP_STREAM_UPDATE (WM_APP + 12)
 #define WM_APP_TEST_CMD (WM_APP + 21)   // 出厂测试：投递面板命令（需环境变量 MEB_TEST_PANEL_CMD=1）
 #define WM_APP_UAB (WM_APP + 13)  // 延迟强制刷新地址栏
+#define ID_TRANS_WATCH_TIMER 3014   // 翻译总开关轮询：URL 变化即自动整页翻译（不依赖导航事件）
 #define ID_ACCT_VERIFY_TIMER 3013   // 隐形巡检：每个平台停留后再跑下一个
 static std::vector<std::string> g_acctVerifyQ;   // 待巡检平台队列
 static int g_acctVerifyTabId = 0;                // 当前巡检标签 id
@@ -1867,6 +1870,23 @@ static void CreateTab(const std::wstring& url, const std::string& platform = "",
                             // 登录态自动检测：平台登录后 → 加入账号中心
                             DetectLogin(w, g_extractPlatform, u16to8(curUrl));
                             ProbeLoginWall(w, g_extractPlatform);   // 登录墙检测（快手/小红书类静默失败）
+                            // 翻译开关为开时：新页面导航完成 → 自动整页翻译（同标签跳转也生效；SPA 二次补翻）
+                            if (g_trOn) {
+                                int tid2 = tabId;
+                                std::thread([tid2]() {
+                                    // 多次补发：重站点常在首屏后整体换文档，翻译结果会被冲掉；
+                                    // 页面侧对已翻节点幂等（orig 表去重），重复触发无副作用
+                                    const int delayMs[] = { 1500, 3000, 4500, 7000, 12000, 20000 };
+                                    ULONGLONG prev = 0;
+                                    for (int i = 0; i < 6; i++) {
+                                        ULONGLONG want = (ULONGLONG)delayMs[i];
+                                        Sleep((DWORD)(want - prev));
+                                        prev = want;
+                                        if (!g_trOn) break;
+                                        if (g_hwnd) PostMessageW(g_hwnd, WM_APP_TRANS_AUTO, (WPARAM)tid2, 0);
+                                    }
+                                }).detach();
+                            }
                             g_acctRecheckTab = tabId;                                  // 2.6s 后再判一次：登录弹层常晚于 load
                             SetTimer(g_hwnd, ID_ACCT_RECHECK_TIMER, 2600, nullptr);
                             // 加载动画结束
@@ -3293,14 +3313,16 @@ DrawX(dc, cx, cy, 5, glyph);   // 窗口关闭 ✕（DrawX 内部已缩放）
                 if (ht != g_hoverAnim.end()) hoverT = ht->second;
             }
             int cxT = (r.left + r.right) / 2, cyT = (r.top + r.bottom) / 2;
-            int radT = (std::min)((r.right - r.left), (r.bottom - r.top)) * 36 / 100;   // 圆框半径（与邻位图标等大）
+            int sideT = (std::min)((int)D(17), (std::min)((int)(r.right - r.left), (int)(r.bottom - r.top)));  // 方框边长≈图标高度
+            int halfT = sideT / 2;
+            int radCorner = (std::max)(2, sideT / 3);                                       // 圆角半径
             // 与其余四个图标一致：不画任何底色/悬停块，仅靠颜色表达悬停与开关状态
             if (hoverT > 0 && !g_trOn) ink = g_chromeTextOn;
             {   // 圆框：关闭=主题图标色，开启=主题主色（与本图标文字同色）
                 HPEN pen = CreatePen(PS_SOLID, (std::max)(1, D(1)), ink);   // 与邻位图标同线宽
                 HGDIOBJ op = SelectObject(dc, pen);
                 HGDIOBJ ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
-                Ellipse(dc, cxT - radT, cyT - radT, cxT + radT, cyT + radT);
+                RoundRect(dc, cxT - halfT, cyT - halfT, cxT + halfT, cyT + halfT, radCorner, radCorner);
                 SelectObject(dc, ob); SelectObject(dc, op);
                 DeleteObject(pen);
             }
@@ -5739,6 +5761,7 @@ static void AccountVerifyNext() {
     CreateTab(u8to16(home), plat, 0, true);              // 隐形标签
     g_acctVerifyTabId = g_tabs.empty() ? 0 : g_tabs.back().id;
     SetTimer(g_hwnd, ID_PANEL_WD_TIMER, 6000, nullptr);   // 面板看门狗
+    SetTimer(g_hwnd, ID_TRANS_WATCH_TIMER, 1500, nullptr);   // 翻译总开关轮询（URL 变化即翻译）
     SetTimer(g_hwnd, ID_ACCT_VERIFY_TIMER, 5200, nullptr);   // 停留 5.2s：等登录弹层渲染 + 复检
 }
 
@@ -10243,6 +10266,7 @@ static const wchar_t kTranslateJs[] = LR"JS(
   var SKIP = { SCRIPT:1, STYLE:1, NOSCRIPT:1, CODE:1, PRE:1, TEXTAREA:1, INPUT:1,
                SELECT:1, OPTION:1, SVG:1, CANVAS:1, IFRAME:1, KBD:1, SAMP:1, VAR:1, MATH:1 };
   var orig = new Map();
+  var cache = new Map();   // 原文→译文（React/Vue 重渲染回滚后可零成本重贴）
   var busy = false;
 
   function zhRatio(s) {
@@ -10285,7 +10309,7 @@ static const wchar_t kTranslateJs[] = LR"JS(
       var t = n.nodeValue;
       if (!t) continue;
       var s = t.trim();
-      if (s.length < 2) continue;
+      if (s.length < 8) continue;                 // 跳过导航/时间戳等碎片，减少无效段数
       if (!/[A-Za-z\u00c0-\u024f\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u0600-\u06ff\u0e00-\u0e7f]/.test(s)) continue;
       var p = n.parentElement;
       if (!p || SKIP[p.tagName]) continue;
@@ -10306,57 +10330,89 @@ static const wchar_t kTranslateJs[] = LR"JS(
     return n;
   }
 
-  function run() {
+  function run(attempt) {
     if (busy) return 'busy';
+    attempt = attempt || 0;
     var pageZh = zhRatio(((document.body && document.body.innerText) || '').slice(0, 3000));
-    if (pageZh > 0.35) { say('页面已是中文，无需翻译'); return 'is-zh'; }
+    if (pageZh > 0.35) { say('页面已是中文，无需翻译'); return 'is-zh(p=' + pageZh.toFixed(2) + ',url=' + location.href.slice(0, 40) + ')'; }
     var nodes = collect();
-    if (!nodes.length) { say('未找到可翻译的外文正文'); return 'empty'; }
+    // 页面可能仍在渲染（SPA/异步首屏）：正文不足则轮询等待，最多约 14 秒
+    if (nodes.length < 3 && attempt < 16) {
+      setTimeout(function () { try { run(attempt + 1); } catch (e) {} }, 900);
+      return 'waiting';
+    }
+    if (!nodes.length) { say('未找到可翻译的外文正文'); return 'empty(attempt=' + attempt + ',bodyLen=' + ((document.body && document.body.innerText || '').length) + ')'; }
+    // 首屏优先：按距顶部距离排序，先出可见区域的译文（长页面不用等全文）
+    try {
+      nodes.sort(function (a, b) {
+        var ra = a[0].parentElement ? a[0].parentElement.getBoundingClientRect().top : 1e9;
+        var rb = b[0].parentElement ? b[0].parentElement.getBoundingClientRect().top : 1e9;
+        return ra - rb;
+      });
+    } catch (e) {}
     busy = true;
-    var total = nodes.length, done = 0, t0 = Date.now(), failed = 0;
+    var total = nodes.length, done = 0, t0 = Date.now(), failed = 0, cursor = 0;
+    var CH = 24, PAR = 3;                        // 批 24 段，3 路并发（并行往返，CPU 侧仍串行）
     say('正在本地翻译 0/' + total + ' 段…', true);
-    var CH = 16;
-    function step() {
-      if (done >= total) {
-        busy = false;
-        var sec = ((Date.now() - t0) / 1000).toFixed(1);
-        say('本地翻译完成：' + done + '/' + total + ' 段，' + sec + 's' +
-            (failed ? '（' + failed + ' 段失败）' : ''));
+    function pump() {
+      if (cursor >= total) {
+        if (done >= total) {
+          busy = false;
+          var sec = ((Date.now() - t0) / 1000).toFixed(1);
+          say('本地翻译完成：' + done + '/' + total + ' 段，' + sec + 's' + (failed ? '（' + failed + ' 段失败）' : ''));
+          // 重站点（CNN/React 等）会因前端重渲染把译文覆盖回原文 → 每 2.5s 用缓存补贴
+          if (!window.__mebTrKeeper) {
+            window.__mebTrKeeper = setInterval(function () {
+              if (!orig.size) return;
+              var fixed = 0;
+              orig.forEach(function (srcTxt, node2) {
+                try {
+                  if (node2.nodeValue === srcTxt) {
+                    var d2 = cache.get(srcTxt);
+                    if (d2) {
+                      var l2 = srcTxt.match(/^\s*/)[0], t2 = srcTxt.match(/\s*$/)[0];
+                      node2.nodeValue = l2 + d2 + t2;
+                      fixed++;
+                    }
+                  }
+                } catch (e) {}
+              });
+              if (fixed) say('已补译 ' + fixed + ' 处（页面重渲染回滚）');
+            }, 2500);
+          }
+        }
         return;
       }
-      var chunk = nodes.slice(done, done + CH);
-      var body = { texts: chunk.map(function (x) { return x[1].trim(); }), from: 'auto', to: 'zh' };
+      var start = cursor; cursor = Math.min(total, cursor + CH);
+      var chunk = nodes.slice(start, cursor);
       fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                   body: JSON.stringify(body) })
-        .then(function (r) {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        })
+                   body: JSON.stringify({ texts: chunk.map(function (x) { return x[1].trim(); }), from: 'auto', to: 'zh' }) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (j) {
           if (!j || !j.texts) throw new Error('bad response');
           for (var i = 0; i < chunk.length; i++) {
             var node = chunk[i][0], src = chunk[i][1], dst = j.texts[i];
             if (!dst || dst === src) continue;
             orig.set(node, src);
+            cache.set(src, dst);
             var lead = src.match(/^\s*/)[0], tail = src.match(/\s*$/)[0];
             node.nodeValue = lead + dst + tail;
           }
           done += chunk.length;
-          say('正在本地翻译 ' + Math.min(done, total) + '/' + total + ' 段…', true);
-          step();
+          var pct = Math.round(done * 100 / total);
+          say('正在本地翻译 ' + done + '/' + total + ' 段（' + pct + '%）…', true);
         })
         .catch(function (e) {
-          failed += chunk.length;
-          done += chunk.length;
-          if (failed === chunk.length) {          // 首批就失败 → 直接终止，避免刷请求
+          failed += chunk.length; done += chunk.length;
+          if (failed >= total && done >= total) {
             busy = false;
             say('翻译失败：' + (e && e.message ? e.message : e) + '（本地服务不可用）');
             return;
           }
-          step();
-        });
+        })
+        .then(function () { pump(); });
     }
-    try { step(); } catch (e) { busy = false; say('翻译失败：' + e); }
+    for (var k = 0; k < PAR; k++) pump();
     return 'started';
   }
 
@@ -10386,10 +10442,14 @@ static void TransRestore(int tabId) {
 static void TransRunTab(int tabId, bool autoMode) {
     BrowserTab* t = TabById(tabId);
     if (!t || !t->webview) return;
-    std::wstring url = t->url;
-    if (url.empty() || url.find(L"about:") == 0 || url.find(L"chrome-error") != std::wstring::npos) {
-        if (!autoMode) ToastMsg("当前页没有可翻译的内容");
-        return;
+    // 自动模式不看 t->url（导航刚完成时该字段可能仍是创建标签时的 about:blank）；
+    // 改由页面脚本自身判定内容是否可翻（is-zh / empty 都会安全返回）
+    if (!autoMode) {
+        std::wstring url = t->url;
+        if (url.empty() || url.find(L"about:") == 0 || url.find(L"chrome-error") != std::wstring::npos) {
+            ToastMsg("当前页没有可翻译的内容");
+            return;
+        }
     }
     if (!MtEnsure(!autoMode)) return;
     // 每次注入都幂等（脚本内部若已存在直接返回）
@@ -10399,9 +10459,9 @@ static void TransRunTab(int tabId, bool autoMode) {
             if (FAILED(hr)) { ToastMsg("翻译脚本执行失败"); return; }
             std::wstring r = res;
             if (r.size() > 1 && r.front() == L'"' && r.back() == L'"') r = r.substr(1, r.size() - 2);
-            if (r == L"is-zh" && autoMode) return;         // 中文页面：自动模式静默跳过
-            if (r == L"empty") { if (!autoMode) ToastMsg("未找到可翻译的外文正文"); }
-            else if (r == L"busy") { if (!autoMode) ToastMsg("正在翻译中，请稍候…"); }
+            if (r.rfind(L"is-zh", 0) == 0 && autoMode) return;         // 中文页面：自动模式静默跳过
+            if (r.rfind(L"empty", 0) == 0) { if (!autoMode) ToastMsg("未找到可翻译的外文正文"); }
+            else if (r.rfind(L"busy", 0) == 0) { if (!autoMode) ToastMsg("正在翻译中，请稍候…"); }
         }).Get());
 }
 
@@ -10414,6 +10474,26 @@ static void TransRestoreActive() {
 static void TransRunActive(bool autoMode) {
     if (g_activeTab < 0) { if (!autoMode) ToastMsg("请先打开一个网页"); return; }
     TransRunTab(g_tabs[g_activeTab].id, autoMode);
+}
+
+// 轮询：开关为开时检测活动标签 URL 变化 → 自动整页翻译。
+// 重站点（如 CNN）URL 不变但会整体换文档，故同 URL 再补 2 次；JS 侧对已翻节点幂等。
+static void TransWatchTick() {
+    if (!g_trOn || g_activeTab < 0 || g_activeTab >= (int)g_tabs.size()) return;
+    BrowserTab* t = &g_tabs[g_activeTab];
+    if (!t->webview) return;
+    std::wstring src;
+    {
+        LPWSTR sp = nullptr;
+        if (SUCCEEDED(t->webview->get_Source(&sp)) && sp) { src = sp; CoTaskMemFree(sp); }
+    }
+    if (src.empty() || src.find(L"about:") == 0) return;
+    bool changed = (src != g_trLastUrl);
+    if (changed) { g_trLastUrl = src; g_trRetryLeft = 2; }
+    if (changed || g_trRetryLeft > 0) {
+        if (!changed) g_trRetryLeft--;
+        PostMessageW(g_hwnd, WM_APP_TRANS_AUTO, (WPARAM)t->id, 0);
+    }
 }
 
 static void TransRefreshBtn() {
@@ -12762,6 +12842,9 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_TEST_CMD:
         RunTestPanelCmd();
         return 0;
+    case WM_APP_TRANS_AUTO:
+        if (g_trOn) TransRunTab((int)wp, true);
+        return 0;
     case WM_APP_PANEL_SEND: {
         auto* pk = (PanelPending*)lp;
         if (pk) { PanelSendJson(pk->type, pk->json); delete pk; }
@@ -12811,6 +12894,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         g_delayTabId = (int)wp;
         return 0;
     case WM_TIMER:
+        if (wp == ID_TRANS_WATCH_TIMER) { TransWatchTick(); return 0; }   // 翻译开关轮询
         if (wp == ID_TAB_SLEEP_TIMER) { TabSleepTick(); return 0; }
         if (wp == ID_AUTOSCROLL_TIMER) { AutoScrollTick(); return 0; }
         if (wp == ID_MDPLAY_TIMER) { MdPlayTick(); return 0; }
