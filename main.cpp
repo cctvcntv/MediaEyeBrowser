@@ -9919,12 +9919,14 @@ static bool MtEnsure(bool quiet = false) {
     std::wstring exe, cmd, work;
     const wchar_t sep = (wchar_t)92;
     const wchar_t qt = (wchar_t)34;
+    std::wstring mtModels = qt + home + sep + L"models" + qt;
     if (MtFileExists(home + sep + L"MiniMT.exe")) {
         exe = home + sep + L"MiniMT.exe";
-        cmd = qt + exe + qt;
+        cmd = qt + exe + qt + L" --host 127.0.0.1 --port 18460 --models-dir " + mtModels;
     } else if (MtFileExists(home + sep + L".venv" + sep + L"Scripts" + sep + L"pythonw.exe")) {
         exe = home + sep + L".venv" + sep + L"Scripts" + sep + L"pythonw.exe";
-        cmd = qt + exe + qt + L" " + qt + home + sep + L"server.py" + qt + L" --host 127.0.0.1 --port 18460";
+        cmd = qt + exe + qt + L" " + qt + home + sep + L"server.py" + qt +
+              L" --host 127.0.0.1 --port 18460 --models-dir " + mtModels;
     } else {
         g_mtStarting = false;
         if (!quiet) ToastMsg("翻译服务未安装：缺少 tools/MiniMT");

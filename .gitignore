@@ -74,3 +74,8 @@ tools/MiniMT/_dl/
 *.argosmodel
 _dev/ini_backup*.ini
 _dev/*.argosmodel
+
+# MiniMT 冻结产物（用 tools/MiniMT/build_exe.bat 生成，不入库）
+tools/MiniMT/MiniMT.exe
+tools/MiniMT/dist/
+tools/MiniMT/_pyi_build/

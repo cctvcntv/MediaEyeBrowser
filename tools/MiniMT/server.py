@@ -305,7 +305,12 @@ def main():
     ap = argparse.ArgumentParser(description="MiniMT 本地离线翻译服务")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=18460)
-    ap.add_argument("--models-dir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "models"))
+    # 冻结模式（PyInstaller）下 __file__ 在 _MEIxxxx 临时目录，基准目录要取 exe 自身所在目录
+    if getattr(sys, "frozen", False):
+        base_dir = os.path.dirname(os.path.abspath(sys.executable))
+    else:
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+    ap.add_argument("--models-dir", default=os.path.join(base_dir, "models"))
     ap.add_argument("--threads", type=int, default=0)
     ap.add_argument("--cache", type=int, default=3)
     ap.add_argument("--warmup", action="store_true", help="启动时预热已装模型")
@@ -314,6 +319,9 @@ def main():
     engine = Engine(args.models_dir, args.threads, args.cache)
     pairs = engine.available_pairs()
     print(f"[minimt] v{VERSION} 模型目录 {args.models_dir} 已装 {pairs}", flush=True)
+    if not pairs:
+        print("[minimt] 警告：没有任何翻译模型。请执行 "
+              "python fetch_models.py install en-zh 获取模型（约 70MB）", flush=True)
     if args.warmup:
         for s, t in pairs:
             try:
