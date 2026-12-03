@@ -1,0 +1,57 @@
+# 统一换行与二进制识别，避免 CRLF/LF 反复抖动与二进制被按文本处理
+# 规则：仓库内统一 LF；Windows 脚本按 CRLF 检出；二进制显式声明
+
+* text=auto eol=lf
+
+# ---- 源码与文本（LF）----
+*.c        text
+*.cpp      text
+*.h        text
+*.hpp      text
+*.js       text
+*.json     text
+*.md       text
+*.txt      text
+*.ini      text
+*.manifest text
+*.rc       text
+*.py       text
+*.sh       text
+*.yml      text
+*.yaml     text
+*.sql      text
+.gitignore      text
+.gitattributes  text
+LICENSE         text
+
+# ---- Windows 脚本（检出为 CRLF，避免 cmd/powershell 解析问题）----
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+*.ps1      text eol=crlf
+
+# ---- 二进制（不做换行转换、不做文本 diff）----
+*.exe      binary
+*.dll      binary
+*.msi      binary
+*.ico      binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.webp     binary
+*.zip      binary
+*.7z       binary
+*.db       binary
+*.db-wal   binary
+*.db-shm   binary
+*.dmp      binary
+*.pdf      binary
+*.docx     binary
+*.xlsx     binary
+*.woff     binary
+*.woff2    binary
+
+# ---- 语言统计：构建产物与生成文件不计入仓库语言占比 ----
+sqlite/**          linguist-vendored
+_dist/stage/**     linguist-generated
+docs/**            linguist-documentation

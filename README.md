@@ -313,3 +313,10 @@ dpr 2、mobile=true）+ 触摸模拟，抖音实测切换为移动端两列瀑�
 ## 目标机依赖
 
 Windows 10 1809+ / Windows 11；WebView2 运行库（安装包内置引导器，缺失时自动静默安装）。不需要 Python、.NET 或任何外部服务。
+
+## 许可证
+
+本仓库为**私有 / 专有软件**，非开源发布。完整条款见 [LICENSE](LICENSE)（All Rights Reserved）；
+随附第三方组件（SQLite / WebView2 / PyQt5 等）依其各自许可证授权，见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+> ⚠️ 对外分发安装包前需先确认 PyQt5 的许可路径（内部自用 / 商业许可 / 迁移 PySide6），详见 THIRD-PARTY-NOTICES.md。

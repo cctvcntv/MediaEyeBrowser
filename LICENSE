@@ -1,0 +1,52 @@
+版权所有 (C) 2026 cctvcntv <88389917@qq.com>
+All rights reserved.
+
+MediaEyeBrowser（以下简称"本软件"）为专有软件，包括其源代码、二进制程序、安装包、
+界面设计、文档与随附的数据库模板。本仓库设为私有，不构成任何开源发布。
+
+1. 授权范围
+   未经著作权人事先书面许可，任何人不得复制、修改、合并、发布、分发、再授权、
+   出售本软件或其任何部分，亦不得将本软件用于商业目的或对外提供服务。
+
+2. 使用许可
+   著作权人可自行、或书面授权特定主体在约定范围内安装与使用本软件。
+   获得授权的主体仅可为自身内部业务使用，不得向第三方转让、出借或再分发。
+
+3. 限制
+   不得对本软件进行反向工程、反编译或反汇编，除非适用法律明确允许且不可排除。
+   不得删除或遮蔽本软件中的著作权声明、商标标识或其他权利声明。
+
+4. 第三方组件
+   本软件包含或依赖第三方组件，各自依其原始许可证授权，详见 THIRD-PARTY-NOTICES.md。
+   第三方组件的许可证条款优先适用于对应组件。
+
+5. 免责声明
+   本软件按"现状"提供，不附带任何明示或默示的担保，包括但不限于对适销性、
+   特定用途适用性及不侵权的担保。在任何情况下，著作权人均不对因使用或无法使用
+   本软件而产生的任何直接、间接、偶然、特殊或后果性损害承担责任。
+
+6. 适用法律
+   本声明适用中华人民共和国法律。因本声明产生的争议，由著作权人所在地有管辖权
+   的人民法院管辖。
+
+---
+
+Copyright (C) 2026 cctvcntv <88389917@qq.com>. All rights reserved.
+
+MediaEyeBrowser (the "Software"), including its source code, binaries, installer,
+UI design, documentation and bundled database template, is proprietary software.
+This repository is private and is not an open-source release.
+
+No part of the Software may be copied, modified, merged, published, distributed,
+sublicensed or sold, nor used for commercial purposes or to provide services to
+third parties, without the prior written permission of the copyright holder.
+
+The Software is provided "AS IS", without warranty of any kind, express or implied,
+including but not limited to the warranties of merchantability, fitness for a
+particular purpose and noninfringement. In no event shall the copyright holder be
+liable for any claim, damages or other liability arising from, out of or in
+connection with the Software or the use of the Software.
+
+Third-party components included in or required by the Software are licensed under
+their own terms; see THIRD-PARTY-NOTICES.md. Those terms prevail for the respective
+components.
