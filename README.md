@@ -314,6 +314,19 @@ dpr 2、mobile=true）+ 触摸模拟，抖音实测切换为移动端两列瀑�
 
 Windows 10 1809+ / Windows 11；WebView2 运行库（安装包内置引导器，缺失时自动静默安装）。不需要 Python、.NET 或任何外部服务。
 
+## 一键网页翻译（全本地离线）
+
+工具栏键鼠图标左侧的「文A」图标 = 翻译开关：**点击变亮（开启并立即翻译当前页），再点击变暗（关闭并还原原文）**。
+右键该图标可勾选「自动翻译其他语种页面」——开启后打开任意外文页面会自动整页译为中文，中文页直接跳过。
+
+- **纯本地**：CTranslate2 + SentencePiece 在本机 CPU 推理，服务只监听 `127.0.0.1:18460`，页面翻译不出网。
+- **引擎**：`tools/MiniMT/server.py`（`/health`、`/langs`、`/translate`）；模型为 OPUS-MT/Argos int8 量化包。
+- **取模型**：`python tools/MiniMT/fetch_models.py install en-zh`（约 70MB，英→中）；
+  其它语种走英语中转：`python tools/MiniMT/fetch_models.py install ja-en ru-en ko-en`。
+- **实测性能**（CPU 8 线程）：英→中 17.4 段/秒、单句 58–162ms；日/俄→中经中转 700–750ms。
+- **状态持久化**：`mediaeye.ini` 的 `translate_on` / `translate_auto`。
+- 关掉浏览器不会留下后台进程异常：服务由浏览器按需拉起（优先 `tools/MiniMT/MiniMT.exe`，开发环境回退 `.venv\Scripts\pythonw.exe`）。
+
 ## 许可证
 
 本项目以 **GNU General Public License v3.0（GPL-3.0）** 开源发布，全文见 [LICENSE](LICENSE)，

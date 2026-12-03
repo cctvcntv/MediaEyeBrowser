@@ -14,6 +14,11 @@ MediaEyeBrowser 自身为专有软件（见 [LICENSE](LICENSE)）。下列第三
 | PyInstaller | 6.22.3 | GPL 2.0 + Bootloader Exception | 仅构建期使用，冻结 MouseDash |
 | Noto Sans / 系统字体 | Windows 系统 | 随系统提供 | 界面字体（不单独分发字体文件） |
 
+| CTranslate2 | 4.9.1 (OpenNMT) | MIT | 本地翻译推理引擎（tools/MiniMT） |
+| SentencePiece | 0.2.3 (Google) | Apache-2.0 | 子词分词 |
+| OPUS-MT / Argos 翻译模型 | Helsinki-NLP / Argos Open Tech | 模型许可见其发布页（OPUS-MT 多为 CC-BY-4.0） | 离线翻译模型包，随用随取，不入仓库 |
+| Python 运行时依赖 (numpy/pyyaml) | — | BSD-3 / MIT | MiniMT 运行依赖 |
+
 ## 二、MouseDash（`tools/MouseDash`，以冻结版 exe 随安装包分发）
 
 | 组件 | 许可证 | 说明 |
