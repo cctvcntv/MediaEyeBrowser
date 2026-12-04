@@ -1,1 +1,1 @@
-{"cmd": "open_url", "params": {"url": "http://127.0.0.1:18465/tr_page.html"}}
+{"cmd": "tr_llm", "params": {"text": "Test authentication.", "target": "zh"}}

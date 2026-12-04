@@ -107,6 +107,8 @@ if __name__ == "__main__":
                    capture_output=True)
     time.sleep(1.5)
     open(DUMP, "w", encoding="utf-8").close()
+    open(os.path.join(ROOT, "_dev", "panel_dump.on"), "w").close()   # 打开回执落盘
+    open(os.path.join(ROOT, "_dev", "test_cmd.on"), "w").close()     # 打开命令钩子
     env = dict(os.environ, MEB_PANEL_DUMP="1", MEB_TEST_PANEL_CMD="1")
     open(CMD, "w", encoding="utf-8").write("{}")
     p = subprocess.Popen([EXE], cwd=ROOT, env=env)

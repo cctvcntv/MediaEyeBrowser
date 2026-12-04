@@ -861,6 +861,8 @@ a.alink:hover{opacity:.85}
         <div><div class="dim" style="font-size:12px">大模型渠道</div><div id="trStLlm">—</div></div>
         <div><div class="dim" style="font-size:12px">累计请求 / 段数</div><div id="trStStat">—</div></div>
         <div><div class="dim" style="font-size:12px">失败 / 回退</div><div id="trStFail">—</div></div>
+        <div><div class="dim" style="font-size:12px">大模型调用</div><div id="trStLlmStat">—</div></div>
+        <div><div class="dim" style="font-size:12px">并发 / 限流</div><div id="trStFlow">—</div></div>
       </div>
       <div class="dim" id="trStErr" style="font-size:12px;margin-top:8px;color:var(--err)"></div>
       <div style="margin-top:8px"><button type="button" class="ghost" id="btnTrStatus">刷新状态</button>
@@ -1161,6 +1163,8 @@ function call(cmd, params) {
     set('trStLlm', x.llmReady ? ('已配置 · ' + (x.llmModel || '')) : '未配置（仅有本地引擎可用）', x.llmReady ? 'var(--ok)' : 'var(--err)');
     set('trStStat', (x.req || 0) + ' 次 / ' + (x.segs || 0) + ' 段');
     set('trStFail', (x.fail || 0) + ' / ' + (x.fallback || 0), (x.fail || x.fallback) ? 'var(--err)' : 'var(--dim)');
+    set('trStLlmStat', (x.llmCalls || 0) + ' 次 · 均值 ' + Math.round(x.llmAvgMs || 0) + ' ms' + (x.llm429 ? (' · 429×' + x.llm429) : ''));
+    set('trStFlow', (x.parallel || 3) + ' 路并发 · ' + (x.qps || 10) + ' QPS');
     set('trStErr', x.lastErr ? ('最近错误：' + x.lastErr) : '');
     $('#trState').textContent = '当前：' + engTxt;
   }

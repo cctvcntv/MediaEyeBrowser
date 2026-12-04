@@ -1,0 +1,13 @@
+hwnd 986208
+=== 1 网关与引擎
+  PASS 网关 /engine 可达                            200 {'ok': True, 'engine': 'local'}
+=== 2 engine=local 整页批翻译
+  PASS local 返回 2 条译文                           ['外交部确认了这些演习。', '北约盟国同意扩大演习范围.']
+=== 3 engine=llm 整页批翻译（关键：不再走本地）
+  PASS /engine 变为 llm                           {'ok': True, 'engine': 'llm'}
+  PASS llm 返回 3 条译文且标注 engine=llm               1.0s ['五角大楼将向该地区部署更多海军资产。', '莫斯科警告称，进一步制裁将加剧紧张局势。', '官员们拒绝就时间表发表评论。']
+=== 4 大模型不可用时回退本地（改坏地址）
+  PASS 回退本地并标记 fallback                         {'ok': True, 'texts': ['锻炼是例行公事'], 'from': 'en', 'to': 'zh', 'pivot': False, 'ms': 42, 'engine': 'local', 'fallback': True, 'fallbackMsg': '网络不可达或超时（检
+  渠道已恢复
+
+=== 汇总: 通过 5 / 失败 0

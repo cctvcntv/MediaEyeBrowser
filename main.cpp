@@ -121,6 +121,9 @@ static bool TpIsRunning();
 static long TpCounter(int which);      // 0=req 1=segs 2=fail 3=fallback
 static std::string TpLastError();
 static bool TpLocalUp();
+struct TpLlmMetrics { long calls; long msTotal; long c429; int parallel; int qps; };
+static TpLlmMetrics TpLlmGetMetrics();
+static void TpLlmLoadCfg();
 
 // ---- 一键网页翻译（本地离线 MiniMT）：状态 ----
 static bool  g_trOn = false;        // 翻译开关（图标亮=开）
@@ -1746,7 +1749,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261204b";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261204c";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -9514,6 +9517,14 @@ void HandlePanelMessage(const std::string& msg) {
         d.set("fallback", Json::makeNum((double)TpCounter(3)));
         d.set("llmReady", Json::makeBool(!g_llmBase.empty() && !g_llmModel.empty() && !g_llmKey.empty()));
         d.set("llmModel", Json::makeStr(g_llmModel));
+        {
+            TpLlmMetrics mm = TpLlmGetMetrics();
+            d.set("llmCalls", Json::makeNum((double)mm.calls));
+            d.set("llmAvgMs", Json::makeNum(mm.calls ? (double)mm.msTotal / (double)mm.calls : 0));
+            d.set("llm429", Json::makeNum((double)mm.c429));
+            d.set("parallel", Json::makeNum((double)mm.parallel));
+            d.set("qps", Json::makeNum((double)mm.qps));
+        }
         d.set("lastErr", Json::makeStr(TpLastError()));
         PanelSendJson("tr_status", d.dump());
     } else if (cmd == "tr_engine") {
@@ -10528,6 +10539,79 @@ static void TpLog(const std::string& line) {
 
 static void TpStatBump(long* counter) { std::lock_guard<std::mutex> g(g_tpStatMu); (*counter)++; }
 
+// ---- 大模型调用：令牌桶限流 + 并发闸门 + 429/5xx 退避（生产必需，否则整页并发会把渠道打满）----
+static std::mutex g_tpLlmMu;
+static std::condition_variable g_tpLlmCv;
+static int g_tpLlmInflight = 0;
+static int g_tpLlmParallel = 3;          // 并发上限（ini translate_llm_parallel）
+static int g_tpLlmQps = 10;              // 每秒上限（ini translate_llm_qps）
+static double g_tpLlmTokens = 10.0;      // 令牌桶当前令牌
+static ULONGLONG g_tpLlmLastRefill = 0;
+static long g_tpLlmCalls = 0, g_tpLlmMsTotal = 0, g_tpLlm429 = 0;
+
+static void TpLlmLoadCfg() {
+    std::string par = IniGetLine("translate_llm_parallel");
+    std::string qps = IniGetLine("translate_llm_qps");
+    int p = par.empty() ? 3 : atoi(par.c_str());
+    int q = qps.empty() ? 10 : atoi(qps.c_str());
+    if (p < 1) p = 1; if (p > 8) p = 8;
+    if (q < 1) q = 1; if (q > 100) q = 100;
+    g_tpLlmParallel = p;
+    g_tpLlmQps = q;
+}
+
+// 取一个令牌（阻塞直到允许）；保证不超 QPS
+static void TpLlmAcquireToken() {
+    std::unique_lock<std::mutex> lk(g_tpLlmMu);
+    for (;;) {
+        ULONGLONG now = GetTickCount64();
+        if (!g_tpLlmLastRefill) g_tpLlmLastRefill = now;
+        double add = (double)(now - g_tpLlmLastRefill) * (double)g_tpLlmQps / 1000.0;
+        if (add > 0) {
+            g_tpLlmTokens += add;
+            if (g_tpLlmTokens > g_tpLlmQps) g_tpLlmTokens = g_tpLlmQps;
+            g_tpLlmLastRefill = now;
+        }
+        if (g_tpLlmTokens >= 1.0) { g_tpLlmTokens -= 1.0; return; }
+        lk.unlock();
+        Sleep(30);
+        lk.lock();
+    }
+}
+
+// 并发闸门（RAII）
+struct TpLlmSlot {
+    TpLlmSlot() {
+        std::unique_lock<std::mutex> lk(g_tpLlmMu);
+        g_tpLlmCv.wait(lk, [] { return g_tpLlmInflight < g_tpLlmParallel; });
+        g_tpLlmInflight++;
+    }
+    ~TpLlmSlot() {
+        { std::lock_guard<std::mutex> lk(g_tpLlmMu); g_tpLlmInflight--; }
+        g_tpLlmCv.notify_one();
+    }
+};
+
+static void TpLlmStatCall(long ms, bool was429) {
+    std::lock_guard<std::mutex> lk(g_tpLlmMu);
+    g_tpLlmCalls++;
+    g_tpLlmMsTotal += ms;
+    if (was429) g_tpLlm429++;
+}
+
+static TpLlmMetrics TpLlmGetMetrics() {
+    std::lock_guard<std::mutex> lk(g_tpLlmMu);
+    TpLlmMetrics m;
+    m.calls = g_tpLlmCalls;
+    m.msTotal = g_tpLlmMsTotal;
+    m.c429 = g_tpLlm429;
+    m.parallel = g_tpLlmParallel;
+    m.qps = g_tpLlmQps;
+    return m;
+}
+
+
+
 // 把若干段落交给大模型翻译：分批 + 严格 JSON 输出 + 一次重试
 static bool TpLlmBatch(const std::vector<std::string>& texts, const std::string& to, bool* fallback,
                        std::string& err, std::vector<std::string>& out) {
@@ -10549,11 +10633,21 @@ static bool TpLlmBatch(const std::vector<std::string>& texts, const std::string&
                           "硬性要求：只输出 JSON 数组本身，不要任何解释、不要 Markdown 代码块、不要额外键。";
         std::string usr = arr.dump();
         std::string resp, e2;
-        bool ok = LlmChatOnceEx(sys, usr, resp, e2, 120);
-        if (!ok) {
-            // 单批失败重试一次（网络抖动/限流）
-            Sleep(600);
+        bool ok = false;
+        for (int attempt = 0; attempt < 3; attempt++) {          // 429/5xx/网络：指数退避最多 3 次
+            TpLlmAcquireToken();                                  // 全局 QPS 限流
+            TpLlmSlot slot;                                       // 全局并发闸门
+            auto c0 = GetTickCount64();
             ok = LlmChatOnceEx(sys, usr, resp, e2, 120);
+            long ms = (long)(GetTickCount64() - c0);
+            bool is429 = (e2.find("429") != std::string::npos);
+            TpLlmStatCall(ms, is429);
+            if (ok) break;
+            bool retriable = is429 || e2.find("超时") != std::string::npos ||
+                             e2.find("不可达") != std::string::npos ||
+                             e2.find("HTTP 5") != std::string::npos;
+            if (!retriable) break;
+            if (attempt < 2) Sleep(400 * (attempt + 1) * (is429 ? 2 : 1));
         }
         bool parsed = false;
         if (ok) {
@@ -10872,7 +10966,9 @@ static const wchar_t kTranslateJs[] = LR"JS(
     } catch (e) {}
     busy = true;
     var total = nodes.length, done = 0, t0 = Date.now(), failed = 0, cursor = 0;
-    var CH = 24, PAR = 3;                        // 批 24 段，3 路并发（并行往返，CPU 侧仍串行）
+    var isLLM = (ENGTXT === '大模型');
+    var CH = isLLM ? 10 : 24;                    // 大模型：1 批 = 1 次调用，进度更平滑
+    var PAR = isLLM ? 4 : 3;                     // 大模型：4 路并发（网关侧还有 QPS/并发闸门兜底）
     fetch(GATE + '/engine').then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.engine) ENGTXT = (j.engine === 'llm') ? '大模型' : '本地模型';
     }).catch(function () {});
@@ -13320,7 +13416,8 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         LoadLlmCfgFromIni();
     MigrateLlmChannelFromIni();   // 旧单渠道 ini → 渠道表（幂等）
     ApplyDefaultLlmChannel();     // 默认渠道 → g_llm*（所有 AI 功能沿用）
-    g_trEngine = IniGetLine("translate_engine").empty() ? "local" : IniGetLine("translate_engine");             // 恢复大模型配置与 AI 过滤开关
+    g_trEngine = IniGetLine("translate_engine").empty() ? "local" : IniGetLine("translate_engine");
+    TpLlmLoadCfg();   // 大模型并发/限流参数（translate_llm_parallel / translate_llm_qps）             // 恢复大模型配置与 AI 过滤开关
         LoadAlertCfgFromIni();           // 恢复预警推送设置
         LoadSpoofFromIni();               // 恢复浏览器伪装预设
         LoadBrowseFromIni();             // 恢复采集入库开关（旧 ini 键 browse_store 兼容）

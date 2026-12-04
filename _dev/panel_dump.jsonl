@@ -1,3 +1,0 @@
-{"type":"tr_status","data":{"engine":"llm","gate":false,"local":true,"on":true,"req":0,"segs":0,"fail":0,"fallback":0,"llmReady":true,"llmModel":"deepseek-flash","lastErr":""}}
-{"type":"tr_status","data":{"engine":"llm","gate":false,"local":true,"on":false,"req":0,"segs":0,"fail":0,"fallback":0,"llmReady":true,"llmModel":"deepseek-flash","lastErr":""}}
-{"type":"tr_status","data":{"engine":"llm","gate":false,"local":true,"on":true,"req":0,"segs":0,"fail":0,"fallback":0,"llmReady":true,"llmModel":"deepseek-flash","lastErr":""}}
