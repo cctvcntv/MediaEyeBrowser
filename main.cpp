@@ -2729,6 +2729,23 @@ static void HoverAnimTick() {
             ++it;  // 稳定在 100（hover 中）
         }
     }
+    {   // 诊断：动画是否长期不收敛（每帧重绘标签的根因之一）
+        static int ticks = 0;
+        static int dOn2 = -1;
+        if (dOn2 < 0) dOn2 = (::GetFileAttributesW((AppDir() + L"_dev/draw_on").c_str()) != INVALID_FILE_ATTRIBUTES) ? 1 : 0;
+        if (dOn2) {
+            if (animating) ticks++; else ticks = 0;
+            if (ticks > 0 && (ticks % 30) == 0) {
+                FILE* af = nullptr;
+                if (_wfopen_s(&af, (AppDir() + L"_dev/draw.log").c_str(), L"a") == 0 && af) {
+                    for (auto& kv : g_hoverAnim)
+                        fprintf(af, "anim hwnd=%d cur=%d hot=%d t=%lu\n", (int)(INT_PTR)kv.first, kv.second,
+                                GetPropW(kv.first, L"ME_HOT") ? 1 : 0, (unsigned long)GetTickCount());
+                    fclose(af);
+                }
+            }
+        }
+    }
     if (!animating) KillTimer(g_hwnd, ID_HOVER_ANIM_TIMER);
 }
 
@@ -2840,7 +2857,27 @@ static bool ChromeDrawItem(int id, DRAWITEMSTRUCT* ds) {
             text = u;
         }
         bool active = (idx == g_activeTab);
-        DrawChromeTab(dc, r, active, text, loading, active ? nullptr : ds->hwndItem, fav);
+        {   // 诊断（仅当 _dev/draw_on 存在）：记录每次标签重绘的文本长度与裁剪区
+            static int diagOn = -1;
+            if (diagOn < 0) diagOn = (::GetFileAttributesW((AppDir() + L"_dev/draw_on").c_str()) != INVALID_FILE_ATTRIBUTES) ? 1 : 0;
+            if (diagOn) {
+                RECT cb = {}; int cw = 0, ch = 0;
+                if (GetClipBox(dc, &cb) != ERROR) { cw = cb.right - cb.left; ch = cb.bottom - cb.top; }
+                FILE* f = nullptr;
+                if (_wfopen_s(&f, (AppDir() + L"_dev/draw.log").c_str(), L"a") == 0 && f) {
+                    fprintf(f, "tab id=%d idx=%d text=%d loading=%d active=%d clip=%dx%d t=%lu\n",
+                            id, idx, (int)text.size(), (int)loading, (int)active, cw, ch,
+                            (unsigned long)GetTickCount());
+                    fclose(f);
+                }
+            }
+        }
+        {   // 双缓冲：hover/加载动画 60fps 重绘时，整块一次 BitBlt，避免文字逐帧重画产生抖动
+            ChromeBuf tb;
+            tb.begin(dc, r);
+            DrawChromeTab(tb.mem, r, active, text, loading, active ? nullptr : ds->hwndItem, fav);
+            tb.end();
+        }
         return true;
     }
     if (id >= 4000 && id < 4100) {
@@ -5926,7 +5963,7 @@ static void TipEnsureWin() {
     // 子类化实现自绘
     SetWindowLongPtrW(g_tipWin, GWLP_WNDPROC, (LONG_PTR)TipWinProc);
 }
-static void TipShow(const std::wstring& text, POINT pt) {
+static void TipShow(const std::wstring& text, POINT pt, int anchorBottom = 0) {
     TipEnsureWin();
     if (!g_tipWin) return;
     static POINT lastPt = { -9999, -9999 };
@@ -5955,7 +5992,9 @@ static void TipShow(const std::wstring& text, POINT pt) {
     int w = 16 + maxW;
     if (w > 560) w = 560;
     int h = lines > 1 ? 42 : 26;
-    int x = pt.x + 14, y = pt.y + 20;
+    // 锚定在控件下方（anchorBottom>0 = 宿主控件底边）：
+    // 提示框若压在标签本体上，会与标签的 hover 动画互相 Invalidate → 视觉上的「标签闪动」。
+    int x = pt.x + 14, y = (anchorBottom > 0) ? (anchorBottom + 4) : (pt.y + 20);
     RECT wr; GetWindowRect(g_hwnd, &wr);
     if (x + w > wr.right - 8) x = wr.right - 8 - w;
     if (x < wr.left + 8) x = wr.left + 8;
@@ -6023,11 +6062,14 @@ static void TipPoll() {
     if (!lv) {
         // 顶部自绘按钮提示（标签/导航/收藏/信息流开关）
         if (h && h != g_hwnd) {
+            if (g_tipWin && h == g_tipWin) return;        // 鼠标已落在提示框上：保持显示，别隐藏
             std::wstring txt = BtnTipText(GetDlgCtrlID(h));
             if (!txt.empty()) {
+                RECT br = {};
+                GetWindowRect(h, &br);                    // 提示框锚到按钮下沿
                 if (h == g_tipBtn) {
                     if (g_tipSince && GetTickCount() - g_tipSince >= 600 && !IsWindowVisible(g_tipWin))
-                        TipShow(txt, pt);
+                        TipShow(txt, pt, br.bottom);
                 } else {
                     TipHide();
                     g_tipBtn = h;
@@ -10798,6 +10840,17 @@ static LRESULT CALLBACK HoverBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         // WM_DRAWITEM 每次都整块铺满，若再让系统擦背景，hover 动画 60fps 就变成「擦→画」逐帧闪动。
         if ((cid >= 3000 && cid < 4100) || cid == ID_TAB_WORKBENCH || cid == ID_TAB_WB_CLOSE ||
             cid == ID_TAB_NEW) return 1;
+        {   // 诊断：谁在擦标签背景
+            static int dOn = -1;
+            if (dOn < 0) dOn = (::GetFileAttributesW((AppDir() + L"_dev/draw_on").c_str()) != INVALID_FILE_ATTRIBUTES) ? 1 : 0;
+            if (dOn) {
+                FILE* df = nullptr;
+                if (_wfopen_s(&df, (AppDir() + L"_dev/draw.log").c_str(), L"a") == 0 && df) {
+                    fprintf(df, "erase id=%d t=%lu\n", cid, (unsigned long)GetTickCount());
+                    fclose(df);
+                }
+            }
+        }
     }
     if (m == WM_RBUTTONUP && GetDlgCtrlID(h) == ID_BTN_TRANS) {
         PostMessageW(g_hwnd, WM_APP_TRANS_MENU, 0, 0);   // 翻译图标右键 → 设置菜单
@@ -13275,16 +13328,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (OwnedMenuDraw((LPDRAWITEMSTRUCT)lp)) return TRUE;   // 自绘菜单项（MF_OWNERDRAW）
         // Chrome 自绘：标签 / × / ＋ / 窗口按钮 / 扁平功能按钮
         DRAWITEMSTRUCT* ds = (DRAWITEMSTRUCT*)lp;
-        if (ds) {
-            // 双缓冲：先画进内存位图，最后一次性 BitBlt（逐元素绘制不暴露中间态 → 无闪）
-            RECT br = ds->rcItem;
-            InflateRect(&br, 1, 1);
-            ChromeBuf buf;
-            buf.begin(ds->hDC, br);
-            bool ok = ChromeDrawItem(ds->CtlID, ds);
-            buf.end();
-            if (ok) return TRUE;
-        }
+        if (ds && ChromeDrawItem(ds->CtlID, ds)) return TRUE;
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     case WM_CTLCOLOREDIT:
