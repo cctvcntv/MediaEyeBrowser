@@ -1,0 +1,18 @@
+hwnd 2164262
+=== 1 网关与引擎
+  FAIL 网关 /engine 可达                            -1 {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}
+=== 2 engine=local 整页批翻译
+  FAIL local 返回 2 条译文                           []
+=== 3 engine=llm 整页批翻译（关键：不再走本地）
+  FAIL /engine 变为 llm                           {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}
+  FAIL llm 返回 3 条译文且标注 engine=llm               2.1s []
+=== 4 大模型不可用时回退本地（改坏地址）
+  FAIL 回退本地并标记 fallback                         {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}
+  渠道已恢复
+
+=== 汇总: 通过 0 / 失败 5
+  FAIL: 网关 /engine 可达 | -1 {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}
+  FAIL: local 返回 2 条译文 | []
+  FAIL: /engine 变为 llm | {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}
+  FAIL: llm 返回 3 条译文且标注 engine=llm | 2.1s []
+  FAIL: 回退本地并标记 fallback | {'error': '<urlopen error [WinError 10061] 由于目标计算机积极拒绝，无法连接。>'}

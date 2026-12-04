@@ -851,6 +851,21 @@ a.alink:hover{opacity:.85}
         <span class="dim" style="font-size:12px" id="trState">—</span>
       </form>
     </div>
+    <div class="card" id="trStatusCard">
+      <h3><span class="dot" style="background:linear-gradient(135deg,#22c55e,#0ea5e9)"></span>引擎状态
+        <span class="dim" style="font-size:12px">— 整页翻译与下方对照翻译共用同一引擎</span></h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:6px">
+        <div><div class="dim" style="font-size:12px">当前引擎</div><div id="trStEngine" style="font-weight:600">—</div></div>
+        <div><div class="dim" style="font-size:12px">翻译网关</div><div id="trStGate">—</div></div>
+        <div><div class="dim" style="font-size:12px">本地服务 (18460)</div><div id="trStLocal">—</div></div>
+        <div><div class="dim" style="font-size:12px">大模型渠道</div><div id="trStLlm">—</div></div>
+        <div><div class="dim" style="font-size:12px">累计请求 / 段数</div><div id="trStStat">—</div></div>
+        <div><div class="dim" style="font-size:12px">失败 / 回退</div><div id="trStFail">—</div></div>
+      </div>
+      <div class="dim" id="trStErr" style="font-size:12px;margin-top:8px;color:var(--err)"></div>
+      <div style="margin-top:8px"><button type="button" class="ghost" id="btnTrStatus">刷新状态</button>
+        <span class="dim" style="font-size:12px">日志：logs\translate.log</span></div>
+    </div>
     <div class="grid g2">
       <div class="card"><h3>原文 <span class="dim" style="font-size:12px">— 粘贴待翻译文本</span></h3>
         <textarea id="trSrc" rows="14" style="width:100%;font-size:14px;line-height:1.7" placeholder="粘贴外文段落，点击下方「翻译」"></textarea>
@@ -865,7 +880,7 @@ a.alink:hover{opacity:.85}
       <button type="button" id="btnTranslate" style="background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 22px;font-weight:600;cursor:pointer">翻译</button>
       <button type="button" class="ghost" id="btnTrClear">清空</button>
       <button type="button" class="ghost" id="btnTrCopy">复制译文</button>
-      <span class="dim" style="font-size:12px">本地引擎需浏览器工具栏「译」图标已启动服务（127.0.0.1:18460）；此处翻译不写库、不留痕。<br>引擎选择只作用于本页「左右对照翻译」；浏览器<b>整页翻译</b>固定用本地模型（速度优先，避免整页几十次接口调用）。</span>
+      <span class="dim" style="font-size:12px">本地引擎需浏览器工具栏「译」图标已启动服务（127.0.0.1:18460）；此处翻译不写库、不留痕。<br>引擎选择对<b>本页对照翻译</b>与浏览器<b>整页翻译</b>同时生效：选大模型时整页按每批 10 段合并成一次调用；大模型不可用会自动回退本地并在气泡中标注。</span>
     </div>
   </div>
 
@@ -1136,6 +1151,19 @@ function call(cmd, params) {
   if (d.type === 'post_page') { const x = d.data || {}; stItems = x.items || []; stTotal = x.total || 0; stPage = x.page || 1; if (x.size) stSize = x.size; renderStreamPage(); }
   if (d.type === 'post_done') { showToast(typeof d.data === 'string' ? d.data : '操作完成'); reqStream(stPage); }
   if (d.type === 'llm_models') { onModels(d.data || {}); }
+  if (d.type === 'tr_status') {
+    const x = d.data || {};
+    const engTxt = x.engine === 'llm' ? '大模型（默认渠道）' : '本地离线模型';
+    const set = (id, v, color) => { const e = $('#' + id); if (e) { e.textContent = v; if (color) e.style.color = color; } };
+    set('trStEngine', engTxt, 'var(--acc)');
+    set('trStGate', x.gate ? '运行中 · 18463' : '未启动', x.gate ? 'var(--ok)' : 'var(--dim)');
+    set('trStLocal', x.local ? '正常' : '未启动', x.local ? 'var(--ok)' : 'var(--err)');
+    set('trStLlm', x.llmReady ? ('已配置 · ' + (x.llmModel || '')) : '未配置（仅有本地引擎可用）', x.llmReady ? 'var(--ok)' : 'var(--err)');
+    set('trStStat', (x.req || 0) + ' 次 / ' + (x.segs || 0) + ' 段');
+    set('trStFail', (x.fail || 0) + ' / ' + (x.fallback || 0), (x.fail || x.fallback) ? 'var(--err)' : 'var(--dim)');
+    set('trStErr', x.lastErr ? ('最近错误：' + x.lastErr) : '');
+    $('#trState').textContent = '当前：' + engTxt;
+  }
   if (d.type === 'tr_llm') {
     const x = d.data || {};
     const dst = $('#trDst');
@@ -1440,7 +1468,7 @@ function switchPage(name) {
   if (name === 'autokb') { bindAutoKb(); call('as_get'); call('md_list'); }   // 自动键鼠：拉配置与脚本列表
   if (name === 'work') ovTick(true);
   if (name === 'models') { bindModels(); renderLlmForm(); bindLlm(); call('llm_ch_list'); }
-  if (name === 'translate') { bindTranslate(); }
+  if (name === 'translate') { bindTranslate(); call('tr_status'); }
   if (name === 'settings') { bindSync(); call('sync_get'); bindBackup(); call('backup_get'); }                                        // 平台首页：立刻同步采集概览
 }
 
@@ -1528,8 +1556,16 @@ function bindTranslate() {
   const b = $('#btnTranslate'); if (!b || b.__b) return;
   b.__b = 1;
   document.querySelectorAll('input[name=trEngine]').forEach(r => {
-    r.onchange = () => call('tr_engine', { engine: r.value });
+    r.onchange = () => {
+      call('tr_engine', { engine: r.value });
+      $('#trState').textContent = r.value === 'llm' ? '当前：大模型（默认渠道）' : '当前：本地离线模型';
+      showToast(r.value === 'llm' ? '已切换到大模型：整页翻译与对照翻译都走大模型（未配置渠道时自动回退本地）'
+                                  : '已切换到本地离线模型：完全不出网');
+      setTimeout(() => call('tr_status'), 400);
+    };
   });
+  const bs = $('#btnTrStatus'); if (bs) bs.onclick = () => call('tr_status');
+  call('tr_status');
   $('#trSrc').oninput = () => { $('#trCount').textContent = ($('#trSrc').value || '').length; };
   b.onclick = doTranslate;
   $('#btnTrClear').onclick = () => { $('#trSrc').value = ''; $('#trDst').value = ''; $('#trCount').textContent = 0; $('#trOutCount').textContent = 0; $('#trMeta').textContent = ''; };

@@ -1,0 +1,4 @@
+  File "D:\AIbrower\MediaEyeBrowser\_dev\t_gate.py", line 76
+    t = "
+        ^
+SyntaxError: unterminated string literal (detected at line 76)
