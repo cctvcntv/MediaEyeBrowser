@@ -1750,7 +1750,7 @@ static int   g_panelFail = 0;            // 面板脚本调用连续失败次数
 static void InitPanel();
 
 static std::wstring PanelUrl() {
-    return L"https://panel/panel.html?v=20261204d";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
+    return L"https://panel/panel.html?v=20261205a";   // ?v= 破 WebView2 面板缓存（改 panel.html 必须同步 bump）
 }
 
 static void PanelProbeOrHeal(const char* why);   // 定义见看门狗处
@@ -6043,7 +6043,7 @@ static std::wstring BtnTipText(int id) {
     else if (id == ID_BTN_ADDBM) return L"添加收藏（Ctrl+D）";
     else if (id == ID_BTN_SAVEPAGE) return L"保存网页";
     else if (id == ID_BTN_REC) return L"自动鼠标 · AI键鼠小助手";
-    else if (id == ID_BTN_TRANS) return g_trOn ? L"翻译：已开启（本地离线）· 点击关闭"
+    else if (id == ID_BTN_TRANS) return g_trOn ? L"翻译：已开启 · 点击关闭（右键进入翻译设置）"
                                                : L"一键翻译为中文（本地离线）· 点击开启";
     else if (id == ID_BTN_CAPTURE) return L"网页截图";
     else if (id == ID_BTN_DOWNLOAD) return L"下载（打开下载界面）";
