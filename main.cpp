@@ -2084,14 +2084,14 @@ static void RefreshTabBar() {
         std::wstring label = g_tabs[i].title;
         // 标签按钮（Chrome 圆角自绘：激活白/非激活浅灰）
         HWND btn = CW(L"BUTTON", label.c_str(),
-                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                                 WS_CHILD | WS_VISIBLE | BS_OWNERDRAW | WS_CLIPSIBLINGS,
                                  x, 0, w - 28, 30, g_hwnd, (HMENU)(INT_PTR)(3000 + i), nullptr, nullptr);
         SendMessageW(btn, WM_SETFONT, (WPARAM)UiFont(), TRUE);
         EnableHover(btn);
         AttachTabMouse(btn);                    // Chrome 风格：中键关闭 / 右键菜单
         // 标签右侧关闭按钮（与标签同底色一体，自绘画 ✕）
         HWND cx = CW(L"BUTTON", L"",
-                                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW,
+                                WS_CHILD | WS_VISIBLE | BS_OWNERDRAW | WS_CLIPSIBLINGS,
                                 x + w - 30, 0, 30, 30, g_hwnd, (HMENU)(INT_PTR)(4000 + i), nullptr, nullptr);
         SendMessageW(cx, WM_SETFONT, (WPARAM)UiFont(), TRUE);
         EnableHover(cx);
@@ -10794,6 +10794,10 @@ static LRESULT CALLBACK HoverBtnProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         int cid = GetDlgCtrlID(h);
         if (cid >= ID_BM_BASE && cid < ID_BM_MANAGE) return 1;   // 收藏项：自绘已铺满，禁止擦背景
         if (cid == ID_BTN_TRANS) return 1;                        // 翻译图标：透明底，露出工具栏背景
+        // 标签栏全套自绘按钮（标签 3000+/✕ 4000+/工作台标签及其✕/＋）：
+        // WM_DRAWITEM 每次都整块铺满，若再让系统擦背景，hover 动画 60fps 就变成「擦→画」逐帧闪动。
+        if ((cid >= 3000 && cid < 4100) || cid == ID_TAB_WORKBENCH || cid == ID_TAB_WB_CLOSE ||
+            cid == ID_TAB_NEW) return 1;
     }
     if (m == WM_RBUTTONUP && GetDlgCtrlID(h) == ID_BTN_TRANS) {
         PostMessageW(g_hwnd, WM_APP_TRANS_MENU, 0, 0);   // 翻译图标右键 → 设置菜单
@@ -13271,7 +13275,16 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (OwnedMenuDraw((LPDRAWITEMSTRUCT)lp)) return TRUE;   // 自绘菜单项（MF_OWNERDRAW）
         // Chrome 自绘：标签 / × / ＋ / 窗口按钮 / 扁平功能按钮
         DRAWITEMSTRUCT* ds = (DRAWITEMSTRUCT*)lp;
-        if (ds && ChromeDrawItem(ds->CtlID, ds)) return TRUE;
+        if (ds) {
+            // 双缓冲：先画进内存位图，最后一次性 BitBlt（逐元素绘制不暴露中间态 → 无闪）
+            RECT br = ds->rcItem;
+            InflateRect(&br, 1, 1);
+            ChromeBuf buf;
+            buf.begin(ds->hDC, br);
+            bool ok = ChromeDrawItem(ds->CtlID, ds);
+            buf.end();
+            if (ok) return TRUE;
+        }
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     case WM_CTLCOLOREDIT:
