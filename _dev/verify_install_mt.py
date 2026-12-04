@@ -5,7 +5,7 @@
 3 检查已安装目录里 MiniMT.exe + models/en-zh/model/model.bin 是否存在
 4 从安装目录启动 → 点「译」→ 校验本地服务可翻译（用它自己的 models 目录）
 """
-import ctypes, ctypes.wintypes as wt, hashlib, json, os, subprocess, sys, time, urllib.request
+import io, ctypes, ctypes.wintypes as wt, hashlib, json, os, subprocess, sys, time, urllib.request
 from PIL import Image
 
 ROOT = r"D:\AIbrower\MediaEyeBrowser"
@@ -46,14 +46,31 @@ def find(pid):
 
 
 def shot(h, name):
+    """截图：窗口无效/尺寸为 0 时跳过（打印原因），绝不因截图失败中断验证"""
+    if not h or not u.IsWindow(h):
+        print("  截图跳过：窗口句柄无效")
+        return
+    if u.IsIconic(h):
+        u.ShowWindow(h, 9)   # SW_RESTORE
+        time.sleep(1)
     r = wt.RECT(); u.GetWindowRect(h, ctypes.byref(r)); W, H = r.right - r.left, r.bottom - r.top
-    hdc = u.GetWindowDC(h); mdc = g.CreateCompatibleDC(hdc); bmp = g.CreateCompatibleBitmap(hdc, W, H); g.SelectObject(mdc, bmp)
-    u.PrintWindow(h, mdc, 2)
-    bi = BIH(ctypes.sizeof(BIH), W, -H, 1, 32, 0, 0, 0, 0, 0, 0); buf = ctypes.create_string_buffer(W * H * 4)
-    g.GetDIBits(mdc, bmp, 0, H, buf, ctypes.byref(bi), 0)
-    Image.frombuffer("RGBA", (W, H), buf, "raw", "BGRA", 0, 1).convert("RGB").save(os.path.join(ROOT, "_dev", name))
-    g.DeleteObject(bmp); g.DeleteDC(mdc); u.ReleaseDC(h, mdc)
-    print("  截图", name)
+    if W <= 0 or H <= 0:
+        print("  截图跳过：窗口尺寸 %dx%d" % (W, H))
+        return
+    try:
+        hdc = u.GetWindowDC(h); mdc = g.CreateCompatibleDC(hdc); bmp = g.CreateCompatibleBitmap(hdc, W, H); g.SelectObject(mdc, bmp)
+        u.PrintWindow(h, mdc, 2)
+        bi = BIH(ctypes.sizeof(BIH), W, -H, 1, 32, 0, 0, 0, 0, 0, 0); buf = ctypes.create_string_buffer(W * H * 4)
+        g.GetDIBits(mdc, bmp, 0, H, buf, ctypes.byref(bi), 0)
+        im = Image.frombuffer("RGBA", (W, H), buf, "raw", "BGRA", 0, 1).convert("RGB")
+        g.DeleteObject(bmp); g.DeleteDC(mdc); u.ReleaseDC(h, hdc)
+        if im.size == (0, 0) or not im.getbbox():
+            print("  截图跳过：位图内容为空（窗口可能被遮挡）")
+            return
+        im.save(os.path.join(ROOT, "_dev", name))
+        print("  截图", name)
+    except Exception as e:
+        print("  截图失败（非致命）:", type(e).__name__, e)
 
 
 if __name__ == "__main__":
@@ -77,6 +94,12 @@ if __name__ == "__main__":
                     "Get-Process MediaEyeBrowser,MiniMT -ErrorAction SilentlyContinue | Stop-Process -Force"],
                    capture_output=True)
     time.sleep(1.5)
+    ini = os.path.join(INST, "mediaeye.ini")
+    if os.path.exists(ini):
+        t = io.open(ini, encoding="utf-8", errors="replace").read()
+        t = chr(10).join(("translate_on=0" if l.startswith("translate_on=") else l) for l in t.splitlines()) + chr(10)
+        io.open(ini, "w", encoding="utf-8").write(t)
+        print("  已复位安装版 translate_on=0（保证单击=开启）")
     p = subprocess.Popen([ie], cwd=INST)
     h = None
     for _ in range(60):
@@ -93,17 +116,31 @@ if __name__ == "__main__":
     u.SetCursorPos((rr.left + rr.right) // 2, (rr.top + rr.bottom) // 2); time.sleep(0.2)
     u.mouse_event(2, 0, 0, 0, 0); u.mouse_event(4, 0, 0, 0, 0)
     print("  已点击「译」，等待服务拉起…")
-    ok = False
+    ok_local, ok_gate = False, False
     for i in range(30):
         time.sleep(1)
-        try:
-            body = json.dumps({"text": "The ministry confirmed the exercise.", "to": "zh"}).encode()
-            req = urllib.request.Request("http://127.0.0.1:18460/translate_text", data=body,
-                                         headers={"Content-Type": "application/json"})
-            out = urllib.request.urlopen(req, timeout=5).read().decode("utf-8")
-            print("  本地服务译文:", out, "(%.1fs 就绪)" % (i + 1)); ok = True
+        if not ok_local:
+            try:
+                body = json.dumps({"text": "The ministry confirmed the exercise.", "to": "zh"}).encode()
+                req = urllib.request.Request("http://127.0.0.1:18460/translate_text", data=body,
+                                             headers={"Content-Type": "application/json"})
+                out = urllib.request.urlopen(req, timeout=5).read().decode("utf-8")
+                print("  本地服务译文:", out, "(%.1fs 就绪)" % (i + 1)); ok_local = True
+            except Exception:
+                pass
+        if not ok_gate:
+            try:
+                body = json.dumps({"texts": ["The ministry confirmed the exercise."], "to": "zh"}).encode()
+                req = urllib.request.Request("http://127.0.0.1:18463/translate", data=body,
+                                             headers={"Content-Type": "application/json"})
+                j = json.loads(urllib.request.urlopen(req, timeout=15).read().decode("utf-8"))
+                txts = j.get("texts") or []
+                print("  网关译文:", txts, "engine=", j.get("engine")); ok_gate = bool(txts)
+            except Exception:
+                pass
+        if ok_local and ok_gate:
             break
-        except Exception:
-            continue
+    ok = ok_local and ok_gate
+    print("  本地服务:", ok_local, "| 翻译网关:", ok_gate)
     shot(h, "p256_install_check.png")
     print("== 结论:", "PASS" if ok else "FAIL（安装版本地翻译不可用）")

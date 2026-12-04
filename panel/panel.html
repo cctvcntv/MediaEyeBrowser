@@ -995,6 +995,16 @@ a.alink:hover{opacity:.85}
           </div>
           <div class="dim" id="bkState" style="font-size:12.5px;margin-top:8px">— 未启用</div>
         </div>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+          <div style="font-size:13px;margin-bottom:8px"><b>完整配置备份 / 恢复</b>
+            <span class="dim" style="font-size:12px">— 打包全部数据与设置：收藏 · 关键词 · 账号 · 帖子 · 预警 · 模型渠道 · 主题与全部选项</span></div>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="ghost sm" id="btnCfgBackup">备份全部配置</button>
+            <button type="button" class="ghost sm" id="btnCfgRestore">恢复全部配置</button>
+            <span class="dim" style="font-size:12px">文件格式 .mebbak（内含 manifest.json + 数据库 + 设置，可用 7-Zip 打开核对）</span>
+          </div>
+          <div class="dim" id="cfgState" style="font-size:12.5px;margin-top:8px">— 尚未备份</div>
+        </div>
       </div>
       <div class="card"><h3><span class="dot" style="background:linear-gradient(135deg,#0ea5e9,#22d3ee)"></span>同步预警
         <span class="dim" style="font-size:12px">— 开一个只读 HTTP 接口，其他系统按网址读取本机预警信息</span></h3>
@@ -1153,6 +1163,12 @@ function call(cmd, params) {
   if (d.type === 'post_page') { const x = d.data || {}; stItems = x.items || []; stTotal = x.total || 0; stPage = x.page || 1; if (x.size) stSize = x.size; renderStreamPage(); }
   if (d.type === 'post_done') { showToast(typeof d.data === 'string' ? d.data : '操作完成'); reqStream(stPage); }
   if (d.type === 'llm_models') { onModels(d.data || {}); }
+  if (d.type === 'cfg_result') {
+    const x = d.data || {};
+    const el = $('#cfgState');
+    if (el) el.textContent = (x.ok ? '✔ ' : '✖ ') + (x.msg || '') + (x.path ? '' : '');
+    showToast(x.msg || (x.ok ? '完成' : '失败'));
+  }
   if (d.type === 'tr_status') {
     const x = d.data || {};
     const engTxt = x.engine === 'llm' ? '大模型（默认渠道）' : '本地离线模型';
@@ -1473,7 +1489,7 @@ function switchPage(name) {
   if (name === 'work') ovTick(true);
   if (name === 'models') { bindModels(); renderLlmForm(); bindLlm(); call('llm_ch_list'); }
   if (name === 'translate') { bindTranslate(); call('tr_status'); }
-  if (name === 'settings') { bindSync(); call('sync_get'); bindBackup(); call('backup_get'); }                                        // 平台首页：立刻同步采集概览
+  if (name === 'settings') { bindSync(); call('sync_get'); bindBackup(); call('backup_get'); bindCfgIO(); }                                        // 平台首页：立刻同步采集概览
 }
 
 /* ---------- 模型设置（多渠道） ---------- */
@@ -2397,6 +2413,23 @@ function renderSync(d) {
   if ($('#syncToken') && d.token) $('#syncToken').value = d.token;
   if ($('#syncState') && d.token && !d.msg) $('#syncState').innerHTML += ' · 令牌已启用';
 }
+function bindCfgIO() {
+  const b1 = $('#btnCfgBackup'), b2 = $('#btnCfgRestore');
+  if (!b1 || b1.__b) return;
+  b1.__b = 1;
+  b1.onclick = () => {
+    b1.disabled = true; $('#cfgState').textContent = '正在备份全部配置…';
+    call('cfg_backup', {});
+    setTimeout(() => { b1.disabled = false; }, 60000);
+  };
+  b2.onclick = () => {
+    if (!confirm('恢复会覆盖当前全部数据与设置（当前数据会先自动备份到 backup\\pre_restore_*，程序随后自动重启）。\n\n继续？')) return;
+    b2.disabled = true; $('#cfgState').textContent = '正在恢复…';
+    call('cfg_restore', {});
+    setTimeout(() => { b2.disabled = false; }, 90000);
+  };
+}
+
 function bindSync() {
   const save = $('#btnSyncSave');
   if (!save || save.dataset.b) return;

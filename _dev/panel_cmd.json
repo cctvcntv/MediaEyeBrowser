@@ -1,1 +1,1 @@
-{"cmd": "tr_llm", "params": {"text": "Test authentication.", "target": "zh"}}
+{"cmd": "cfg_restore", "params": {"path": "D:\\AIbrower\\MediaEyeBrowser\\_dev\\t_cfgio.mebbak", "force": "1"}}
