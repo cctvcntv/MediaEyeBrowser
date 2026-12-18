@@ -1,1 +1,1 @@
-{"cmd": "open_url", "params": {"url": "https://www.baidu.com/"}}
+{"cmd": "panel_eval", "params": {"js": "(()=>{const b=document.querySelector('#btnCkExport'); if(!b) return 'NOBTN'; b.click(); return 'clicked';})()"}}

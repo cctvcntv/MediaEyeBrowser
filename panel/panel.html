@@ -702,6 +702,7 @@ a.alink:hover{opacity:.85}
         <input id="accCookie" placeholder="Cookie 字符串（可选，留空则后续扫码）" style="min-width:280px">
         <button type="submit">＋ 添加账号</button>
         <button type="button" class="ghost" id="btnChromeSync">⇄ 同步 Chrome 登录态</button>
+        <button type="button" class="ghost" id="btnCkExport" title="把各平台 Cookie 导出到 桌面\cookie（Netscape cookies.txt + JSON）">⤓ 导出 Cookie</button>
       </form>
       <div class="dim" style="margin-top:8px;font-size:12px" id="accMsg"></div>
     </div>
@@ -1217,6 +1218,11 @@ function call(cmd, params) {
   if (d.type === 'bm_icons') { P.bmIcons = P.bmIcons || {}; (d.data || []).forEach(x => { P.bmIcons[x.id] = x.icon; }); P.bmIconsReq = 1; }
   if (d.type === 'refresh') { const th = (d.data || {}).theme; P = Object.assign(P, d.data || {}); if (typeof th === 'number') applyThemeIndex(th); refreshAll(); }
   if (d.type === 'alert') { P.alerts = [d.item].concat(P.alerts || []).slice(0, 20); renderAlerts(); }
+  if (d.type === 'acc_export') {
+    const x = d.data || {};
+    showToast(x.msg || (x.ok ? 'Cookie 已导出' : '导出失败'));
+    const el = $('#accMsg'); if (el) el.textContent = x.msg || '';
+  }
   if (d.type === 'acc_sync') {  // Chrome 登录态同步结果回显（清「正在同步…」态）
     const mm = d.data && d.data.msg ? d.data.msg : '';
     const bb = $('#btnChromeSync');
@@ -2551,6 +2557,11 @@ if (accRef && !accRef.dataset.b) {
     setTimeout(() => { accRef.disabled = false; accRef.textContent = o; }, 1200);
   };
 }
+$('#btnCkExport') && ($('#btnCkExport').onclick = () => {
+    const b = $('#btnCkExport'); b.disabled = true; b.textContent = '⤓ 导出中…';
+    call('acc_export_cookies', {});
+    setTimeout(() => { b.disabled = false; b.textContent = '⤓ 导出 Cookie'; }, 12000);
+  });
 $('#btnChromeSync').onclick = () => {
   const b = $('#btnChromeSync');
   b.disabled = true;
