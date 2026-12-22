@@ -1650,6 +1650,8 @@ static void OnExtractResult(const std::string& jsonResult) {
 // ---------- 拟人化浏览引擎 ----------
 static void RunCdp(ICoreWebView2* wv, const std::wstring& method, const std::wstring& params,
                    std::function<void(HRESULT, const std::wstring&)> cb);   // 定义见本文件后部
+static void CapturePage();
+static void CapturePageTo(const std::wstring& path);
 
 // 手机视图模拟：选了移动 UA 时再把视口设成手机尺寸并开启触摸，
 // 否则站点（抖音/小红书等）仍按桌面宽度返回桌面版布局。
@@ -6230,7 +6232,7 @@ static std::wstring BtnTipText(int id) {
     else if (id == ID_BTN_REC) return L"自动鼠标 · AI键鼠小助手";
     else if (id == ID_BTN_TRANS) return g_trOn ? L"翻译：已开启 · 点击关闭（右键进入翻译设置）"
                                                : L"一键翻译为中文（本地离线）· 点击开启";
-    else if (id == ID_BTN_CAPTURE) return L"网页截图";
+    else if (id == ID_BTN_CAPTURE) return L"网页截图（整页，含屏幕外内容）";
     else if (id == ID_BTN_DOWNLOAD) return L"下载（打开下载界面）";
     return L"";
 }
@@ -9132,6 +9134,10 @@ void HandlePanelMessage(const std::string& msg) {
     } else if (cmd == "del_account") {
         C.delAccount(PN("id"));
         PushState();
+    } else if (cmd == "capture_page") {
+        std::string cp = P("path");
+        if (!cp.empty()) CapturePageTo(u8to16(cp));   // 自动化/脚本：直接指定输出路径
+        else CapturePage();
     } else if (cmd == "acc_export_cookies") {
         AccExportCookies(P("dir"));
     } else if (cmd == "acc_open") {
@@ -10883,7 +10889,74 @@ static void LoadSpoofFromIni() {
     MobileDebug(("spoof: ini profile=" + std::to_string(g_uaProfile)).c_str());
 }
 
-// 截取当前页面（先弹保存对话框 → CDP 截图 → 写入所选路径）
+// 从 CDP 返回的 JSON 文本里取 "key":<number>
+static double CdpNum(const std::string& s, const char* key) {
+    std::string k = std::string("\"") + key + "\":";
+    size_t p = s.find(k);
+    if (p == std::string::npos) return -1;
+    p += k.size();
+    while (p < s.size() && (s[p] == ' ' || s[p] == '\t')) p++;
+    char* end = nullptr;
+    double v = strtod(s.c_str() + p, &end);
+    return (end && end != s.c_str() + p) ? v : -1;
+}
+
+// 截取当前页面（整页）：CDP 截图 → 写入路径
+// 流程：Page.getLayoutMetrics 取整页内容尺寸 → captureScreenshot + clip + captureBeyondViewport
+//      超长页（>16000 CSS px）等比降采样，避免位图过大
+static const double kCaptureMaxH = 16000.0;
+
+static void CapturePageTo(const std::wstring& path) {
+    BrowserTab* t = ActiveTab();
+    if (!t || !t->webview) { ToastMsg("当前没有可截图的页面"); return; }
+    ComPtr<ICoreWebView2> wv = t->webview;
+    auto saveShot = [path](HRESULT err, const std::wstring& json, int pw, int ph) {
+        if (FAILED(err) || json.empty()) { ToastMsg("网页截图失败"); return; }
+        std::string s = u16to8(json);
+        size_t p = s.find("\"data\":\"");
+        if (p == std::string::npos) { ToastMsg("网页截图失败(无数据)"); return; }
+        p += 8;
+        size_t q = s.find('"', p);
+        std::string b64 = q == std::string::npos ? s.substr(p) : s.substr(p, q - p);
+        if (SaveBase64ToPath(path, u8to16(b64))) {
+            std::string dim = (pw > 0 && ph > 0) ? ("（整页 " + std::to_string(pw) + "×" + std::to_string(ph) + "）") : "";
+            ToastMsg("网页截图已保存" + dim + "：" + u16to8(path));
+        } else {
+            ToastMsg("网页截图保存失败");
+        }
+    };
+    RunCdp(wv.Get(), L"Page.getLayoutMetrics", L"{}",
+        [path, wv, saveShot](HRESULT err, const std::wstring& json) {
+            double w = -1, h = -1;
+            if (SUCCEEDED(err) && !json.empty()) {
+                std::string s = u16to8(json);
+                // 优先 cssContentSize（CSS 像素，不受缩放影响），否则 contentSize
+                size_t p = s.find("\"cssContentSize\":");
+                std::string sub = (p != std::string::npos) ? s.substr(p) : s;
+                if (p == std::string::npos) { size_t q2 = s.find("\"contentSize\":"); if (q2 != std::string::npos) sub = s.substr(q2); }
+                w = CdpNum(sub, "width");
+                h = CdpNum(sub, "height");
+            }
+            if (w <= 0 || h <= 0) {   // 取不到尺寸：退回可视区截图
+                RunCdp(wv.Get(), L"Page.captureScreenshot", L"{\"format\":\"png\",\"fromSurface\":true}",
+                    [saveShot](HRESULT e2, const std::wstring& j2) { saveShot(e2, j2, 0, 0); });
+                return;
+            }
+            if (w < 1) w = 1;
+            if (h < 1) h = 1;
+            double scale = 1.0;
+            if (h > kCaptureMaxH) scale = kCaptureMaxH / h;     // 超长页等比缩小
+            wchar_t cfg[512];
+            swprintf(cfg, 512,
+                     L"{\"format\":\"png\",\"fromSurface\":true,\"captureBeyondViewport\":true,"
+                     L"\"clip\":{\"x\":0,\"y\":0,\"width\":%.2f,\"height\":%.2f,\"scale\":%.4f}}",
+                     w, h, scale);
+            int pw = (int)(w * scale + 0.5), ph = (int)(h * scale + 0.5);
+            RunCdp(wv.Get(), L"Page.captureScreenshot", cfg,
+                [saveShot, pw, ph](HRESULT e3, const std::wstring& j3) { saveShot(e3, j3, pw, ph); });
+        });
+}
+
 static void CapturePage() {
     BrowserTab* t = ActiveTab();
     if (!t || !t->webview) { ToastMsg("当前没有可截图的页面"); return; }
@@ -10891,20 +10964,7 @@ static void CapturePage() {
     if (!AskSavePath(L"web_" + TimestampName() + L".png",
                      L"PNG 图片 (*.png)\0*.png\0所有文件 (*.*)\0*.*\0\0", L"png", path))
         return;  // 用户取消
-    RunCdp(t->webview.Get(), L"Page.captureScreenshot", L"{\"format\":\"png\",\"fromSurface\":true}",
-        [path](HRESULT err, const std::wstring& json) {
-            if (FAILED(err) || json.empty()) { ToastMsg("网页截图失败"); return; }
-            std::string s = u16to8(json);
-            // {"data":"<base64>"} → 取 data 值
-            size_t p = s.find("\"data\":\"");
-            if (p == std::string::npos) { ToastMsg("网页截图失败(无数据)"); return; }
-            p += 8;
-            size_t q = s.find('"', p);
-            std::string b64 = q == std::string::npos ? s.substr(p) : s.substr(p, q - p);
-            if (SaveBase64ToPath(path, u8to16(b64)))
-                ToastMsg("网页截图已保存：" + u16to8(path));
-            else ToastMsg("网页截图保存失败");
-        });
+    CapturePageTo(path);
 }
 
 // 保存完整网页（先弹保存对话框 → MHTML 单文件，离线可用）

@@ -1,1 +1,1 @@
-{"cmd": "panel_eval", "params": {"js": "(()=>{const b=document.querySelector('#btnCkExport'); if(!b) return 'NOBTN'; b.click(); return 'clicked';})()"}}
+{"cmd": "capture_page", "params": {"path": "D:\\AIbrower\\MediaEyeBrowser\\_dev\\shot_full.png"}}
